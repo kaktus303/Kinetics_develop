@@ -21,3 +21,42 @@
     }
     return result_string;
     }
+    void Helix::printHelix()
+    {
+
+    }
+    //Гетеры и Сетеры
+    int Helix::getLeftShoulderStart()
+    {
+        return this->left_shoulder_start;
+    }
+    int Helix::getLeftShoulderEnd()
+    {
+        return this->left_shoulder_end;
+    }
+    int Helix::getRightShoulderStart()
+    {
+        return this->right_shoulder_start;
+    }
+    int Helix::getRightShoulderEnd()
+    {
+        return this->right_shoulder_end;
+    }
+    void Helix::setLeftShoulderStart(int a)
+    {
+        this->left_shoulder_start = a;
+    }
+    void Helix::setLeftShoulderEnd(int a)
+    {
+        this->left_shoulder_end = a;
+    }
+    void Helix::setRightShoulderStart(int a)
+    {
+        this->right_shoulder_start = a;
+    }
+    void Helix::setRightShoulderEnd(int a)
+    {
+        this->right_shoulder_end = a;
+    }
+    
+

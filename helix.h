@@ -2,7 +2,12 @@
 #include <string>
 #include <algorithm>
 #include <math.h>
-typedef std::string string;
+#include <vector>
+
+using std::vector;
+using std::string;
+using std::cout;
+
 class Helix {
 private:
     int left_shoulder_start, left_shoulder_end; // nachalo i konec levogo plecha
@@ -22,5 +27,16 @@ private:
     public:
     Helix(int left_shoulder_start_par, int left_shoulder_end_par, int right_shoulder_start_par, int right_shoulder_end_par, std::string sequence);
     string reverseString(string text);
+    //Geters and Seters
+    void printHelix();
+    int getLeftShoulderStart();
+    int getLeftShoulderEnd();
+    int getRightShoulderStart();
+    int getRightShoulderEnd();
+    void setLeftShoulderStart(int a);
+    void setLeftShoulderEnd(int a);
+    void setRightShoulderStart(int a);
+    void setRightShoulderEnd(int a);
     
 };
+
