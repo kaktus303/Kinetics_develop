@@ -2,7 +2,7 @@
 #include <string>
 #include <algorithm>
 #include <math.h>
-#include "helix.h"
+#include "helix.hpp"
 #define if_GU true
 #define minhelix 1
 string reverseString(string text)
@@ -131,6 +131,7 @@ void print_Helix(Helix helix, string sequence)
 // }       
 int main()
 {
+    string sequence = "GGGAAACCC";
     Helix h = Helix(1,2,3,4,"AAAAAA");
     vector<Helix> heliset;
     printf("Hello World!");
