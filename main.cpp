@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <math.h>
 #include "helix.hpp"
+#include "heliset.cpp"
 #define if_GU true
 #define minhelix 1
 string reverseString(string text)
@@ -133,7 +134,11 @@ int main()
 {
     string sequence = "GGGAAACCC";
     Helix h = Helix(1,2,3,4,"AAAAAA");
-    vector<Helix> heliset;
+    heliset helises = heliset(sequence);
+    for(int i = 0; i < helises.helices.size(); ++i)
+    {
+        print_Helix(helises.helices, sequence);
+    }
     printf("Hello World!");
     std::cout<<"Hello World!";
     print_Helix(h, "AAAAAA");

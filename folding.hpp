@@ -5,13 +5,13 @@
 #include "loop.hpp"
 #include "heliset.hpp"
 
-class Foldings {
+class foldings {
 public:
     static constexpr double R = 1.987;
     static constexpr double T = 310.0;
     static constexpr double RT = R * T;
 
-    std::vector<std::shared_ptr<Foldings>> transitions;
+    std::vector<std::shared_ptr<foldings>> transitions;
     std::vector<double> outside_const;
     bool checked = false;
     std::vector<std::shared_ptr<Loop>> folding;
@@ -21,8 +21,8 @@ public:
     std::shared_ptr<heliset> heliset1;
     int heliset_size;
 
-    Foldings(const std::vector<bool>& exists1, std::shared_ptr<heliset> in_heliset);
-    Foldings(const Foldings& other); // copy constructor
+    foldings(const std::vector<bool>& exists1, std::shared_ptr<heliset> in_heliset);
+    foldings(const foldings& other); // copy constructor
     void energy_calculation();
     void loops_add();
     std::vector<int> upper_helix(int k);
