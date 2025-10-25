@@ -4,7 +4,8 @@
 #include <sstream>
 #include <algorithm>
 #include "helix.hpp"
-
+#include "constants.h"
+using namespace GlobalConstants;
 //----------------------------------------------------
 // Класс slid_helix — спираль со скользящей петлей.
 //----------------------------------------------------

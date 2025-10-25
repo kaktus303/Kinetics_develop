@@ -3,7 +3,8 @@
 #include <vector>
 #include <memory>
 #include "heliset.hpp" // forward declaration + include
-
+#include "constants.h"
+using namespace GlobalConstants;
 class Loop {
 public:
     int input_helix;

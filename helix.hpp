@@ -21,6 +21,8 @@
 #include <cmath>
 #include <sstream>
 #include <iostream>
+#include "constants.h"
+using namespace GlobalConstants;
 
 // Глобальные физико-химические параметры (эквивалент rna1.* из Java)
 namespace rna1 {

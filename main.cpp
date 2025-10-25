@@ -4,8 +4,8 @@
 #include <math.h>
 #include "helix.hpp"
 #include "heliset.cpp"
-#define if_GU true
-#define minhelix 1
+#include "constants.h"
+using namespace GlobalConstants;
 string reverseString(string text)
 {
     string result_string;
@@ -25,15 +25,15 @@ void printMatrix(const std::vector<std::vector<int>>& matrix) {
     }
 }
 // Выводит петлю на экран в .() анотации
-void print_Helix(Helix helix, string sequence)
+void print_Helix(helix helix, string sequence)
 {
     for(int i = 0; i<sequence.length();++i)
     {
-        if(helix.getLeftShoulderStart() <= i && helix.getLeftShoulderEnd() >= i)
+        if(helix.A <= i && helix.B >= i)
         {
             cout << "(";
         }
-        else if(helix.getRightShoulderStart() <= i && helix.getRightShoulderEnd() >= i)
+        else if(helix.C<= i && helix.D >= i)
         {
             cout << ")";
         }
@@ -133,15 +133,14 @@ void print_Helix(Helix helix, string sequence)
 int main()
 {
     string sequence = "GGGAAACCC";
-    Helix h = Helix(1,2,3,4,"AAAAAA");
+    helix h = helix(1,2,3,4,"AAAAAA");
     heliset helises = heliset(sequence);
     for(int i = 0; i < helises.helices.size(); ++i)
     {
-        print_Helix(helises.helices, sequence);
+        print_Helix(helises.helises, sequence);
     }
     printf("Hello World!");
     std::cout<<"Hello World!";
     print_Helix(h, "AAAAAA");
-    h.setRightShoulderEnd(5);
     return 0;
 }
