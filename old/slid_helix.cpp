@@ -1,3 +1,5 @@
+#include "slid_helix.hpp"
+#include "helix.hpp"
 class slid_helix {
 public:
     // Следующие параметры относятся к спиралям со скользящей петлей

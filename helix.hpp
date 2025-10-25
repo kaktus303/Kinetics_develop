@@ -86,7 +86,7 @@ public:
     // === Методы ===
 
     /// @brief Рассчитать энергию без петли
-    void energy_calculation();
+   double energy_calculation(std::string Left,std::string Right);
 
     /// @brief Рассчитать энергию с учётом скользящей петли
     /// @param slid_loop последовательность петли

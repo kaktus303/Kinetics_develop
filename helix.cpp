@@ -53,7 +53,7 @@ public:
         // Правая цепь (обратная)
         std::string temp = seq.substr(C, D - C + 1);
         Right.assign(temp.rbegin(), temp.rend());
-        energy_calculation();
+        energy = energy_calculation(Right, Left);
         k_break_calculation();
     }
 
@@ -74,10 +74,11 @@ public:
     // ===============================
 
     // Расчёт энергии спирали без скользящей петли
-    void energy_calculation(std::string Left,std::string Right) {
+    double energy_calculation(std::string Left,std::string Right) {
         // Простейшая модель (пример, нужно заменить формулой из оригинала Java)
         // В оригинале: использовались эмпирические таблицы пар оснований.
         energy = -2.0 * (B - A + 1); // пример: каждая пара = -2 кал/моль
+        return 0.0;
     }
 
     // Расчёт энергии спирали со скользящей петлёй
