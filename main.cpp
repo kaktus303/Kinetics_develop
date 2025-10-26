@@ -1,45 +1,49 @@
-#include <iostream>
+#include <vector>
 #include <string>
+#include <memory>
 #include <algorithm>
-#include <math.h>
+#include <map>
+#include <cmath>
 #include "helix.hpp"
-#include "heliset.cpp"
-#include "constants.h"
+#include "heliset.hpp"
 using namespace GlobalConstants;
-string reverseString(string text)
+std::string reverseString(std::string text)
 {
-    string result_string;
-    for(int i = text.length()-1;i>=0;--i)
+    std::string result_string;
+    for (int i = text.length() - 1; i >= 0; --i)
     {
         result_string += text[i];
     }
     return result_string;
 }
-//Выводит Матрицу
-void printMatrix(const std::vector<std::vector<int>>& matrix) {
-    for (const auto& row : matrix) {
-        for (const auto& elem : row) {
+// Выводит Матрицу
+void printMatrix(const std::vector<std::vector<int>> &matrix)
+{
+    for (const auto &row : matrix)
+    {
+        for (const auto &elem : row)
+        {
             std::cout << elem << ' ';
         }
         std::cout << '\n';
     }
 }
 // Выводит петлю на экран в .() анотации
-void print_Helix(helix helix, string sequence)
+void print_Helix(helix helix, std::string sequence)
 {
-    for(int i = 0; i<sequence.length();++i)
+    for (int i = 0; i < sequence.length(); ++i)
     {
-        if(helix.A <= i && helix.B >= i)
+        if (helix.A <= i && helix.B >= i)
         {
-            cout << "(";
+            std::cout << "(";
         }
-        else if(helix.C<= i && helix.D >= i)
+        else if (helix.C <= i && helix.D >= i)
         {
-            cout << ")";
+            std::cout << ")";
         }
-        else 
+        else
         {
-            cout << ".";
+            std::cout << ".";
         }
     }
 }
@@ -129,18 +133,19 @@ void print_Helix(helix helix, string sequence)
 //                 }
 //             }
 //         }
-// }       
+// }
 int main()
 {
-    string sequence = "GGGAAACCC";
-    helix h = helix(1,2,3,4,"AAAAAA");
+    std::string sequence = "gggaaaccc";
+    helix h = helix(1, 2, 3, 4, "AAAAAA");
     heliset helises = heliset(sequence);
     for(int i = 0; i < helises.helices.size(); ++i)
     {
-        print_Helix(helises.helises, sequence);
+        print_Helix(*helises.helices[i], sequence);
+        std::cout <<"\n";
     }
     printf("Hello World!");
-    std::cout<<"Hello World!";
+    std::cout << helises.helices.size();
     print_Helix(h, "AAAAAA");
     return 0;
 }

@@ -5,7 +5,7 @@
 #include <algorithm>
 #include "slid_helix.hpp"
 #include "helix.hpp"
-
+using namespace GlobalConstants;
 class slid_helix {
 public:
     // параметры, относящиеся к спирали со скользящей петлей

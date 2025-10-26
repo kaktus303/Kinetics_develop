@@ -1,35 +1,56 @@
-// foldings.hpp
 #pragma once
 #include <vector>
 #include <memory>
-#include "loop.hpp"
+#include <string>
+#include "helix.hpp"
 #include "heliset.hpp"
+class loop {
+public:
+    int input_helix; // индекс входящей спирали
+    std::vector<int> output_helix; // выходящие спирали
+    double energy;
+    std::shared_ptr<heliset> heliset1;
 
+    loop(int in, const std::vector<int>& out, std::shared_ptr<heliset> input_heliset);
+    void energy_calculation();
+    void hairpin_energy(int loop_length);
+    void internal_energy(int loop_length);
+    void sort();
+};
+
+//==================================================
+// Класс RNA folding
 class foldings {
 public:
-    static constexpr double R = 1.987;
+    static constexpr double R = 1.987; // кал/(К*моль)
     static constexpr double T = 310.0;
     static constexpr double RT = R * T;
 
-    std::vector<std::shared_ptr<foldings>> transitions;
+    std::vector<std::shared_ptr<foldings>> perehody;
     std::vector<double> outside_const;
     bool checked = false;
-    std::vector<std::shared_ptr<Loop>> folding;
+    void* owner_group = nullptr;
+
+    std::vector<int8_t> down_loop;
+    std::vector<int8_t> up_loop;
+    std::shared_ptr<heliset> heliset1;
+    int heliset_size = 0;
+
+    std::vector<std::shared_ptr<loop>> folding; // структура РНК
     double folding_energy = 0.0;
     double loops_energy = 0.0;
     std::vector<bool> exists;
-    std::shared_ptr<heliset> heliset1;
-    int heliset_size;
 
+    // Конструкторы
     foldings(const std::vector<bool>& exists1, std::shared_ptr<heliset> in_heliset);
-    foldings(const foldings& other); // copy constructor
+    foldings(const foldings& f);
+
+    // Методы
     void energy_calculation();
     void loops_add();
-    std::vector<int> upper_helix(int k);
-    void add_helix(int t);
     void delete_helix(int t);
+    void add_helix(int t);
     double if_add_helix(int t);
-    std::string bracket_dots(int seq_len) const;
-    std::vector<int> index_exists_true() const;
-    bool clover_check() const;
+    std::string bracket_dots(int sequence_length);
+    std::vector<int> index_exists_true();
 };

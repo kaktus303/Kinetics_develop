@@ -24,12 +24,6 @@
 #include "constants.h"
 using namespace GlobalConstants;
 
-// Глобальные физико-химические параметры (эквивалент rna1.* из Java)
-namespace rna1 {
-    /// Константа скорости образования пары оснований (с^-1)
-    inline constexpr double k0 = 1.0;  // TODO: заменить на реальное значение из проекта
-}
-
 /**
  * @class helix
  * @brief Представляет одну спираль (шпильку) РНК
@@ -55,11 +49,6 @@ public:
     std::vector<double> graph; ///< графическая информация (энергия vs длина, опционально)
     double grown_time = 0.0;   ///< момент времени роста спирали
 
-    // === Физические константы ===
-    static constexpr double R  = 1.987; ///< газовая постоянная (кал/(моль·K))
-    static constexpr double T  = 310.0; ///< температура, K (примерно 37°C)
-    static constexpr double RT = R * T; ///< произведение R*T
-    static constexpr double k0 = rna1::k0; ///< базовая скорость образования пары
 
     // === Конструкторы ===
 
@@ -82,8 +71,8 @@ public:
      * @param seq полная последовательность нуклеотидов
      * @param slid_loop последовательность петли
      */
-    helix(int A_par, int B_par, int C_par, int D_par,
-          const std::string& seq, const std::string& slid_loop);
+    // helix(int A_par, int B_par, int C_par, int D_par,
+    //       const std::string& seq, const std::string& slid_loop);
 
     // === Методы ===
 
