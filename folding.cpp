@@ -2,7 +2,7 @@
 #include <cmath>
 #include <sstream>
 #include <algorithm>
-
+#include "globals.hpp"
 //================= LOOP ==================
 
 loop::loop(int in, const std::vector<int>& out, std::shared_ptr<heliset> input_heliset)
@@ -17,7 +17,7 @@ void loop::sort() {
 
 //================= FOLDINGS ==================
 
-foldings::foldings(const std::vector<bool>& exists1, std::shared_ptr<heliset> in_heliset)
+foldings::foldings(const std::vector<bool> exists1, std::shared_ptr<heliset> in_heliset)
     : heliset1(in_heliset) {
     heliset_size = heliset1->helices.size();
     perehody.resize(heliset_size);
@@ -37,21 +37,7 @@ foldings::foldings(const foldings& f)
       loops_energy(f.loops_energy) {}
 
 //-----------------------
-void foldings::energy_calculation() {
-    folding_energy = 0;
-    loops_energy = 0;
-    if (folding.empty()) return;
 
-    double helix_energy_sum = 0;
-    for (auto& l : folding) {
-        loops_energy += l->energy;
-        auto h = heliset1->get(l->input_helix);
-        helix_energy_sum += h->energy;
-    }
-
-    // простая модель без перекрытий
-    folding_energy = helix_energy_sum + loops_energy;
-}
 
 void foldings::loops_add()
 {
@@ -83,8 +69,8 @@ void foldings::loops_add()
             std::shared_ptr<loop> loop_ptr;
 
             // Проверяем, есть ли уже такая петля в rna1.loops_list
-            auto it = rna1->loops_list.find(key);
-            if (it != rna1->loops_list.end())
+            auto it = loops_list.find(key);
+            if (it != loops_list.end())
             {
                 // Если есть — используем существующую
                 loop_ptr = it->second;
@@ -93,9 +79,9 @@ void foldings::loops_add()
             else
             {
                 // Если нет — создаём новую петлю
-                loop_ptr = std::make_shared<Loop>(k, upper, heliset1);
+                loop_ptr = std::make_shared<loop>(k, upper, heliset1);
                 loop_ptr->output_helix.clear(); // аналог output_helix = null;
-                rna1->loops_list[key] = loop_ptr;
+                loops_list[key] = loop_ptr;
                 folding.push_back(loop_ptr);
             }
 
@@ -132,15 +118,79 @@ double foldings::if_add_helix(int t) {
     return e;
 }
 
-std::string foldings::bracket_dots(int sequence_length) {
-    std::string res(sequence_length, '.');
-    auto exists_idx = index_exists_true();
-    for (int i : exists_idx) {
-        auto h = heliset1->get(i);
-        for (int j = h->A; j <= h->B; ++j) res[j] = '(';
-        for (int j = h->C; j <= h->D; ++j) res[j] = ')';
+std::string foldings::bracket_dots(int sequence_length)
+{
+    // 1️⃣ Массив символов для выходной строки
+    std::vector<char> output_folding(sequence_length, '.'); // все точки
+
+    // 2️⃣ Векторы для хранения информации
+    std::vector<int> slid_index;                // индексы скользящих петель
+    std::vector<int> exists_helises = index_exists_true();  // индексы существующих спиралей
+
+    // 3️⃣ Основной цикл по спиралям
+    for (int i = 0; i < static_cast<int>(exists_helises.size()); ++i)
+    {
+        bool correct_helix = true; // спираль без скольжения
+        int I = exists_helises[i];
+
+        for (int j = 0; j < static_cast<int>(exists_helises.size()); ++j)
+        {
+            int J = exists_helises[j];
+            if (heliset1->Compatible[I][J] > 0)
+            {
+                slid_index.push_back(heliset1->Compatible[I][J]);
+                correct_helix = false;
+            }
+        }
+
+        // Если обычная спираль — расставляем скобки
+        if (correct_helix)
+        {
+            std::shared_ptr<helix> helix1 = heliset1->get(I);
+            for (int j = helix1->A; j <= helix1->B && j < sequence_length; ++j)
+                output_folding[j] = '(';
+            for (int j = helix1->C; j <= helix1->D && j < sequence_length; ++j)
+                output_folding[j] = ')';
+        }
     }
-    return res;
+
+    // 4️⃣ Если есть скользящие петли (slid_helix)
+    std::ostringstream slid_helises_stream;
+
+    if (!slid_index.empty())
+    {
+        // убираем дубликаты индексов
+        std::sort(slid_index.begin(), slid_index.end());
+        slid_index.erase(std::unique(slid_index.begin(), slid_index.end()), slid_index.end());
+
+        for (int idx : slid_index)
+        {
+            std::shared_ptr<slid_helix> helix1 = heliset1->slid_heliset_array[idx];
+            if (!helix1) continue;
+
+            slid_helises_stream << helix1->toString(); // добавляем строковое описание
+
+            // Левая и правая пары плеч
+            for (int j = helix1->A1; j <= helix1->B1 && j < sequence_length; ++j)
+                output_folding[j] = '(';
+            for (int j = helix1->C1; j <= helix1->D1 && j < sequence_length; ++j)
+                output_folding[j] = ')';
+            for (int j = helix1->A2; j <= helix1->B2 && j < sequence_length; ++j)
+                output_folding[j] = '(';
+            for (int j = helix1->C2; j <= helix1->D2 && j < sequence_length; ++j)
+                output_folding[j] = ')';
+        }
+    }
+
+    // 5️⃣ Формируем финальную строку
+    std::string result(output_folding.begin(), output_folding.end());
+
+    if (!slid_index.empty())
+    {
+        result += "\t" + slid_helises_stream.str();
+    }
+
+    return result;
 }
 
 std::vector<int> foldings::index_exists_true() {
@@ -148,4 +198,32 @@ std::vector<int> foldings::index_exists_true() {
     for (int i = 0; i < (int)exists.size(); ++i)
         if (exists[i]) idx.push_back(i);
     return idx;
+}
+std::vector<int> foldings::upper_helix(int k)
+{
+    std::vector<int> upper;  // список спиралей, находящихся выше рассматриваемой
+
+    // получаем текущую спираль
+    std::shared_ptr<helix> sh_k = heliset1->get(k);
+    int l = sh_k->A;
+    int r = sh_k->D;
+
+    // проходим по всем возможным спиралям сверху вниз
+    for (int i = heliset_size - 1; i >= 0; --i)
+    {
+        std::shared_ptr<helix> sh_i = heliset1->get(i);
+
+        // если спирали совместимы и вторая спираль существует
+        if (heliset1->Compatible[k][i] >= 0 && exists[i])
+        {
+            // проверяем, находится ли спираль i внутри спирали k
+            if ((sh_i->A > l) && (sh_i->D < r))
+            {
+                upper.push_back(i);
+                r = sh_i->B; // обновляем правую границу
+            }
+        }
+    }
+
+    return upper;
 }

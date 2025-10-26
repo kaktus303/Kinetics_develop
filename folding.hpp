@@ -38,7 +38,7 @@ public:
     std::vector<bool> exists;
 
     // Конструкторы
-    foldings(const std::vector<bool>& exists1, std::shared_ptr<heliset> in_heliset);
+    foldings(std::vector<bool> exists1, std::shared_ptr<heliset> in_heliset);
     foldings(const foldings& f);
 
     // Методы
@@ -49,4 +49,5 @@ public:
     double if_add_helix(int t);
     std::string bracket_dots(int sequence_length);
     std::vector<int> index_exists_true();
+    std::vector<int> upper_helix(int k);
 };
