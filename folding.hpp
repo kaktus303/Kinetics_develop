@@ -2,7 +2,6 @@
 #include <vector>
 #include <memory>
 #include <string>
-#include "helix.hpp"
 #include "heliset.hpp"
 class loop {
 public:
@@ -22,9 +21,6 @@ public:
 // Класс RNA folding
 class foldings {
 public:
-    static constexpr double R = 1.987; // кал/(К*моль)
-    static constexpr double T = 310.0;
-    static constexpr double RT = R * T;
 
     std::vector<std::shared_ptr<foldings>> perehody;
     std::vector<double> outside_const;

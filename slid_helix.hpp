@@ -35,8 +35,8 @@ public:
     // Конструктор
     //------------------------------------------------
     slid_helix(int h1, int h2,
-               const helix &helix1,
-               const helix &helix2,
+               const helix helix1,
+               const helix helix2,
                bool bottom);
 
     //------------------------------------------------

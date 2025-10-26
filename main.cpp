@@ -6,6 +6,7 @@
 #include <cmath>
 #include "helix.hpp"
 #include "heliset.hpp"
+#include "folding.hpp"
 using namespace GlobalConstants;
 std::string reverseString(std::string text)
 {
@@ -46,6 +47,7 @@ void print_Helix(helix helix, std::string sequence)
             std::cout << ".";
         }
     }
+     std::cout << "\n" << helix.energy;
 }
 
 // vector<Helix> makeHeliset(string sequence)

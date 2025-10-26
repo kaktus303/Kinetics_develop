@@ -1,4 +1,3 @@
-#pragma once
 #include <string>
 #include <vector>
 #include <sstream>
@@ -6,29 +5,8 @@
 #include "slid_helix.hpp"
 #include "helix.hpp"
 using namespace GlobalConstants;
-class slid_helix {
-public:
-    // параметры, относящиеся к спирали со скользящей петлей
-    std::vector<int> slip_parts; // массив, который говорит какие спирали входят в неё
 
-    // энергии куска от первой и второй спирали, их пересечения и скользящей петли
-    double energy1 = 0.0;
-    double energy2 = 0.0;
-    double energy_cross = 0.0;
-
-    int cross = 0; // длина пересечения
-    std::vector<int> cross_pos; // номера пересечения
-    std::vector<int> pos_h1; // номера альтернативных позиций из спирали 1
-    std::vector<int> pos_h2; // номера альтернативных позиций из спирали 2
-
-    int A1 = 0, B1 = 0, C1 = 0, D1 = 0;
-    int A2 = 0, B2 = 0, C2 = 0, D2 = 0; // правые и левые плечи спиралей без пересечения
-
-    bool left_slid = false;   // скользящая петля на левом плече
-    bool bottom_slid = false; // спирали пересекаются неодноимёнными плечами
-
-    // Конструктор: спираль со скользящей петлей получается из helix1 и helix2
-    slid_helix(int h1, int h2, helix helix1,  helix helix2, bool bottom)
+    slid_helix::slid_helix(int h1, int h2, helix helix1,  helix helix2, bool bottom)
     {
         slip_parts.resize(2);
         slip_parts[0] = h1;
@@ -323,7 +301,7 @@ public:
     }
 
     // записываем позиции пересечения (аналог Java toString)
-    std::string toString() const {
+    std::string slid_helix::toString() const {
         std::ostringstream sb;
         for (int i = 0; i < cross; ++i) {
             if (i > 0) sb << ", ";
@@ -331,5 +309,5 @@ public:
         }
         return sb.str();
     }
-};
+
 

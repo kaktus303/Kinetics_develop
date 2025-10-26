@@ -13,7 +13,8 @@ CXX := g++
 #        structure.cpp
 SRC := main.cpp \
        helix.cpp \
-	   heliset.cpp
+	   heliset.cpp \
+	   energy_calculations.cpp
 OBJ := $(SRC:.cpp=.o)
 TARGET := rna_simulator
 

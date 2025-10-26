@@ -10,48 +10,6 @@ loop::loop(int in, const std::vector<int>& out, std::shared_ptr<heliset> input_h
     energy_calculation();
 }
 
-void loop::energy_calculation() {
-    auto in_helix = heliset1->get(input_helix);
-    int loop_length = 0;
-
-    switch (output_helix.size()) {
-        case 0: { // hairpin
-            loop_length = in_helix->C - in_helix->B - 1;
-            hairpin_energy(loop_length);
-            break;
-        }
-        case 1: { // internal or bulge loop
-            int out_index = output_helix[0];
-            auto out_helix = heliset1->get(out_index);
-            int l_loop = out_helix->A - in_helix->B - 1;
-            int r_loop = in_helix->C - out_helix->D - 1;
-            l_loop = std::max(l_loop, 0);
-            r_loop = std::max(r_loop, 0);
-            loop_length = l_loop + r_loop;
-
-            int slid_index = heliset1->Compatible[input_helix][out_index];
-            if (slid_index > 0) {
-                auto sh = heliset1->slid_heliset_array[slid_index];
-                loop_length += sh->cross;
-            }
-            internal_energy(loop_length);
-            break;
-        }
-        default: { // multi-loop
-            energy = 0; // (пока не реализовано подробно)
-            break;
-        }
-    }
-}
-
-// Упрощённые расчёты энергии
-void loop::hairpin_energy(int loop_length) {
-    energy = 1.0 * loop_length * 1000; // заглушка
-}
-
-void loop::internal_energy(int loop_length) {
-    energy = 2.0 * loop_length * 1000; // заглушка
-}
 
 void loop::sort() {
     std::sort(output_helix.begin(), output_helix.end());
@@ -95,15 +53,67 @@ void foldings::energy_calculation() {
     folding_energy = helix_energy_sum + loops_energy;
 }
 
-void foldings::loops_add() {
-    // заглушка: создаёт одну простую петлю для демонстрации
+void foldings::loops_add()
+{
+    // 1️⃣ Очищаем список петель
     folding.clear();
-    for (int i = 0; i < heliset_size; ++i) {
-        if (exists[i]) {
-            std::vector<int> out;
-            folding.push_back(std::make_shared<loop>(i, out, heliset1));
+
+    // Вектор-ключ для поиска в loops_list
+    std::vector<int> key;
+
+    // 2️⃣ Инициализируем up_loop и down_loop
+    for (int i = 0; i < heliset_size; ++i)
+    {
+        down_loop[i] = -1;
+        up_loop[i] = -1;
+    }
+
+    // 3️⃣ Проходим по всем спиралям heliset
+    for (int k = 0; k < heliset_size; ++k)
+    {
+        if (exists[k])
+        {
+            // Получаем список "верхних" спиралей
+            std::vector<int> upper = upper_helix(k);
+
+            // Формируем ключ (копия upper + текущий индекс k)
+            key = upper;
+            key.push_back(k);
+
+            std::shared_ptr<loop> loop_ptr;
+
+            // Проверяем, есть ли уже такая петля в rna1.loops_list
+            auto it = rna1->loops_list.find(key);
+            if (it != rna1->loops_list.end())
+            {
+                // Если есть — используем существующую
+                loop_ptr = it->second;
+                folding.push_back(loop_ptr);
+            }
+            else
+            {
+                // Если нет — создаём новую петлю
+                loop_ptr = std::make_shared<Loop>(k, upper, heliset1);
+                loop_ptr->output_helix.clear(); // аналог output_helix = null;
+                rna1->loops_list[key] = loop_ptr;
+                folding.push_back(loop_ptr);
+            }
+
+            // 4️⃣ Обновляем связи up_loop и down_loop
+            int loop_index = static_cast<int>(folding.size() - 1);
+
+            up_loop[k] = loop_index;
+
+            for (int i = 0; i < static_cast<int>(upper.size()); ++i)
+            {
+                int k1 = upper[i];
+                down_loop[k1] = loop_index;
+            }
         }
     }
+
+    // 5️⃣ После добавления всех петель — пересчитываем энергию структуры
+    energy_calculation();
 }
 
 void foldings::delete_helix(int t) {
