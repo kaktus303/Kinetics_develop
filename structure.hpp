@@ -103,17 +103,22 @@ public:
     // ======================================================
     // Основной цикл симуляции
     // ======================================================
-void structure::run(const groups_list& groups_list1);
+void structure::run();
 
 private:
     // ======================================================
     // Один шаг симуляции (монте-карло)
     // ======================================================
-    double step(double current_time);
+    double step(double current_time, foldings f);
 
     // ======================================================
     // Обновление графа структуры
     // ======================================================
     void update_graph3(double LiveTime, const std::vector<int>& exist_helises);
+};
+struct PerehodResult {
+    double k;                                   // константа для ExpRandom
+    std::shared_ptr<foldings> next_perehod;     // структура следующего перехода (или nullptr)
+    int curr_pos;                               // текущая длина цепи
 };
 

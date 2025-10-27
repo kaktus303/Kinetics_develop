@@ -1,0 +1,22 @@
+#pragma once
+#include <memory>
+#include "folding.hpp"
+
+// ╔══════════════════════════════════════════════════════╗
+// ║                Класс perehod (Переход)               ║
+// ║  Описывает переход из одной структуры folding в другую║
+// ║  с определённой константой перехода.                 ║
+// ╚══════════════════════════════════════════════════════╝
+
+class perehod
+{
+public:
+    // 🔹 Указатель на структуру foldings, в которую осуществляется переход
+    std::shared_ptr<foldings> structure;
+
+    // 🔹 Константа перехода
+    double constant = 0.0;
+    perehod(std::shared_ptr<foldings> f, double c);
+
+};
+

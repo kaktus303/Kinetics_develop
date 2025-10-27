@@ -63,7 +63,7 @@
 
     // ======================== Метод run ==========================
 
-    void structure::run(const groups_list& groups_list1)
+    void structure::run()
 {
     using namespace std;
 
@@ -89,26 +89,17 @@
         // 3️⃣ Находим текущий ExistIndex
         for (int i = ExistIndex + 1; i < heliset_size; ++i)
         {
-            if (helix_rs2[i] <= CurPos)
-            {
-                ExistIndex = i;
-                auto helix1 = heliset1->get(i);
-                if (helix1->grown_time == 0.0)
-                    helix1->grown_time = time;
-            }
+
         }
 
         // ============================
         // Запоминаем время, когда выросла вся последовательность
-        if (CurPos == RNA_length - 1 && rna1->grown_time == 0.0)
-            rna1->grown_time = time;
-
         // ============================
         // Выполняем шаг в новое состояние
-        double LiveTime = step(time, groups_list1);
+        double LiveTime = step(time, folding);
 
         // 4️⃣ Получаем индексы существующих спиралей
-        exist_helises = folding->index_exists_true();
+        exist_helises = folding.index_exists_true();
 
         // 5️⃣ Добавляем время в граф для спиралей (Graph 2)
         if (!exist_helises.empty())
@@ -121,63 +112,7 @@
 
         // ==============================================
         // 📊 Заполняем граф последовательностей (Graph 3)
-        if (!exist_helises.empty())
-        {
-            int n_start = static_cast<int>((rna1->graph_seq * time_start) / Teta);
-            int n_end = static_cast<int>((rna1->graph_seq * time_end) / Teta);
-
-            for (int i = n_start; i <= n_end; ++i)
-            {
-                double next_time = 0.0;
-                if (i + 1 < rna1->graph_seq)
-                {
-                    next_time = ((i + 1) * Teta) / rna1->graph_seq;
-                }
-                else
-                {
-                    // если конец превышает Teta
-                    for (int idx : exist_helises)
-                    {
-                        auto helix1 = heliset1->get(idx);
-                        for (int k = helix1->A; k <= helix1->B; ++k)
-                            graph_3[rna1->graph_seq - 1][k] +=
-                                (time_end > Teta ? (Teta - time_start) : (time_end - time_start));
-
-                        for (int k = helix1->C; k <= helix1->D; ++k)
-                            graph_3[rna1->graph_seq - 1][k] +=
-                                (time_end > Teta ? (Teta - time_start) : (time_end - time_start));
-                    }
-                    break;
-                }
-
-                // если конец жизни попадает в текущий интервал
-                if (next_time > time_end)
-                {
-                    for (int idx : exist_helises)
-                    {
-                        auto helix1 = heliset1->get(idx);
-                        for (int k = helix1->A; k <= helix1->B; ++k)
-                            graph_3[i][k] += (time_end - time_start);
-                        for (int k = helix1->C; k <= helix1->D; ++k)
-                            graph_3[i][k] += (time_end - time_start);
-                    }
-                }
-                else
-                {
-                    // конец жизни лежит дальше
-                    for (int idx : exist_helises)
-                    {
-                        auto helix1 = heliset1->get(idx);
-                        for (int k = helix1->A; k <= helix1->B; ++k)
-                            graph_3[i][k] += (next_time - time_start);
-                        for (int k = helix1->C; k <= helix1->D; ++k)
-                            graph_3[i][k] += (next_time - time_start);
-                    }
-                    time_start = next_time;
-                }
-            }
-        }
-
+        
         // 6️⃣ Обновляем время
         time = time_end;
 
@@ -195,34 +130,8 @@
 }
 
 
-    // ======================== Вспомогательные методы ==========================
 
-    void structure::update_graph3(double LiveTime, const std::vector<int>& exist_helises) {
-        if (exist_helises.empty()) return;
-
-        double time_start = time;
-        double time_end = time + LiveTime;
-        if (time_end > Teta) time_end = Teta;
-
-        int graph_seq = static_cast<int>(graph_3.size());
-        int n_start = static_cast<int>((graph_seq * time_start) / Teta);
-        int n_end = static_cast<int>((graph_seq * time_end) / Teta);
-
-        for (int i = n_start; i <= n_end; ++i) {
-            double next_time = (i + 1 < graph_seq)
-                ? ((i + 1) * Teta) / graph_seq
-                : Teta;
-
-            for (int idx : exist_helises) {
-                auto helix1 = heliset1->get(idx);
-                for (int k = helix1->A; k <= helix1->B; ++k)
-                    graph_3[i][k] += (std::min(next_time, time_end) - time_start);
-                for (int k = helix1->C; k <= helix1->D; ++k)
-                    graph_3[i][k] += (std::min(next_time, time_end) - time_start);
-            }
-        }
-    }
-double structure::step(double current_time)
+double structure::step(double current_time, foldings f)
 {
     // 🎲 Генератор случайных чисел (один на всю программу)
     static std::random_device rd;
@@ -332,4 +241,100 @@ double structure::step(double current_time)
            folding.folding_energy, folding.loops_energy, folding.folding_energy - folding.loops_energy);
 
     return delta_t;
+}
+
+PerehodResult structure::get_perehod(int exist_index, int curr_pos)
+{
+    PerehodResult result{};
+    double k = 0.0;
+    std::shared_ptr<foldings> next_perehod = nullptr;
+    int i_perehoda = -1;
+
+    ArrayRandom array_random;  // объект для выбора случайного перехода
+    std::vector<double> curr_consts;
+    int curr_element = -1;
+
+    // 1️⃣ Если нет ни одной спирали — продолжаем рост
+    if (exist_index == -1)
+    {
+        result.k = k_gr;
+        result.next_perehod = nullptr;
+        result.curr_pos = curr_pos + 1;
+        return result;
+    }
+
+    // 2️⃣ Определяем номер структуры, которая может сложиться
+    if (rigth_true_perehod[exist_index] != -1)
+    {
+        curr_element = rigth_true_perehod[exist_index];
+    }
+    else
+    {
+        // ищем ближайший элемент не равный -1
+        for (int i = exist_index - 1; i >= 0; --i)
+        {
+            if (rigth_true_perehod[i] != -1)
+            {
+                curr_element = rigth_true_perehod[i];
+                break;
+            }
+        }
+    }
+
+    // если структура — максимальная, продолжаем рост
+    if (curr_element == -1)
+    {
+        result.k = k_gr;
+        result.next_perehod = nullptr;
+        result.curr_pos = curr_pos + 1;
+        return result;
+    }
+
+    // 3️⃣ Заполняем массив констант
+    if (exist_index < heliset_size - 1)
+    {
+        curr_consts.resize(curr_element + 2, 0.0);
+        curr_consts[curr_element + 1] = k_gr; // последняя — константа роста
+    }
+    else
+    {
+        curr_consts.resize(perehody.size(), 0.0);
+    }
+
+    for (int i = 0; i <= curr_element && i < (int)perehody.size(); ++i)
+    {
+        curr_consts[i] = perehody[i]->constant;
+    }
+
+    // 4️⃣ Суммируем константы
+    for (double c : curr_consts)
+        k += c;
+
+    // 5️⃣ Выбираем индекс перехода (через Монте-Карло)
+    i_perehoda = array_random.draw(curr_consts, k);
+    std::cout << "Выбран переход: " << i_perehoda << std::endl;
+
+    if (i_perehoda == -1)
+    {
+        WriteFile log(rna1->ID + ".log", true);
+        log.Writeln("❌ Number of next step doesn't find");
+        std::cerr << "❌ Number of next step doesn't find" << std::endl;
+    }
+
+    // 6️⃣ Проверяем — рост цепи или реальный переход
+    if (i_perehoda == curr_element + 1)
+    {
+        curr_pos++;
+    }
+    else if (i_perehoda >= 0 && i_perehoda < (int)perehody.size())
+    {
+        next_perehod = perehody[i_perehoda]->structure;
+    }
+
+    // 7️⃣ Возвращаем результат
+    result.k = k;
+    result.next_perehod = next_perehod;
+    result.curr_pos = curr_pos;
+
+    return result;
 }
