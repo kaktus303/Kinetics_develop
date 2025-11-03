@@ -1,0 +1,2425 @@
+void collect_group(foldings current_folding)
+    {
+        double konst_dis, konst_form;
+        // esli net niodnogo elementa ili est' no ne current_f
+        if ( (!processing_elements.isEmpty() &&
+                (!processing_elements.containsKey(current_folding.exists)))
+                || processing_elements.isEmpty())
+        {
+            current_folding.checked = true; // govorim, chto my ego prosmotreli
+            // i kladem current_folding kak pervyi element
+            this.add_element_to_group(current_folding);
+        }
+        else // ili takoi element est',
+            if (processing_elements.containsKey(current_folding.exists))
+            {
+                // esli zapolnen, to nichego ne delaem
+                if (current_folding.checked)
+                {
+                    return;
+                }
+
+            }
+        // elsi ne zapolnen, to zapolnayem
+        // perebiraem vse spirali i skladyvaem foldingi
+        for (int t = 0; t < heliset_size; t++)
+        {
+            foldings folding_next = new foldings(current_folding);
+            if (current_folding.perehody == null)
+            {
+                current_folding.perehody = new foldings[heliset_size];;
+                current_folding.outside_const = new double[heliset_size];
+
+            }
+            helix helix2 = (helix) heliset1.get(t); // tekuschaya spiral
+            if (current_folding.exists[t] == false)
+            { // esli eta spiral mozhet obrazovat'sya
+                //================================================
+                // polnaya sovmestimost' spiralei
+                boolean can_zip = true; // govorit mozhet li t-aya spiral' obrazovat'sya, t.e. ona sovmestima so vsemi ostal'nymi
+                int uncompatible = 0; // schitaet so skol'kimi ne sovmestima
+                int sliding_ends = 0; // 0 - 4
+                // mi sobiraem vsie _sushestvuiushie_
+                // spirali, s kotorimi nasha kandidatnaia nahoditsia v "sliding-end" otnosheniah
+                for (int j = 0; j < heliset_size; j++)
+                {
+                    int Compat = heliset1.Compatible[t][j];
+                    if (Compat == 0)continue;
+                    if ( (current_folding.exists[j]) && (Compat == -1))
+                    {
+                        can_zip = false; // esli ne sovmestima hotya by s odnoi iz uzhe suschestvuyuschih
+                        uncompatible++;
+                    }
+                    if ( (current_folding.exists[j]) && (Compat > 0))
+                    {
+                        sliding_ends++;
+                    }
+                }
+                if (can_zip)
+                { // esli t-aya spiral mozhet obrazovat'sya
+                    int n = helix2.Left.length(); // dlina tekuschei spirali
+
+                    // esli mogut obrazovat'sya sk. petli, to vyzyvaem funkciyu podscheta dliny
+                    if (sliding_ends > 0) n = heliset1.get_length_without_slid(t,
+                            current_folding.exists);
+                    // esli dlina kuska spirali bez sk. petlei >1, to takuyu spiral' obrazovyvaem
+                    if (n > 1)
+                    {
+                        folding_next.add_helix(t); // dobavlyaem spiral t
+                        // schitaem konstantu skorosti obrazovaniya (zavisit tol'ko ot energii petel' i dliny spirali!!!!)
+                        konst_form =  k0 * (n - 1) *
+                                Math.exp( (current_folding.loops_energy -
+                                        folding_next.loops_energy) / (RT));
+                        // schitaem obratnuyu konstantu razrushtniya
+                        double[] get_energy_length = heliset1.
+                                get_length_energi_without_slid(t, folding_next.exists);
+                        double split_energy = get_energy_length[1];
+                        n = (int) get_energy_length[0];
+                        konst_dis = 0;
+                        if (n < 1 || split_energy > 0)
+                        {
+                            System.err.println("n = " + n + "\n" + "energy = " +
+                                            split_energy
+                                    /*+ "\n" + "t = " + t + "\n" + "global count = " + GlobalCount*/
+                            );
+                        }
+                        else
+                        {
+                            konst_dis = (n - 1) * k0 * Math.exp(split_energy / (RT));
+
+                            // sravnivaem s porogom obe konstanty, esli oni obe bol'she poroga
+                            // to eto perehod vnutri gruppy
+                            if ( (konst_dis > threshold_dis) && (konst_form > threshold_form))
+                            {
+                                // esli ego tam esche net
+                                if (!processing_elements.containsKey(folding_next.exists))
+                                {
+                                    // esli takaya structura byla v spiske, to my ee udalyaem
+                                    if (rna1.groups_list1.hash.containsKey(folding_next.
+                                            exists))
+                                    {
+                                        // esli est', vytaskivaem nomer gruppy
+                                        Integer group_index = (Integer) rna1.groups_list1.hash.
+                                                get(folding_next.exists);
+                                        group gr = (group) rna1.groups_list1.get(group_index.
+                                                intValue());
+                                        if (gr != null && gr.completed)
+                                        {
+                                            System.err.println("Try to remove completed group (2)" +
+                                                    group_index.intValue());
+                                            System.err.println(gr.toString());
+                                        }
+                                        // to kladem v elements tot folding, kotoryi byl v toi nezapolnennoi gruppe
+                                        // t.e. prosto perepisyvaem owner_group elementu gr
+                                        foldings gr_el = (foldings) gr.processing_elements.get(
+                                                folding_next.exists);
+                                        if (gr_el == null) System.err.println("null element");
+                                        else
+                                            add_element_to_group(gr_el);
+                                        // udalyaem etu gruppu iz spiska
+                                        rna1.groups_list1.remove_group(group_index.intValue());
+                                        folding_next = null;
+                                    }
+                                    else add_element_to_group(folding_next);
+                                    continue;
+                                }
+                            }
+                            else // esli hotya by odna men'she, to eto perehod vne gruppy
+                            {
+                                // elsi etu strukturu ecshe ran'she ne polozhili vnutr' tekuschei gruppy
+                                if (!processing_elements.containsKey(folding_next.exists))
+                                {
+                                    // zapominaem konstanru perehoda
+                                    current_folding.outside_const[t] = konst_form;
+                                    // i dobavlyaem folding_next v spisok grupp, kak nezapolnennyi element
+                                    // esli ego esche tam net
+                                    if (!rna1.groups_list1.hash.containsKey(folding_next.
+                                            exists))
+                                    { // my zapominaem etot perehod i ego konstantu
+                                        current_folding.perehody[t] = folding_next;
+                                        group gr1 = new group(folding_next, false);
+                                        rna1.groups_list1.add_new_group(gr1);
+                                    }
+                                    else
+                                    { // ischem perehod
+                                        current_folding.perehody[t] = this.find_perehod(
+                                                folding_next);
+                                    }
+                                }
+                                continue;
+                            }
+                        }
+                    }
+                    folding_next = null;
+                }
+                else
+                {
+                    // ����� �������� ��� ���������������, ������������ �� ���������, � ��  �������� �������� (����������� �������)
+                    { // t-aya spiral' hot' s kem-to nesovmestima (can_zip = false)
+                        if (uncompatible > 0 /*&& sliding_ends <= 1*/)
+                        // esli nesovmestima s odnoi i net sk. kontsov, to ischem s kakoi
+                        {
+
+                            // dlya kostanty obrazovaniya (konst_form)
+                            double energy_break = 0;
+                            int n = 0; // kolichestvo par dlyz iniciacii
+
+                            // esli t-ya spiral' obrazuet s kem-to sk. petlyu
+                            if (sliding_ends > 0)
+                            {
+                                n = heliset1.get_length_without_slid(t,
+                                        current_folding.exists);
+                                // esli sk. petli s'edayut spiral'
+                                if (n <= 0)continue;
+                                n = 0;
+                            }
+
+                            // dlya konstanty razrusheniya (konst_dis)
+                            double energy_break_back = 0;
+                            int n_back = 0; // kolichestvo par dlya iniciacii obratnogo perehoda
+                            boolean find_const = false; // esli udalos' opredelit' tip nesovmestimosti
+                            // t.e. odin iz sluchaev podoshel
+                            double transit_energy = 0;
+                            int j1 = -1;
+                            // sozdaem massivy dlya perehodnogo sostoyaniya
+                            boolean[] t_exists = new boolean[heliset_size];
+                            pair[] pairsAD = new pair[heliset_size];
+                            pair[] pairsBC = new pair[heliset_size];
+                            // sozdaem massivy dlya obratnogo perehodnogo sostoyaniya
+                            boolean[] t_exists_back = new boolean[heliset_size];
+                            pair[] pairsAD_back = new pair[heliset_size];
+                            pair[] pairsBC_back = new pair[heliset_size];
+
+                            // energiya ostavshegosya kusochka spirali, esli vozmozhna iniciaciya pri ne polnom razrushenii
+                            double energy_of_part = 0;
+                            // zapolnyaem massivy dlya perehodnogo sostoyaniya
+                            for (int k1 = 0; k1 < heliset_size; k1++)
+                            {
+                                t_exists[k1] = current_folding.exists[k1];
+                                t_exists_back[k1] = current_folding.exists[k1];
+
+                                // zapolnyaem massivy pairsAD i pairsBC
+                                if (t_exists[k1])
+                                {
+                                    helix h = (helix) heliset1.get(k1);
+                                    pair p1 = new pair(h.A, h.D);
+                                    pair p2 = new pair(h.B, h.C);
+                                    pairsAD[k1] = p1;
+                                    pairsBC[k1] = p2;
+                                    pairsAD_back[k1] = p1;
+                                    pairsBC_back[k1] = p2;
+                                }
+                            }
+
+                            for (int j = 0; j < heliset_size; j++)
+                                if ( (current_folding.exists[j]) &&
+                                        (heliset1.Compatible[t][j] == -1))
+                                { // nashli spiral', kotoraya suschestvuet i nesovmestima s t-oi
+                                    // proveraym kak nesovmestima
+                                    helix helix1 = (helix) heliset1.get(j); // uzhe est' v strukture
+                                    //                 int n1 = helix1.Left.length(); // dlina suschestvuyuschei spirali
+                                    //                 int n2 = helix2.Left.length(); // dlina spirali, kotoraya hochet obrazovat'sya
+                                    int A1 = helix1.A; // nachalo levogo plecha
+                                    int A2 = helix2.A;
+                                    int B1 = helix1.B; // konec levogo plecha
+                                    int B2 = helix2.B;
+                                    int C1 = helix1.C; // nachalo pravogo plecha
+                                    int C2 = helix2.C;
+                                    int D1 = helix1.D; // konec pravogo plecha
+                                    int D2 = helix2.D;
+                                    String left;
+                                    String right;
+
+                                    //==================================
+                                    // SLUCHAI 5
+                                    // neobhodimo polnoe razrushenie suschestvuyuschei j-oi (sluchai 5)
+                                    if ( ( (B2 <= A1) && (D2 <= C1) && (C2 >= B1)) ||
+                                            ( (A2 >= B1) && (C2 >= D1) && (B2 <= C1)))
+                                    {
+                                        folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                        // esli est' sk. petli, to razrushat' mozhet byt' nado men'she
+                    /*  if (sliding_ends > 0)
+                      {
+                        double[] get_energy_length = heliset1.
+                            get_length_energi_without_slid(t,
+                            current_folding.exists);
+                        double split_energy = get_energy_length[1];
+                         n = (int) get_energy_length[0];
+                         energy_break += split_energy;
+                      } else//*/
+                                        energy_break += helix1.energy;
+                                        // j-ya razrushina
+                                        t_exists[j] = false;
+                                        pairsAD[j] = null;
+                                        pairsBC[j] = null;
+                                        // ot t-oi odna para
+                                        // esli my esche ee ne prisvoili
+                                        if (!t_exists[t])
+                                        {
+                                            t_exists[t] = true;
+                                            pair p = new pair(A2, D2);
+                                            pairsAD[t] = p;
+                                            pairsBC[t] = p;
+                                            p = null;
+
+                                        }
+                                        // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                        // to nam nuzhna budet konstanta obratnogo perehoda
+                                        if (uncompatible == 1)
+                                        {
+                                            energy_break_back = helix2.energy;
+                                            n_back = 1;
+                                            // dlya obratnogo perehodnogo sostoyaniya
+                                            // ot j-oi odna para
+                                            t_exists_back[j] = true;
+                                            pair p = new pair(A1, D1);
+                                            pairsAD_back[j] = p;
+                                            pairsBC_back[j] = p;
+                                            // t-aya razrushaetsya
+                                            t_exists_back[t] = false;
+                                            pairsAD_back[t] = null;
+                                            pairsBC_back[t] = null;
+                                            p = null;
+                                        }
+
+                                        find_const = true;
+                                        continue;
+                                    }
+
+                                    //============================================
+                                    //SLUCHAI 3
+                                    // vozmozhna svobodnaya iniciaciya i novaya spiral' vklyuchaet v sebya suschestvuyuschuyu
+                                    // novaya spiral' vytesnit staruyu (sluchai 3)
+                                    if ( (D2 >= D1) && (C2 < C1) && // pravoe plecho sp.1 vklucheno v pravoe plecho sp.2
+                                            (A2 - A1 > D1 - D2)) // naklon vpravo
+                                    {
+                                        folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                        // para, po kotoroi obrazuetsya perehodnoe sostoyanie
+                                        pair p = null;
+                                        pair p1_back = null;
+                                        pair p2_back = null;
+                                        pair p3_back = null;
+                                        //chislo par, godnih k initsiatsii spirali sverhu ot sush. 1-i (j-oi) spirali
+
+                                        n += Math.min( (B2 - B1), (C1 - C2));
+                                        p = new pair(B2, C2);
+                                        // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                        // to nam nuzhna budet konstanta obratnogo perehoda
+                                        if (uncompatible == 1)
+                                        {
+                                            n_back = 1;
+                                            int n_break = D2 - D1 + 1; // chislo par, k-rye nado razrushit'
+                                            left = helix2.Left.substring(0, n_break);
+                                            right = helix2.Right.substring(0, n_break);
+                                            // energiya razrushennogo kusochka
+                                            energy_break_back = helix2.energy_calculation(left, right);
+
+                                            t_exists_back[j] = true;
+                                            p1_back = new pair(A1, D1);
+                                            pairsAD_back[j] = p1_back;
+                                            pairsBC_back[j] = p1_back;
+                                            // ot t-oi spirali est' kusochek
+                                            t_exists_back[t] = true;
+                                            p2_back = new pair(A2 + n_break, D2 - n_break);
+                                            p3_back = new pair(B2, C2);
+                                            pairsAD_back[t] = p2_back;
+                                            pairsBC_back[t] = p3_back;
+
+                                            p1_back = null;
+                                            p2_back = null;
+                                            p3_back = null;
+                                        }
+                                        if (n <= 0) System.err.println("n = " + n + "\t1");
+
+                                        // ot t-oi odna para
+                                        t_exists[t] = true;
+                                        pairsAD[t] = p;
+                                        pairsBC[t] = p;
+                                        p = null;
+
+                                        find_const = true;
+                                        continue;
+                                    }
+                                    if ( (D2 > D1) && (C2 <= C1) && // pravoe plecho sp.1 vklucheno v pravoe plecho sp.2
+                                            (A2 - A1 < D1 - D2)) // naklon vlevo
+                                    {
+                                        folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                        // para, po kotoroi obrazuetsya perehodnoe sostoyanie
+                                        pair p = null;
+                                        pair p1_back = null;
+                                        pair p2_back = null;
+                                        pair p3_back = null;
+
+                                        n += Math.min( (A1 - A2), (D2 - D1));
+                                        p = new pair(A2, D2);
+                                        // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                        // to nam nuzhna budet konstanta obratnogo perehoda
+                                        if (uncompatible == 1)
+                                        {
+                                            // dlya obratnogo perehodnogo sostoyaniya
+                                            n_back = 1;
+                                            int n_break = C1 - C2 + 1; // chislo par, k-rye nado razrushit'
+                                            left = helix2.Left.substring(helix2.Left.length() -
+                                                    n_break);
+                                            right = helix2.Right.substring(helix2.Left.length() -
+                                                    n_break);
+                                            energy_break_back = helix2.energy_calculation(left,
+                                                    right);
+
+                                            // ot j-oi odna para
+                                            t_exists_back[j] = true;
+                                            p1_back = new pair(B1, C1);
+                                            pairsAD_back[j] = p1_back;
+                                            pairsBC_back[j] = p1_back;
+
+                                            // ot t-oi spirali est' kusochek
+                                            t_exists_back[t] = true;
+                                            p2_back = new pair(A2, D2);
+                                            p3_back = new pair(B2 - n_break, C2 + n_break);
+                                            pairsAD_back[t] = p2_back;
+                                            pairsBC_back[t] = p3_back;
+                                            p1_back = null;
+                                            p2_back = null;
+                                            p3_back = null;
+
+                                        }
+                                        if (n <= 0) System.err.println("n = " + n + "\t2");
+
+                                        // ot t-oi odna para
+                                        t_exists[t] = true;
+                                        pairsAD[t] = p;
+                                        pairsBC[t] = p;
+                                        p = null;
+
+                                        find_const = true;
+                                        continue;
+                                    }
+
+                                    if ( (A2 < A1) && (B2 >= B1) && // levoe plecho sp.1 vklucheno v levoe plecho sp.2
+                                            (A2 - A1 > D1 - D2)) // naklon vpravo
+                                    {
+                                        folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                        pair p = null;
+                                        pair p1_back = null;
+                                        pair p2_back = null;
+                                        pair p3_back = null;
+                                        //chislo par, godnih k initsiatsii spirali snizu ot sush. 1-i (j-oi) spirali
+
+                                        n += Math.min( (A1 - A2), (D2 - D1));
+                                        p = new pair(A2, D2);
+                                        // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                        // to nam nuzhna budet konstanta obratnogo perehoda
+                                        if (uncompatible == 1)
+                                        {
+                                            n_back = 1;
+                                            int n_break = B2 - B1 + 1; // chislo par, k-rye nado razrushit'
+                                            left = helix2.Left.substring(helix2.Left.length() -
+                                                    n_break);
+                                            right = helix2.Right.substring(helix2.Left.length() -
+                                                    n_break);
+                                            energy_break_back = helix2.energy_calculation(left, right);
+
+                                            t_exists_back[j] = true;
+                                            p1_back = new pair(B1, C1);
+                                            pairsAD_back[j] = p1_back;
+                                            pairsBC_back[j] = p1_back;
+                                            // ot t-oi spirali est' kusochek
+                                            t_exists_back[t] = true;
+                                            p2_back = new pair(A2, D2);
+                                            p3_back = new pair(B2 - n_break, C2 + n_break);
+                                            pairsAD_back[t] = p2_back;
+                                            pairsBC_back[t] = p3_back;
+                                            p1_back = null;
+                                            p2_back = null;
+                                            p3_back = null;
+                                        }
+
+                                        if (n <= 0) System.err.println("n = " + n + "\t3");
+
+                                        t_exists[t] = true;
+                                        pairsAD[t] = p;
+                                        pairsBC[t] = p;
+                                        p = null;
+
+                                        find_const = true;
+                                        continue;
+                                    } //
+
+                                    if ( (A2 <= A1) && (B2 > B1) && // levoe plecho sp.1 vklucheno v levoe plecho sp.2
+                                            (A2 - A1 < D1 - D2)) // naklon vlevo
+                                    {
+                                        folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                        pair p = null;
+                                        pair p1_back = null;
+                                        pair p2_back = null;
+                                        pair p3_back = null;
+
+                                        //chislo par, godnih k initsiatsii spirali sverhu ot sush. 1-i (j-oi) spirali
+
+                                        n += Math.min( (B2 - B1), (C1 - C2));
+                                        p = new pair(B2, C2);
+                                        // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                        // to nam nuzhna budet konstanta obratnogo perehoda
+                                        if (uncompatible == 1)
+                                        {
+                                            n_back = 1;
+                                            int n_break = A1 - A2 + 1; // chislo par, k-rye nado razrushit'
+                                            left = helix2.Left.substring(0, n_break);
+                                            right = helix2.Right.substring(0, n_break);
+                                            // energiya razrushennogo kusochka
+                                            energy_break_back = helix2.energy_calculation(left, right);
+
+                                            t_exists_back[j] = true;
+                                            p1_back = new pair(A1, D1);
+                                            pairsAD_back[j] = p1_back;
+                                            pairsBC_back[j] = p1_back;
+                                            // ot t-oi spirali est' kusochek
+                                            t_exists_back[t] = true;
+                                            p2_back = new pair(A2 + n_break, D2 - n_break);
+                                            p3_back = new pair(B2, C2);
+                                            pairsAD_back[t] = p2_back;
+                                            pairsBC_back[t] = p3_back;
+                                            p1_back = null;
+                                            p2_back = null;
+                                            p3_back = null;
+                                        }
+
+                                        if (n <= 0) System.err.println("n = " + n + "\t4");
+
+                                        t_exists[t] = true;
+                                        pairsAD[t] = p;
+                                        pairsBC[t] = p;
+                                        p = null;
+
+                                        find_const = true;
+                                        continue;
+                                    } //
+
+                                    if ( (A2 <= C1) && (B2 > D1))
+                                    // pravoe plecho sp.1 vklucheno v levoe plecho sp.2
+                                    {
+                                        folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                        // para, po kotoroi obrazuetsya perehodnoe sostoyanie
+                                        pair p = null;
+                                        pair p1_back = null;
+                                        pair p2_back = null;
+                                        pair p3_back = null;
+                                        //chislo par, godnih k initsiatsii spirali snizu ot sush. 1-i (j-oi) spirali
+                                        n += (B2 - D1);
+                                        p = new pair(B2, C2);
+
+                                        // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                        // to nam nuzhna budet konstanta obratnogo perehoda
+                                        if (uncompatible == 1)
+                                        {
+                                            //chislo par, kotorye nado razrushit
+                                            n_back = 1;
+                                            int n_break = C1 - A2 + 1; // chislo par, k-rye nado razrushit'
+                                            left = helix2.Left.substring(0, n_break);
+                                            right = helix2.Right.substring(0, n_break);
+                                            // energiya razrushennogo kusochka
+                                            energy_break_back = helix2.energy_calculation(left, right);
+
+                                            t_exists_back[j] = true;
+                                            p1_back = new pair(B1, C1);
+                                            pairsAD_back[j] = p1_back;
+                                            pairsBC_back[j] = p1_back;
+                                            // ot t-oi spirali est' kusochek
+                                            t_exists_back[t] = true;
+                                            p2_back = new pair(A2 + n_break, D2 - n_break);
+                                            p3_back = new pair(B2, C2);
+                                            pairsAD_back[t] = p2_back;
+                                            pairsBC_back[t] = p3_back;
+                                            p1_back = null;
+                                            p2_back = null;
+                                            p3_back = null;
+
+                                        }
+                                        if (n <= 0) System.err.println("n = " + n + "\t5");
+
+                                        t_exists[t] = true;
+                                        pairsAD[t] = p;
+                                        pairsBC[t] = p;
+                                        p = null;
+
+                                        find_const = true;
+                                        continue;
+                                    }
+
+                                    if ( (D2 >= B1) && (C2 < A1))
+                                    // levoe plecho sp.1 vklucheno v pravoe plecho sp.2
+                                    {
+                                        folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                        // para, po kotoroi obrazuetsya perehodnoe sostoyanie
+                                        pair p = null;
+                                        pair p1_back = null;
+                                        pair p2_back = null;
+                                        pair p3_back = null;
+
+                                        //chislo par, godnih k initsiatsii spirali snizu ot sush. 1-i (j-oi) spirali
+                                        n += (A1 - C2);
+                                        p = new pair(B2, C2);
+
+                                        // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                        // to nam nuzhna budet konstanta obratnogo perehoda
+                                        if (uncompatible == 1)
+                                        {
+                                            n_back = 1;
+                                            int n_break = D2 - B1 + 1; // chislo par, k-rye nado razrushit'
+                                            left = helix2.Left.substring(0, n_break);
+                                            right = helix2.Right.substring(0, n_break);
+                                            // energiya razrushennogo kusochka
+                                            energy_break_back = helix2.energy_calculation(left, right);
+
+                                            t_exists_back[j] = true;
+                                            p1_back = new pair(B1, C1);
+                                            pairsAD_back[j] = p1_back;
+                                            pairsBC_back[j] = p1_back;
+                                            // ot t-oi spirali est' kusochek
+                                            t_exists_back[t] = true;
+                                            p2_back = new pair(A2 + n_break, D2 - n_break);
+                                            p3_back = new pair(B2, C2);
+                                            pairsAD_back[t] = p2_back;
+                                            pairsBC_back[t] = p3_back;
+                                            p1_back = null;
+                                            p2_back = null;
+                                            p3_back = null;
+
+                                        }
+
+                                        if (n <= 0) System.err.println("n = " + n + "\t6");
+
+                                        t_exists[t] = true;
+                                        pairsAD[t] = p;
+                                        pairsBC[t] = p;
+                                        p = null;
+
+                                        find_const = true;
+                                        continue;
+                                    }
+                                    //KONETS SLUCHAIA 3
+
+                                    //========================================
+                                    //OBRATNII SLUCHAI 3
+                                    // ne vozmozhna svobodnaya iniciaciya ni s odnogo kontsa
+                                    // i novaya spiral' vklyuchena v suschestvuyuschuyu
+                                    // novaya spiral' trebuet pokusa obeih kontsov;
+                                    // kinetiku takoi zarazi mi s hodu pridumat ne mojem, a potonu
+                                    // dalneishee est rezultat togo, cto mi verim v lokalnii balans otnositelno
+                                    // raspredelenia Boltzmana
+
+                                    if ( (D1 >= D2) && (C1 <= C2))
+                                    // pravoe plecho t-oi vklucheno v pravoe plecho j-oi
+                                    {
+                                        // sluchai 3A
+                                        if (A2 - A1 > D1 - D2) // naklon vpravo
+                                        {
+                                            folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                            int n_up = C2 - C1 + 1;
+                                            int n_down = A2 - A1 + 1;
+                                            if ( (n_down > 0 && n_up <= n_down) || (n_down <= 0))
+                                            {
+                                                //chislo par, kotorye nado razrushit
+                                                int n_break = n_up; // chislo par, k-rye nado razrushit'
+                                                left = helix1.Left.substring(helix1.Left.length() -
+                                                        n_break);
+                                                right = helix1.Right.substring(helix1.Left.length() -
+                                                        n_break);
+                                                energy_break += helix1.energy_calculation(left, right);
+
+                                                // energiya ostavshegosya kusochka
+                                                left = helix1.Left.substring(0,
+                                                        helix1.Left.length() - n_break);
+                                                right = helix1.Right.substring(0,
+                                                        helix1.Left.length() - n_break);
+                                                energy_of_part += helix1.energy_calculation(left, right);
+
+                                                t_exists[t] = true;
+                                                pair p = new pair(B2, C2);
+                                                pairsAD[t] = p;
+                                                pairsBC[t] = p;
+                                                // ot j-oi spirali est' kusochek
+                                                t_exists[j] = true;
+                                                pair p1 = new pair(A1, D1);
+                                                pair p2 = new pair(B1 - n_break, C1 + n_break);
+                                                pairsAD[j] = p1;
+                                                pairsBC[j] = p2;
+                                                p = null;
+                                                p1 = null;
+                                                p2 = null;
+                                            }
+                                            if (n_down > 0 && n_up > n_down)
+                                            {
+                                                int n_break = n_down; // chislo par, k-rye nado razrushit' snizu
+                                                left = helix1.Left.substring(0, n_break);
+                                                right = helix1.Right.substring(0, n_break);
+                                                // energiya razrushennogo kusochka
+                                                energy_break += helix1.energy_calculation(left, right);
+
+                                                // energiya ostavshegosya kusochka
+                                                left = helix1.Left.substring(n_break);
+                                                right = helix1.Right.substring(n_break);
+                                                energy_of_part += helix1.energy_calculation(left, right);
+                                                t_exists[t] = true;
+                                                pair p = new pair(A2, D2);
+                                                pairsAD[t] = p;
+                                                pairsBC[t] = p;
+                                                // ot j-oi spirali est' kusochek
+                                                t_exists[j] = true;
+                                                pair p1 = new pair(A1 + n_break, D1 - n_break);
+                                                pair p2 = new pair(B1, C1);
+                                                pairsAD[j] = p1;
+                                                pairsBC[j] = p2;
+                                                p = null;
+                                                p1 = null;
+                                                p2 = null;
+                                            }
+
+                                            // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                            // to nam nuzhna budet konstanta obratnogo perehoda
+                                            if (uncompatible == 1)
+                                            {
+                                                if (D1 == D2 && B1 <= B2)
+                                                // znachit svobodnaya iniciaciya nevozmozhna
+                                                // nuzhno razrushit' odnu paru snizu
+                                                {
+                                                    n_back = 1;
+                                                    // energiya razrushennogo kusochka
+                                                    energy_break_back = 0;
+                                                    // ot j-oi odna para
+                                                    pair p = new pair(A1, D1);
+                                                    t_exists_back[j] = true;
+                                                    pairsAD_back[j] = p;
+                                                    pairsBC_back[j] = p;
+
+                                                    t_exists_back[t] = true;
+                                                    pair p1 = new pair(A2 + n_back, D2 - n_back);
+                                                    pair p2 = new pair(B2, C2);
+                                                    pairsAD_back[t] = p1;
+                                                    pairsBC_back[t] = p2;
+                                                    p = null;
+                                                    p1 = null;
+                                                    p2 = null;
+                                                }
+                                                else // kogda vozmozhna svobodnaya iniciaciya
+                                                {
+                                                    n_down = 0;
+                                                    pair p = null;
+                                                    if (A2 > A1)
+                                                    {
+                                                        n_down = Math.min( (A2 - A1), (D1 - D2));
+                                                        p = new pair(A1, D1);
+                                                    }
+                                                    n_up = 0;
+                                                    if (B1 > B2)
+                                                    {
+                                                        n_up = Math.min( (B1 - B2), (C2 - C1));
+                                                        p = new pair(B1, C1);
+                                                    }
+                                                    n_back = n_down + n_up;
+                                                    if (n_back == 0) System.err.println("n = 0, obr. 3A");
+                                                    t_exists_back[t] = true;
+                                                    pair p1 = new pair(A2, D2);
+                                                    pair p2 = new pair(B2, C2);
+                                                    pairsAD_back[t] = p1;
+                                                    pairsBC_back[t] = p2;
+
+                                                    // ot j-oi odna para
+                                                    t_exists_back[j] = true;
+                                                    pairsAD_back[j] = p;
+                                                    pairsBC_back[j] = p;
+                                                    p = null;
+                                                    p1 = null;
+                                                    p2 = null;
+                                                }
+
+                                            }
+                                            find_const = true;
+                                            continue;
+                                        }
+                                        // sluchai 3B
+                                        if (A2 - A1 < D1 - D2) // naklon vlevo, razrushaem snizu
+                                        {
+                                            folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                            int n_down = D1 - D2 + 1;
+                                            int n_up = B1 - B2 + 1;
+                                            //chislo par, kotorye nado razrushit
+                                            if ( (n_up > 0 && n_down <= n_up) || (n_up <= 0))
+                                            {
+                                                int n_break = n_down; // chislo par, k-rye nado razrushit' snizu
+                                                left = helix1.Left.substring(0, n_break);
+                                                right = helix1.Right.substring(0, n_break);
+                                                // energiya razrushennogo kusochka
+                                                energy_break += helix1.energy_calculation(left, right);
+
+                                                // energiya ostavshegosya kusochka
+                                                left = helix1.Left.substring(n_break);
+                                                right = helix1.Right.substring(n_break);
+                                                energy_of_part += helix1.energy_calculation(left, right);
+                                                t_exists[t] = true;
+                                                pair p = new pair(A2, D2);
+                                                pairsAD[t] = p;
+                                                pairsBC[t] = p;
+                                                // ot j-oi spirali est' kusochek
+                                                t_exists[j] = true;
+                                                pair p1 = new pair(A1 + n_break, D1 - n_break);
+                                                pair p2 = new pair(B1, C1);
+                                                pairsAD[j] = p1;
+                                                pairsBC[j] = p2;
+                                                p = null;
+                                                p1 = null;
+                                                p2 = null;
+                                            }
+                                            if (n_up > 0 && n_down > n_up)
+                                            { // razrushaem sverhu
+                                                int n_break = n_up;
+                                                left = helix1.Left.substring(helix1.Left.length() -
+                                                        n_break);
+                                                right = helix1.Right.substring(helix1.Left.length() -
+                                                        n_break);
+                                                energy_break += helix1.energy_calculation(left, right);
+                                                t_exists[t] = true;
+                                                pair p = new pair(B2, C2);
+                                                pairsAD[t] = p;
+                                                pairsBC[t] = p;
+                                                // ot j-oi spirali est' kusochek
+                                                t_exists[j] = true;
+                                                pair p1 = new pair(A1, D1);
+                                                pair p2 = new pair(B1 - n_break, C1 + n_break);
+                                                pairsAD[j] = p1;
+                                                pairsBC[j] = p2;
+                                                p = null;
+                                                p1 = null;
+                                                p2 = null;
+                                            }
+
+                                            // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                            // to nam nuzhna budet konstanta obratnogo perehoda
+                                            if (uncompatible == 1)
+                                            {
+                                                if ( (C1 == C2) && (A1 >= A2))
+                                                // znachit svobodnaya iniciaciya nevozmozhna
+                                                // nuzhno razrushit' odnu paru sverhu
+                                                {
+                                                    n_back = 1;
+                                                    // energiya razrushennogo kusochka
+                                                    energy_break_back = 0;
+                                                    pair p = new pair(B1, C1);
+                                                    // ot j-oi odna para
+                                                    t_exists_back[j] = true;
+                                                    pairsAD_back[j] = p;
+                                                    pairsBC_back[j] = p;
+
+                                                    t_exists_back[t] = true;
+                                                    pair p1 = new pair(A2, D2);
+                                                    pair p2 = new pair(B2 - n_back, C2 + n_back);
+                                                    pairsAD_back[t] = p1;
+                                                    pairsBC_back[t] = p2;
+                                                    p = null;
+                                                    p1 = null;
+                                                    p2 = null;
+                                                }
+                                                else // kogda vozmozhna svobodnaya iniciaciya
+                                                {
+                                                    n_down = 0;
+                                                    n_up = 0;
+                                                    pair p = null;
+                                                    if (A2 > A1)
+                                                    {
+                                                        n_down = Math.min( (A2 - A1), (D1 - D2));
+                                                        p = new pair(A1, D1);
+                                                    }
+                                                    if (B1 > B2)
+                                                    {
+                                                        n_up = Math.min( (B1 - B2), (C2 - C1));
+                                                        p = new pair(B1, C1);
+                                                    }
+                                                    t_exists_back[t] = true;
+                                                    pair p1 = new pair(A2, D2);
+                                                    pair p2 = new pair(B2, C2);
+                                                    pairsAD_back[t] = p1;
+                                                    pairsBC_back[t] = p2;
+                                                    n_back = n_down + n_up;
+                                                    if (n_back == 0) System.err.println("n = 0, obr. 3B");
+                                                    // ot j-oi odna para
+                                                    t_exists_back[j] = true;
+                                                    pairsAD_back[j] = p;
+                                                    pairsBC_back[j] = p;
+                                                    p = null;
+                                                    p1 = null;
+                                                    p2 = null;
+                                                }
+                                            }
+                                            find_const = true;
+                                            continue;
+                                        }
+                                    }
+                                    if ( (A1 <= A2) && (B1 >= B2))
+                                    // levoe plecho j-oi vklucheno v levoe plecho t-oi
+                                    {
+                                        // sluchai 3C
+                                        if (A2 - A1 > D1 - D2) // naklon vpravo
+                                        {
+                                            folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                            int n_down = A2 - A1 + 1;
+                                            int n_up = C2 - C1 + 1;
+                                            //chislo par, kotorye nado razrushit
+                                            if ( (n_up > 0 && n_up >= n_down) || (n_up <= 0))
+                                            { // razrushaem snizu
+                                                int n_break = n_down; // chislo par, k-rye nado razrushit'
+                                                left = helix1.Left.substring(0, n_break);
+                                                right = helix1.Right.substring(0, n_break);
+                                                // energiya razrushennogo kusochka
+                                                energy_break += helix1.energy_calculation(left, right);
+
+                                                // energiya ostavshegosya kusochka
+                                                left = helix1.Left.substring(n_break);
+                                                right = helix1.Right.substring(n_break);
+                                                energy_of_part += helix1.energy_calculation(left, right);
+                                                t_exists[t] = true;
+                                                pair p = new pair(A2, D2);
+                                                pairsAD[t] = p;
+                                                pairsBC[t] = p;
+                                                // ot j-oi spirali est' kusochek
+                                                t_exists[j] = true;
+                                                pair p1 = new pair(A1 + n_break, D1 - n_break);
+                                                pair p2 = new pair(B1, C1);
+                                                pairsAD[j] = p1;
+                                                pairsBC[j] = p2;
+                                                p = null;
+                                                p1 = null;
+                                                p2 = null;
+                                            }
+                                            if (n_up > 0 && n_up < n_down)
+                                            {
+                                                // razrushaem sverhu
+                                                int n_break = n_up;
+                                                left = helix1.Left.substring(helix1.Left.length() -
+                                                        n_break);
+                                                right = helix1.Right.substring(helix1.Left.length() -
+                                                        n_break);
+                                                energy_break += helix1.energy_calculation(left, right);
+                                                t_exists[t] = true;
+                                                pair p = new pair(B2, C2);
+                                                pairsAD[t] = p;
+                                                pairsBC[t] = p;
+                                                // ot j-oi spirali est' kusochek
+                                                t_exists[j] = true;
+                                                pair p1 = new pair(A1, D1);
+                                                pair p2 = new pair(B1 - n_break, C1 + n_break);
+                                                pairsAD[j] = p1;
+                                                pairsBC[j] = p2;
+                                                p = null;
+                                                p1 = null;
+                                                p2 = null;
+                                            }
+
+                                            // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                            // to nam nuzhna budet konstanta obratnogo perehoda
+                                            if (uncompatible == 1)
+                                            {
+                                                if (B1 == B2 && D1 <= D2)
+                                                // znachit svobodnaya iniciaciya nevozmozhna
+                                                // nuzhno razrushit' odnu paru sverhu
+                                                {
+                                                    n_back = 1;
+                                                    // energiya razrushennogo kusochka
+                                                    energy_break_back = 0;
+                                                    pair p = new pair(B1, C1);
+                                                    // ot j-oi odna para
+                                                    t_exists_back[j] = true;
+                                                    pairsAD_back[j] = p;
+                                                    pairsBC_back[j] = p;
+
+                                                    t_exists_back[t] = true;
+                                                    pair p1 = new pair(A2, D2);
+                                                    pair p2 = new pair(B2 - n_back, C2 + n_back);
+                                                    pairsAD_back[t] = p1;
+                                                    pairsBC_back[t] = p2;
+                                                    p = null;
+                                                    p1 = null;
+                                                    p2 = null;
+                                                }
+                                                else // kogda vozmozhna svobodnaya iniciaciya
+                                                {
+                                                    n_down = 0;
+                                                    n_up = 0;
+                                                    pair p = null;
+                                                    if (D2 < D1)
+                                                    {
+                                                        n_down = Math.min( (A2 - A1), (D1 - D2));
+                                                        p = new pair(A1, D1);
+                                                    }
+                                                    if (C1 < C2)
+                                                    {
+                                                        n_up = Math.min( (B1 - B2), (C2 - C1));
+                                                        p = new pair(B1, C1);
+                                                    }
+                                                    t_exists_back[t] = true;
+                                                    pair p1 = new pair(A2, D2);
+                                                    pair p2 = new pair(B2, C2);
+                                                    pairsAD_back[t] = p1;
+                                                    pairsBC_back[t] = p2;
+                                                    n_back = n_down + n_up;
+                                                    if (n_back == 0) System.err.println("n = 0, obr. 3C");
+                                                    // ot j-oi odna para
+                                                    t_exists_back[j] = true;
+                                                    pairsAD_back[j] = p;
+                                                    pairsBC_back[j] = p;
+                                                    p = null;
+                                                    p1 = null;
+                                                    p2 = null;
+                                                }
+                                            }
+                                            find_const = true;
+                                            continue;
+                                        }
+                                        // sluchai 3D
+                                        if (A2 - A1 < D1 - D2) // naklon vlevo
+                                        {
+                                            folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                            //chislo par, kotorye nado razrushit
+                                            int n_down = D1 - D2 + 1;
+                                            int n_up = B1 - B2 + 1;
+                                            if ( (n_down > 0 && n_down >= n_up) || n_down <= 0)
+                                            {
+                                                int n_break = n_up; // chislo par, k-rye nado razrushit'
+                                                left = helix1.Left.substring(helix1.Left.length() -
+                                                        n_break);
+                                                right = helix1.Right.substring(helix1.Left.length() -
+                                                        n_break);
+                                                energy_break += helix1.energy_calculation(left, right);
+
+                                                // energiya ostavshegosya kusochka
+                                                left = helix1.Left.substring(0,
+                                                        helix1.Left.length() - n_break);
+                                                right = helix1.Right.substring(0,
+                                                        helix1.Left.length() - n_break);
+                                                energy_of_part += helix1.energy_calculation(left, right);
+
+                                                t_exists[t] = true;
+                                                pair p = new pair(B2, C2);
+                                                pairsAD[t] = p;
+                                                pairsBC[t] = p;
+                                                // ot j-oi spirali est' kusochek
+                                                t_exists[j] = true;
+                                                pair p1 = new pair(A1, D1);
+                                                pair p2 = new pair(B1 - n_break, C1 + n_break);
+                                                pairsAD[j] = p1;
+                                                pairsBC[j] = p2;
+                                                p = null;
+                                                p1 = null;
+                                                p2 = null;
+                                            }
+                                            if (n_down > 0 && n_down < n_up)
+                                            {
+                                                int n_break = n_down;
+                                                left = helix1.Left.substring(0, n_break);
+                                                right = helix1.Right.substring(0, n_break);
+                                                // energiya razrushennogo kusochka
+                                                energy_break += helix1.energy_calculation(left, right);
+
+                                                // energiya ostavshegosya kusochka
+                                                left = helix1.Left.substring(n_break);
+                                                right = helix1.Right.substring(n_break);
+                                                energy_of_part += helix1.energy_calculation(left, right);
+                                                t_exists[t] = true;
+                                                pair p = new pair(A2, D2);
+                                                pairsAD[t] = p;
+                                                pairsBC[t] = p;
+                                                // ot j-oi spirali est' kusochek
+                                                t_exists[j] = true;
+                                                pair p1 = new pair(A1 + n_break, D1 - n_break);
+                                                pair p2 = new pair(B1, C1);
+                                                pairsAD[j] = p1;
+                                                pairsBC[j] = p2;
+                                                p = null;
+                                                p1 = null;
+                                                p2 = null;
+                                            }
+
+                                            // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                            // to nam nuzhna budet konstanta obratnogo perehoda
+                                            if (uncompatible == 1)
+                                            {
+                                                if (A1 == A2 && C1 >= C2)
+                                                // znachit svobodnaya iniciaciya nevozmozhna
+                                                // nuzhno razrushit' odnu paru snizu
+                                                {
+                                                    n_back = 1;
+                                                    // energiya razrushennogo kusochka
+                                                    energy_break_back = 0;
+                                                    // ot j-oi odna para
+                                                    pair p = new pair(A1, D1);
+                                                    t_exists_back[j] = true;
+                                                    pairsAD_back[j] = p;
+                                                    pairsBC_back[j] = p;
+
+                                                    t_exists_back[t] = true;
+                                                    pair p1 = new pair(A2 + n_back, D2 - n_back);
+                                                    pair p2 = new pair(B2, C2);
+                                                    pairsAD_back[t] = p1;
+                                                    pairsBC_back[t] = p2;
+                                                    p = null;
+                                                    p1 = null;
+                                                    p2 = null;
+                                                }
+                                                else // kogda vozmozhna svobodnaya iniciaciya
+                                                {
+                                                    n_down = 0;
+                                                    n_up = 0;
+                                                    pair p = null;
+                                                    if (D2 < D1)
+                                                    {
+                                                        n_down = Math.min( (A2 - A1), (D1 - D2));
+                                                        p = new pair(A1, D1);
+                                                    }
+                                                    if (C1 < C2)
+                                                    {
+                                                        n_up = Math.min( (B1 - B2), (C2 - C1));
+                                                        p = new pair(B1, C1);
+                                                    }
+                                                    t_exists_back[t] = true;
+                                                    pair p1 = new pair(A2, D2);
+                                                    pair p2 = new pair(B2, C2);
+                                                    pairsAD_back[t] = p1;
+                                                    pairsBC_back[t] = p2;
+                                                    n_back = n_down + n_up;
+                                                    if (n_back == 0)
+                                                    {
+                                                        System.err.println("n = 0, obr. 3D");
+                                                    }
+                                                    // ot j-oi odna para
+                                                    t_exists_back[j] = true;
+                                                    pairsAD_back[j] = p;
+                                                    pairsBC_back[j] = p;
+                                                    p = null;
+                                                    p1 = null;
+                                                    p2 = null;
+                                                }
+                                            }
+                                            find_const = true;
+                                            continue;
+                                        }
+                                    }
+                                    // sluchai 3E
+                                    // levoe plecho t-oi vklyucheno v pravoe plecho j-oi
+                                    if (A2 >= C1 && B2 <= D1 && C2 >= D1)
+                                    {
+                                        folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                        //chislo par, kotorye nado razrushit
+                                        int n_break = D1 - B2 + 1; // chislo par, k-rye nado razrushit'
+                                        left = helix1.Left.substring(0, n_break);
+                                        right = helix1.Right.substring(0, n_break);
+                                        // energiya razrushennogo kusochka
+                                        energy_break += helix1.energy_calculation(left, right);
+
+                                        // energiya ostavshegosya kusochka
+                                        left = helix1.Left.substring(n_break);
+                                        right = helix1.Right.substring(n_break);
+                                        energy_of_part += helix1.energy_calculation(left, right);
+                                        t_exists[t] = true;
+                                        pair p = new pair(B2, C2);
+                                        pairsAD[t] = p;
+                                        pairsBC[t] = p;
+                                        // ot j-oi spirali est' kusochek
+                                        t_exists[j] = true;
+                                        pair p1 = new pair(A1 + n_break, D1 - n_break);
+                                        pair p2 = new pair(B1, C1);
+                                        pairsAD[j] = p1;
+                                        pairsBC[j] = p2;
+                                        p = null;
+                                        p1 = null;
+                                        p2 = null;
+
+                                        // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                        // to nam nuzhna budet konstanta obratnogo perehoda
+                                        if (uncompatible == 1)
+                                        {
+                                            if (C1 == A2)
+                                            // znachit svobodnaya iniciaciya nevozmozhna
+                                            // nuzhno razrushit' odnu paru snizu
+                                            {
+                                                n_back = 1;
+                                                // energiya razrushennogo kusochka
+                                                energy_break_back = 0;
+                                                p = new pair(B1, C1);
+                                                // ot j-oi odna para
+                                                t_exists_back[j] = true;
+                                                pairsAD_back[j] = p;
+                                                pairsBC_back[j] = p;
+
+                                                t_exists_back[t] = true;
+                                                p1 = new pair(A2 + n_back, D2 - n_back);
+                                                p2 = new pair(B2, C2);
+                                                pairsAD_back[t] = p1;
+                                                pairsBC_back[t] = p2;
+                                                p = null;
+                                                p1 = null;
+                                                p2 = null;
+                                            }
+                                            else // kogda vozmozhna svobodnaya iniciaciya
+                                            {
+                                                n_back = A2 - C1;
+                                                if (n_back == 0)
+                                                {
+                                                    System.err.println("n = 0, obr. 3E");
+                                                }
+
+                                                t_exists_back[t] = true;
+                                                p1 = new pair(A2, D2);
+                                                p2 = new pair(B2, C2);
+                                                pairsAD_back[t] = p1;
+                                                pairsBC_back[t] = p2;
+
+                                                p = new pair(B1, C1);
+                                                // ot j-oi odna para
+                                                t_exists_back[j] = true;
+                                                pairsAD_back[j] = p;
+                                                pairsBC_back[j] = p;
+                                                p = null;
+                                                p1 = null;
+                                                p2 = null;
+
+                                            }
+                                        }
+                                        find_const = true;
+                                        continue;
+                                    }
+                                    // sluchai 3F
+                                    // pravoe plecho t-oi vklyucheno v levoe plecho j-oi
+                                    if (C2 >= A1 && D2 <= B1 && B2 <= A1)
+                                    {
+                                        folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                        //chislo par, kotorye nado razrushit
+                                        int n_break = C2 - A1 + 1; // chislo par, k-rye nado razrushit'
+                                        left = helix1.Left.substring(0, n_break);
+                                        right = helix1.Right.substring(0, n_break);
+                                        // energiya razrushennogo kusochka
+                                        energy_break += helix1.energy_calculation(left, right);
+
+                                        // energiya ostavshegosya kusochka
+                                        left = helix1.Left.substring(n_break);
+                                        right = helix1.Right.substring(n_break);
+                                        energy_of_part += helix1.energy_calculation(left, right);
+                                        t_exists[t] = true;
+                                        pair p = new pair(B2, C2);
+                                        pairsAD[t] = p;
+                                        pairsBC[t] = p;
+                                        // ot j-oi spirali est' kusochek
+                                        t_exists[j] = true;
+                                        pair p1 = new pair(A1 + n_break, D1 - n_break);
+                                        pair p2 = new pair(B1, C1);
+                                        pairsAD[j] = p1;
+                                        pairsBC[j] = p2;
+                                        p = null;
+                                        p1 = null;
+                                        p2 = null;
+
+                                        // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                        // to nam nuzhna budet konstanta obratnogo perehoda
+                                        if (uncompatible == 1)
+                                        {
+                                            if (B1 == D2)
+                                            // znachit svobodnaya iniciaciya nevozmozhna
+                                            // nuzhno razrushit' odnu paru snizu
+                                            {
+                                                n_back = 1;
+                                                energy_break_back = 0;
+                                                // ot j-oi odna para
+                                                p = new pair(B1, C1);
+                                                t_exists_back[j] = true;
+                                                pairsAD_back[j] = p;
+                                                pairsBC_back[j] = p;
+
+                                                t_exists_back[t] = true;
+                                                p1 = new pair(A2 + n_back, D2 - n_back);
+                                                p2 = new pair(B2, C2);
+                                                pairsAD_back[t] = p1;
+                                                pairsBC_back[t] = p2;
+                                                p = null;
+                                                p1 = null;
+                                                p2 = null;
+                                            }
+                                            else // nichego razrushat' ne nado, svobodnaya iniciaciya
+                                            {
+                                                n_back = B1 - D2;
+                                                t_exists_back[t] = true;
+                                                p1 = new pair(A2, D2);
+                                                p2 = new pair(B2, C2);
+                                                pairsAD_back[t] = p1;
+                                                pairsBC_back[t] = p2;
+
+                                                p = new pair(B1, C1);
+                                                // ot j-oi odna para
+                                                t_exists_back[j] = true;
+                                                pairsAD_back[j] = p;
+                                                pairsBC_back[j] = p;
+                                                p = null;
+                                                p1 = null;
+                                                p2 = null;
+                                            }
+
+                                        }
+                                        find_const = true;
+                                        continue;
+                                    }
+                                    //*/
+                                    //KONETS OBRATNOGO SLUCHAIA 3
+
+                                    //===========================================================================
+                                    // SLUCHAI 4
+                                    // dlya iniciacii neobhodimo chastichnoe razrushenie
+                                    // novaya spiral' vytesnit staruyu
+                                    // 4A - novaia spiral idiot sleva snizu naparavo naverh
+                                    // schitaya staruiu horisontalnoi, paravie plechi peresekautsia
+                                    if ( (A2 - A1 < D1 - D2) && // uslovia naklona vlevo
+                                            (D2 >= C1) && (D2 <= D1) && // peresechenie pravih plechei
+                                            (C2 <= C1) && B2 <= A1)
+                                    {
+                                        folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                        n += 1;
+                                        // int n_break = C1 - C2 + 1; // kolichestvo par, kotorye nado razrushit' v nachale spirali
+                                        int n_break = D1 - D2 + 1; // skol'ko nado razrushit' v nachale spirali
+                                        left = helix1.Left.substring(0, n_break);
+                                        right = helix1.Right.substring(0, n_break);
+                                        // energiya razrushennogo kusochka
+                                        energy_break += helix1.energy_calculation(left, right);
+
+                                        // energiya ostavshegosya kusochka
+                                        left = helix1.Left.substring(n_break);
+                                        right = helix1.Right.substring(n_break);
+                                        energy_of_part += helix1.energy_calculation(left, right);
+
+                                        // ot t-oi spirali est' tol'ko 1 para
+                                        t_exists[t] = true;
+                                        pair p = new pair(A2, D2);
+                                        pairsAD[t] = p;
+                                        pairsBC[t] = p;
+                                        // ot j-oi spirali est' kusochek
+                                        t_exists[j] = true;
+                                        pair p1 = new pair(A1 + n_break, D1 - n_break);
+                                        pair p2 = new pair(B1, C1);
+                                        pairsAD[j] = p1;
+                                        pairsBC[j] = p2;
+                                        p = null;
+                                        p1 = null;
+                                        p2 = null;
+
+                                        // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                        // to nam nuzhna budet konstanta obratnogo perehoda
+                                        if (uncompatible == 1)
+                                        {
+                                            pair p1_back = null;
+                                            pair p2_back = null;
+                                            pair p3_back = null;
+
+                                            n_back = 1;
+                                            n_break = C1 - C2 + 1; // kolichestvo par, kotorye nado razrushit' v konce spirali
+                                            left = helix2.Left.substring(helix2.Left.length() -
+                                                    n_break);
+                                            right = helix2.Right.substring(helix2.Left.length() -
+                                                    n_break);
+                                            energy_break_back = helix2.energy_calculation(left, right);
+
+                                            // ot j-oi spirali est' tol'ko 1 para
+                                            t_exists_back[j] = true;
+                                            p1_back = new pair(B1, C1);
+                                            pairsAD_back[j] = p1_back;
+                                            pairsBC_back[j] = p1_back;
+                                            // ot t-oi spirali est' kusochek
+                                            t_exists_back[t] = true;
+                                            p2_back = new pair(A2, D2);
+                                            p3_back = new pair(B2 - n_break, C2 + n_break);
+                                            pairsAD_back[t] = p2_back;
+                                            pairsBC_back[t] = p3_back;
+                                            p1_back = null;
+                                            p2_back = null;
+                                            p3_back = null;
+
+                                        }
+
+                                        find_const = true;
+                                        continue;
+                                    }
+                                    //KONETS 4A
+
+                                    // 4B - novaia spiral idet sleva snizu naparavo naverh
+                                    // schitaya staruiu horisontalnoi, levye plechi peresekautsia
+                                    if ( (A2 - A1 < D1 - D2) && // uslovia naklona vlevo
+                                            (B2 >= A1) && (B2 <= B1) && // peresechenie levyh plechei
+                                            (A2 <= A1) && (D2 <= C1))
+                                    {
+                                        folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                        n += 1;
+                                        int n_break = B1 - B2 + 1; // kolichestvo par, kotorye nado razrushit' v konce spirali
+                                        left = helix1.Left.substring(helix1.Left.length() -
+                                                n_break);
+                                        right = helix1.Right.substring(helix1.Left.length() -
+                                                n_break);
+                                        energy_break += helix1.energy_calculation(left, right);
+
+                                        // energiya ostavshegosya kusochka
+                                        left = helix1.Left.substring(0,
+                                                helix1.Left.length() - n_break);
+                                        right = helix1.Right.substring(0,
+                                                helix1.Left.length() - n_break);
+                                        energy_of_part += helix1.energy_calculation(left, right);
+
+                                        // ot t-oi spirali est' tol'ko 1 para
+                                        t_exists[t] = true;
+                                        pair p = new pair(B2, C2);
+                                        pairsAD[t] = p;
+                                        pairsBC[t] = p;
+                                        // ot j-oi spirali est' kusochek
+                                        t_exists[j] = true;
+                                        pair p1 = new pair(A1, D1);
+                                        pair p2 = new pair(B1 - n_break, C1 + n_break);
+                                        pairsAD[j] = p1;
+                                        pairsBC[j] = p2;
+                                        p = null;
+                                        p1 = null;
+                                        p2 = null;
+
+                                        // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                        // to nam nuzhna budet konstanta obratnogo perehoda
+                                        if (uncompatible == 1)
+                                        {
+                                            n_back = 1;
+                                            n_break = A1 - A2 + 1; // kolichestvo par, kotorye nado razrushit' v nachale spirali
+                                            left = helix2.Left.substring(0, n_break);
+                                            right = helix2.Right.substring(0, n_break);
+                                            energy_break_back = helix2.energy_calculation(left, right);
+
+                                            // ot j-oi spirali est' tol'ko 1 para
+                                            t_exists_back[j] = true;
+                                            pair p1_back = new pair(A1, D1);
+                                            pairsAD_back[j] = p1_back;
+                                            pairsBC_back[j] = p1_back;
+                                            // ot t-oi spirali est' kusochek
+                                            t_exists_back[t] = true;
+                                            pair p2_back = new pair(A2 + n_break, D2 - n_break);
+                                            pair p3_back = new pair(B2, C2);
+                                            pairsAD_back[t] = p2_back;
+                                            pairsBC_back[t] = p3_back;
+                                            p1_back = null;
+                                            p2_back = null;
+                                            p3_back = null;
+
+                                        }
+
+                                        find_const = true;
+                                        continue;
+                                    }
+                                    //KONETS 4B
+
+                                    // 4C - novaia spiral idet sprava snizu nalevo naverh
+                                    // schitaya staruiu horisontalnoi, levye plechi peresekautsia
+                                    if ( (A2 - A1 > D1 - D2) && // uslovia naklona napravo
+                                            (A2 >= A1) && (A2 <= B1) && // peresechenie levyh plechei
+                                            (B2 >= B1) && (C2 >= D1) /*(C2 > C1)*/)
+                                    {
+                                        folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                        n += 1;
+                                        int n_break = A2 - A1 + 1; // kolichestvo par, kotorye nado razrushit' v nachale spirali
+                                        left = helix1.Left.substring(0, n_break);
+                                        right = helix1.Right.substring(0, n_break);
+                                        energy_break += helix1.energy_calculation(left, right);
+
+                                        // energiya ostavshegosya kusochka
+                                        left = helix1.Left.substring(n_break);
+                                        right = helix1.Right.substring(n_break);
+                                        energy_of_part += helix1.energy_calculation(left, right);
+
+                                        // ot t-oi spirali est' tol'ko 1 para
+                                        t_exists[t] = true;
+                                        pair p = new pair(A2, D2);
+                                        pairsAD[t] = p;
+                                        pairsBC[t] = p;
+                                        // ot j-oi spirali est' kusochek
+                                        t_exists[j] = true;
+                                        pair p1 = new pair(A1 + n_break, D1 - n_break);
+                                        pair p2 = new pair(B1, C1);
+                                        pairsAD[j] = p1;
+                                        pairsBC[j] = p2;
+                                        p = null;
+                                        p1 = null;
+                                        p2 = null;
+
+                                        // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                        // to nam nuzhna budet konstanta obratnogo perehoda
+                                        if (uncompatible == 1)
+                                        {
+                                            n_back = 1;
+                                            n_break = B2 - B1 + 1; // kolichestvo par, kotorye nado razrushit' v konce spirali
+                                            left = helix2.Left.substring(helix2.Left.length() -
+                                                    n_break);
+                                            right = helix2.Right.substring(helix2.Left.length() -
+                                                    n_break);
+                                            energy_break_back = helix2.energy_calculation(left, right);
+
+                                            // ot j-oi spirali est' tol'ko 1 para
+                                            t_exists_back[j] = true;
+                                            pair p1_back = new pair(B1, C1);
+                                            pairsAD_back[j] = p1_back;
+                                            pairsBC_back[j] = p1_back;
+                                            // ot j-oi spirali est' kusochek
+                                            t_exists_back[t] = true;
+                                            pair p2_back = new pair(A2, D2);
+                                            pair p3_back = new pair(B2 - n_break, C2 + n_break);
+                                            pairsAD_back[t] = p2_back;
+                                            pairsBC_back[t] = p3_back;
+                                            p1_back = null;
+                                            p2_back = null;
+                                            p3_back = null;
+
+                                        }
+
+                                        find_const = true;
+                                        continue;
+                                    }
+                                    //KONETS 4C
+
+                                    // 4D - novaia spiral idet sprava snizu nalevo naverh
+                                    // schitaya staruiu horisontalnoi, pravye plechi peresekautsia
+                                    if ( (A2 - A1 > D1 - D2) && // uslovia naklona napravo
+                                            (C2 >= C1) && (C2 <= D1) && // peresechenie pravyh plechei
+                                            (D2 >= D1) && (A2 >= B1))
+                                    {
+                                        folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                        n += 1;
+                                        int n_break = C2 - C1 + 1; // kolichestvo par, kotorye nado razrushit' v konce spirali
+                                        left = helix1.Left.substring(helix1.Left.length() -
+                                                n_break);
+                                        right = helix1.Right.substring(helix1.Left.length() -
+                                                n_break);
+                                        energy_break += helix1.energy_calculation(left, right);
+
+                                        // energiya ostavshegosya kusochka
+                                        left = helix1.Left.substring(0,
+                                                helix1.Left.length() - n_break);
+                                        right = helix1.Right.substring(0,
+                                                helix1.Left.length() - n_break);
+                                        energy_of_part += helix1.energy_calculation(left, right);
+
+                                        // ot t-oi spirali est' tol'ko 1 para
+                                        t_exists[t] = true;
+                                        pair p = new pair(B2, C2);
+                                        pairsAD[t] = p;
+                                        pairsBC[t] = p;
+                                        // ot j-oi spirali est' kusochek
+                                        t_exists[j] = true;
+                                        pair p1 = new pair(A1, D1);
+                                        pair p2 = new pair(B1 - n_break, C1 + n_break);
+                                        pairsAD[j] = p1;
+                                        pairsBC[j] = p2;
+                                        p = null;
+                                        p1 = null;
+                                        p2 = null;
+
+                                        // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                        // to nam nuzhna budet konstanta obratnogo perehoda
+                                        if (uncompatible == 1)
+                                        {
+                                            n_back = 1;
+                                            n_break = D2 - D1 + 1; // skol'ko nado razrushit' v nachale spirali
+                                            left = helix2.Left.substring(0, n_break);
+                                            right = helix2.Right.substring(0, n_break);
+                                            // energiya razrushennogo kusochka
+                                            energy_break_back = helix2.energy_calculation(left, right);
+
+                                            // ot j-oi spirali est' tol'ko 1 para
+                                            t_exists_back[j] = true;
+                                            pair p1_back = new pair(A1, D1);
+                                            pairsAD_back[j] = p1_back;
+                                            pairsBC_back[j] = p1_back;
+                                            // ot t-oi spirali est' kusochek
+                                            t_exists_back[t] = true;
+                                            pair p2_back = new pair(A2 + n_break, D2 - n_break);
+                                            pair p3_back = new pair(B2, C2);
+                                            pairsAD_back[t] = p2_back;
+                                            pairsBC_back[t] = p3_back;
+                                            p1_back = null;
+                                            p2_back = null;
+                                            p3_back = null;
+
+                                        }
+
+                                        find_const = true;
+                                        continue;
+                                    }
+                                    //KONETS 4D
+
+                                    // 4E - peresekayutsya raznoimennye plechi (pravoe j-oi i levoe t-oi)
+                                    if (A2 < C1 && B2 > C1 && B2 <= D1 && C2 > D1)
+                                    {
+                                        folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                        n += 1;
+                                        int n_break = D1 - B2 + 1; // kolichestvo par, kotorye nado razrushit' v konce spirali
+                                        left = helix1.Left.substring(0, n_break);
+                                        right = helix1.Right.substring(0, n_break);
+                                        energy_break += helix1.energy_calculation(left, right);
+
+                                        // energiya ostavshegosya kusochka
+                                        left = helix1.Left.substring(n_break);
+                                        right = helix1.Right.substring(n_break);
+                                        energy_of_part += helix1.energy_calculation(left, right);
+
+                                        // ot t-oi spirali est' tol'ko 1 para
+                                        t_exists[t] = true;
+                                        pair p = new pair(B2, C2);
+                                        pairsAD[t] = p;
+                                        pairsBC[t] = p;
+                                        // ot j-oi spirali est' kusochek
+                                        t_exists[j] = true;
+                                        pair p1 = new pair(A1 + n_break, D1 - n_break);
+                                        pair p2 = new pair(B1, C1);
+                                        pairsAD[j] = p1;
+                                        pairsBC[j] = p2;
+                                        p = null;
+                                        p1 = null;
+                                        p2 = null;
+
+                                        // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                        // to nam nuzhna budet konstanta obratnogo perehoda
+                                        if (uncompatible == 1)
+                                        {
+                                            n_back = 1;
+                                            n_break = C1 - A2 + 1; // kolichestvo par, kotorye nado razrushit' v konce spirali
+                                            left = helix2.Left.substring(0, n_break);
+                                            right = helix2.Right.substring(0, n_break);
+                                            energy_break_back = helix2.energy_calculation(left, right);
+
+                                            // ot j-oi spirali est' tol'ko 1 para
+                                            t_exists_back[j] = true;
+                                            pair p1_back = new pair(B1, C1);
+                                            pairsAD_back[j] = p1_back;
+                                            pairsBC_back[j] = p1_back;
+                                            // ot t-oi spirali est' kusochek
+                                            t_exists_back[t] = true;
+                                            pair p2_back = new pair(A2 + n_break, D2 - n_break);
+                                            pair p3_back = new pair(B2, C2);
+                                            pairsAD_back[t] = p2_back;
+                                            pairsBC_back[t] = p3_back;
+                                            p1_back = null;
+                                            p2_back = null;
+                                            p3_back = null;
+                                        }
+                                        find_const = true;
+                                        continue;
+                                    }
+
+                                    // 4F - peresekayutsya raznoimennye plechi (levoe j-oi i pravoe t-oi)
+                                    if (D2 > B1 && C2 < B1 && C2 >= A1 && B2 < A1)
+                                    {
+                                        folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                        n += 1;
+                                        int n_break = C2 - A1 + 1; // kolichestvo par, kotorye nado razrushit' v konce spirali
+                                        left = helix1.Left.substring(0, n_break);
+                                        right = helix1.Right.substring(0, n_break);
+                                        energy_break += helix1.energy_calculation(left, right);
+
+                                        // energiya ostavshegosya kusochka
+                                        left = helix1.Left.substring(n_break);
+                                        right = helix1.Right.substring(n_break);
+                                        energy_of_part += helix1.energy_calculation(left, right);
+
+                                        // ot t-oi spirali est' tol'ko 1 para
+                                        t_exists[t] = true;
+                                        pair p = new pair(B2, C2);
+                                        pairsAD[t] = p;
+                                        pairsBC[t] = p;
+                                        // ot j-oi spirali est' kusochek
+                                        t_exists[j] = true;
+                                        pair p1 = new pair(A1 + n_break, D1 - n_break);
+                                        pair p2 = new pair(B1, C1);
+                                        pairsAD[j] = p1;
+                                        pairsBC[j] = p2;
+                                        p = null;
+                                        p1 = null;
+                                        p2 = null;
+
+                                        // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                        // to nam nuzhna budet konstanta obratnogo perehoda
+                                        if (uncompatible == 1)
+                                        {
+                                            n_back = 1;
+                                            n_break = D2 - B1 + 1; // kolichestvo par, kotorye nado razrushit' v konce spirali
+                                            left = helix2.Left.substring(0, n_break);
+                                            right = helix2.Right.substring(0, n_break);
+                                            energy_break_back = helix2.energy_calculation(left, right);
+
+                                            // ot j-oi spirali est' tol'ko 1 para
+                                            t_exists_back[j] = true;
+                                            pair p1_back = new pair(B1, C1);
+                                            pairsAD_back[j] = p1_back;
+                                            pairsBC_back[j] = p1_back;
+                                            // ot t-oi spirali est' kusochek
+                                            t_exists_back[t] = true;
+                                            pair p2_back = new pair(A2 + n_break, D2 - n_break);
+                                            pair p3_back = new pair(B2, C2);
+                                            pairsAD_back[t] = p2_back;
+                                            pairsBC_back[t] = p3_back;
+                                            p1_back = null;
+                                            p2_back = null;
+                                            p3_back = null;
+
+                                        }
+
+                                        find_const = true;
+                                        continue;
+                                    }
+
+                                    // 4H - peresekayutsya oba plecha
+                                    if ( (A2 - A1 > D1 - D2) && // uslovia naklona napravo
+                                            (C2 >= C1) && (C2 <= D1) && // peresechenie pravyh plechei
+                                            (A2 >= A1) && (A2 <= B1)) // peresechenie levyh plechei
+                                    {
+                                        folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                        n += 1;
+                                        int n_break = 0;
+                                        int n_up = C2 - C1 + 1;
+                                        int n_down = A2 - A1 + 1;
+                                        if (n_up < n_down)
+                                        {
+                                            n_break = n_up;
+                                            left = helix1.Left.substring(helix1.Left.length() -
+                                                    n_break);
+                                            right = helix1.Right.substring(helix1.Left.length() -
+                                                    n_break);
+                                            energy_break += helix1.energy_calculation(left, right); // energiya ostavshegosya kusochka
+
+                                            // ot t-oi spirali est' tol'ko 1 para
+                                            t_exists[t] = true;
+                                            pair p = new pair(B2, C2);
+                                            pairsAD[t] = p;
+                                            pairsBC[t] = p;
+                                            // ot j-oi spirali est' kusochek
+                                            t_exists[j] = true;
+                                            pair p1 = new pair(A1, D1);
+                                            pair p2 = new pair(B1 - n_break, C1 + n_break);
+                                            pairsAD[j] = p1;
+                                            pairsBC[j] = p2;
+                                            p = null;
+                                            p1 = null;
+                                            p2 = null;
+                                        }
+                                        else
+                                        {
+                                            n_break = n_down;
+                                            left = helix1.Left.substring(0, n_break);
+                                            right = helix1.Right.substring(0, n_break);
+
+                                            energy_break += helix1.energy_calculation(left, right);
+                                            // ot t-oi spirali est' tol'ko 1 para
+                                            t_exists[t] = true;
+                                            pair p = new pair(A2, D2);
+                                            pairsAD[t] = p;
+                                            pairsBC[t] = p;
+                                            // ot j-oi spirali est' kusochek
+                                            t_exists[j] = true;
+                                            pair p1 = new pair(A1 + n_break, D1 - n_break);
+                                            pair p2 = new pair(B1, C1);
+                                            pairsAD[j] = p1;
+                                            pairsBC[j] = p2;
+                                            p = null;
+                                            p1 = null;
+                                            p2 = null;
+                                        }
+
+                                        // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                        // to nam nuzhna budet konstanta obratnogo perehoda
+                                        if (uncompatible == 1)
+                                        {
+                                            n_back = 1;
+                                            n_up = B2 - B1 + 1;
+                                            n_down = D2 - D1 + 1;
+                                            if (n_up < n_down)
+                                            {
+                                                n_break = n_up;
+                                                left = helix2.Left.substring(helix2.Left.length() -
+                                                        n_break);
+                                                right = helix2.Right.substring(helix2.Left.length() -
+                                                        n_break);
+                                                energy_break_back = helix2.energy_calculation(left,
+                                                        right); // energiya ostavshegosya kusochka
+
+                                                // ot j-oi spirali est' tol'ko 1 para
+                                                t_exists_back[j] = true;
+                                                pair p1_back = new pair(B1, C1);
+                                                pairsAD_back[j] = p1_back;
+                                                pairsBC_back[j] = p1_back;
+                                                // ot t-oi spirali est' kusochek
+                                                t_exists_back[t] = true;
+                                                pair p2_back = new pair(A2, D2);
+                                                pair p3_back = new pair(B2 - n_break, C2 + n_break);
+                                                pairsAD_back[t] = p2_back;
+                                                pairsBC_back[t] = p3_back;
+                                                p1_back = null;
+                                                p2_back = null;
+                                                p3_back = null;
+
+                                            }
+                                            else
+                                            {
+                                                n_break = n_down;
+                                                left = helix2.Left.substring(0, n_break);
+                                                right = helix2.Right.substring(0, n_break);
+                                                energy_break_back = helix2.energy_calculation(left,
+                                                        right); // energiya ostavshegosya kusochka
+
+                                                // ot j-oi spirali est' tol'ko 1 para
+                                                t_exists_back[j] = true;
+                                                pair p1_back = new pair(A1, D1);
+                                                pairsAD_back[j] = p1_back;
+                                                pairsBC_back[j] = p1_back;
+                                                // ot t-oi spirali est' kusochek
+                                                t_exists_back[t] = true;
+                                                pair p2_back = new pair(A2 + n_break, D2 - n_break);
+                                                pair p3_back = new pair(B2, C2);
+                                                pairsAD_back[t] = p2_back;
+                                                pairsBC_back[t] = p3_back;
+                                                p1_back = null;
+                                                p2_back = null;
+                                                p3_back = null;
+
+                                            }
+                                        }
+                                        find_const = true;
+                                        continue;
+                                    }
+
+                                    if ( (A2 - A1 < D1 - D2) && // uslovia naklona vlevo
+                                            (B2 >= A1) && (B2 <= B1) && // peresechenie levyh plechei
+                                            (D2 >= C1) && (D2 <= D1)) // peresechenie pravih plechei
+                                    {
+                                        folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                        n += 1;
+                                        int n_break = 0;
+                                        int n_up = B1 - B2 + 1;
+                                        int n_down = D1 - D2 + 1;
+                                        if (n_up < n_down)
+                                        {
+                                            n_break = n_up;
+                                            left = helix1.Left.substring(helix1.Left.length() -
+                                                    n_break);
+                                            right = helix1.Right.substring(helix1.Left.length() -
+                                                    n_break);
+                                            energy_break += helix1.energy_calculation(left, right); // energiya ostavshegosya kusochka
+
+                                            // ot t-oi spirali est' tol'ko 1 para
+                                            t_exists[t] = true;
+                                            pair p = new pair(B2, C2);
+                                            pairsAD[t] = p;
+                                            pairsBC[t] = p;
+                                            // ot j-oi spirali est' kusochek
+                                            t_exists[j] = true;
+                                            pair p1 = new pair(A1, D1);
+                                            pair p2 = new pair(B1 - n_break, C1 + n_break);
+                                            pairsAD[j] = p1;
+                                            pairsBC[j] = p2;
+                                            p = null;
+                                            p1 = null;
+                                            p2 = null;
+                                        }
+                                        else
+                                        {
+                                            n_break = n_down;
+                                            left = helix1.Left.substring(0, n_break);
+                                            right = helix1.Right.substring(0, n_break);
+                                            energy_break += helix1.energy_calculation(left, right);
+                                            // ot t-oi spirali est' tol'ko 1 para
+                                            t_exists[t] = true;
+                                            pair p = new pair(A2, D2);
+                                            pairsAD[t] = p;
+                                            pairsBC[t] = p;
+                                            // ot j-oi spirali est' kusochek
+                                            t_exists[j] = true;
+                                            pair p1 = new pair(A1 + n_break, D1 - n_break);
+                                            pair p2 = new pair(B1, C1);
+                                            pairsAD[j] = p1;
+                                            pairsBC[j] = p2;
+                                            p = null;
+                                            p1 = null;
+                                            p2 = null;
+                                        }
+
+                                        // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                        // to nam nuzhna budet konstanta obratnogo perehoda
+                                        if (uncompatible == 1)
+                                        {
+                                            n_back = 1;
+                                            n_down = A1 - A2 + 1;
+                                            n_up = C1 - C2 + 1;
+                                            if (n_up < n_down)
+                                            {
+                                                n_break = n_up;
+                                                left = helix2.Left.substring(helix2.Left.length() -
+                                                        n_break);
+                                                right = helix2.Right.substring(helix2.Left.length() -
+                                                        n_break);
+                                                energy_break_back = helix2.energy_calculation(left,
+                                                        right); // energiya ostavshegosya kusochka
+
+                                                // ot j-oi spirali est' tol'ko 1 para
+                                                t_exists_back[j] = true;
+                                                pair p1_back = new pair(B1, C1);
+                                                pairsAD_back[j] = p1_back;
+                                                pairsBC_back[j] = p1_back;
+                                                // ot t-oi spirali est' kusochek
+                                                t_exists_back[t] = true;
+                                                pair p2_back = new pair(A2, D2);
+                                                pair p3_back = new pair(B2 - n_break, C2 + n_break);
+                                                pairsAD_back[t] = p2_back;
+                                                pairsBC_back[t] = p3_back;
+                                                p1_back = null;
+                                                p2_back = null;
+                                                p3_back = null;
+                                            }
+                                            else
+                                            {
+                                                n_break = n_down;
+                                                left = helix2.Left.substring(0, n_break);
+                                                right = helix2.Right.substring(0, n_break);
+                                                energy_break_back = helix2.energy_calculation(left,
+                                                        right);
+                                                // ot j-oi spirali est' tol'ko 1 para
+                                                t_exists_back[j] = true;
+                                                pair p1_back = new pair(A1, D1);
+                                                pairsAD_back[j] = p1_back;
+                                                pairsBC_back[j] = p1_back;
+                                                // ot t-oi spirali est' kusochek
+                                                t_exists_back[t] = true;
+                                                pair p2_back = new pair(A2 + n_break, D2 - n_break);
+                                                pair p3_back = new pair(B2, C2);
+                                                pairsAD_back[t] = p2_back;
+                                                pairsBC_back[t] = p3_back;
+                                                p1_back = null;
+                                                p2_back = null;
+                                                p3_back = null;
+                                            }
+                                        }
+                                        find_const = true;
+                                        continue;
+                                    }
+
+                                    //KONETS 4 //*/
+
+                                    //===============================================
+                                    // vozmozhna svobodnaya iniciaciya, no novay spiral' vytesnit staruyu
+                                    // skol'zyaschuyu petlyu nel'zya obrazovat', potomu chto peresechenie slishkom bol'shoe
+                                    if ( (A2 - A1 < D1 - D2) && // uslovia naklona vlevo
+                                            (D1 < D2) && (C2 <= D1) && // pravye plechi peresekayutsya
+                                            ( (C2 - C1 < rna1.minpartialhelix) || // bez peresecheniya ostaetsya sparennymi men'she (minhelix) par
+                                                    (D2 - D1 < rna1.minpartialhelix)))
+                                    {
+                                        folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                        //chislo par, godnih k initsiatsii spirali snizu ot sush. 1-i (j-oi) spirali
+                                        n += D2 - D1;
+
+                                        //                energy_break += helix1.energy;
+                                        if (n < 0) System.err.println("n = " + n + "\t3");
+
+                                        // ot t-oi spirali est' tol'ko 1 para
+                                        t_exists[t] = true;
+                                        pair p = new pair(A2, D2);
+                                        pairsAD[t] = p;
+                                        pairsBC[t] = p;
+                                        p = null;
+                                        // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                        // to nam nuzhna budet konstanta obratnogo perehoda
+                                        if (uncompatible == 1)
+                                        {
+                                            if (C2 > C1)
+                                                n_back = C2 - C1;
+
+                                            t_exists_back[t] = true;
+                                            pair p1 = new pair(A2, D2);
+                                            pair p2 = new pair(B2, C2);
+                                            pairsAD_back[t] = p1;
+                                            pairsBC_back[t] = p2;
+
+                                            // ot j-oi spirali est' tol'ko 1 para
+                                            t_exists_back[j] = true;
+                                            p = new pair(B1, C1);
+                                            pairsAD_back[j] = p;
+                                            pairsBC_back[j] = p;
+                                            p = null;
+                                            p1 = null;
+                                            p2 = null;
+                                        }
+
+                                        find_const = true;
+                                        continue;
+                                    }
+
+                                    if ( (A2 - A1 < D1 - D2) && // uslovia naklona vlevo
+                                            (B2 > B1) && (B1 >= A2) && // levye plechi peresekayutsya
+                                            ( (B1 - B2 < rna1.minpartialhelix) ||
+                                                    (A1 - A2 < rna1.minpartialhelix)))
+                                    {
+                                        folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                        n += B2 - B1;
+
+                                        if (n < 0) System.err.println("n = " + n + "\t4");
+
+                                        // ot t-oi spirali est' tol'ko 1 para
+                                        t_exists[t] = true;
+                                        pair p = new pair(B2, C2);
+                                        pairsAD[t] = p;
+                                        pairsBC[t] = p;
+                                        p = null;
+                                        // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                        // to nam nuzhna budet konstanta obratnogo perehoda
+                                        if (uncompatible == 1)
+                                        {
+                                            if (A1 < A2)
+                                            {
+                                                n_back = A2 - A1;
+                                            }
+                                            t_exists_back[t] = true;
+                                            pair p1 = new pair(A2, D2);
+                                            pair p2 = new pair(B2, C2);
+                                            pairsAD_back[t] = p1;
+                                            pairsBC_back[t] = p2;
+
+                                            // ot j-oi spirali est' tol'ko 1 para
+                                            t_exists_back[j] = true;
+                                            p = new pair(A1, D1);
+                                            pairsAD_back[j] = p;
+                                            pairsBC_back[j] = p;
+                                            p = null;
+                                            p1 = null;
+                                            p2 = null;
+                                        }
+
+                                        find_const = true;
+                                        continue;
+                                    }
+
+                                    if ( (A2 - A1 > D1 - D2) && // naklon vpravo
+                                            (A1 > A2) && (B2 >= A1) && // levye plechi peresekayutsya
+                                            ( (B1 - B2 < rna1.minpartialhelix) ||
+                                                    (A1 - A2 < rna1.minpartialhelix)))
+                                    {
+                                        folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                        //chislo par, godnih k initsiatsii spirali snizu ot sush. 1-i (j-oi) spirali
+                                        n += A1 - A2;
+
+                                        //                 energy_break += helix1.energy;
+                                        if (n < 0) System.err.println("n = " + n + "\t5");
+
+                                        // ot t-oi spirali est' tol'ko 1 para
+                                        t_exists[t] = true;
+                                        pair p = new pair(A2, D2);
+                                        pairsAD[t] = p;
+                                        pairsBC[t] = p;
+                                        p = null;
+                                        // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                        // to nam nuzhna budet konstanta obratnogo perehoda
+                                        if (uncompatible == 1)
+                                        {
+                                            if (B1 > B2)
+                                            {
+                                                n_back = B1 - B2;
+                                            }
+                                            t_exists_back[t] = true;
+                                            pair p1 = new pair(A2, D2);
+                                            pair p2 = new pair(B2, C2);
+                                            pairsAD_back[t] = p1;
+                                            pairsBC_back[t] = p2;
+
+                                            // ot j-oi spirali est' tol'ko 1 para
+                                            t_exists_back[j] = true;
+                                            p = new pair(B1, C1);
+                                            pairsAD_back[j] = p;
+                                            pairsBC_back[j] = p;
+                                            p = null;
+                                            p1 = null;
+                                            p2 = null;
+                                        }
+
+                                        find_const = true;
+                                        continue;
+                                    }
+
+                                    if ( (A2 - A1 > D1 - D2) && // naklon vpravo
+                                            (C1 <= D2) && (C2 < C1) && // pravye plechi peresekayutsya
+                                            ( (C2 - C1 < rna1.minpartialhelix) || // bez peresecheniya ostaetsya sparennymi men'she (minhelix) par
+                                                    (D2 - D1 < rna1.minpartialhelix)))
+                                    {
+                                        folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                        //chislo par, godnih k initsiatsii spirali sverhu ot sush. 1-i (j-oi) spirali
+                                        n += C1 - C2;
+
+                                        //               energy_break += helix1.energy;
+                                        if (n < 0) System.err.println("n = " + n + "\t6");
+
+                                        // ot t-oi spirali est' tol'ko 1 para
+                                        t_exists[t] = true;
+                                        pair p = new pair(B2, C2);
+                                        pairsAD[t] = p;
+                                        pairsBC[t] = p;
+                                        p = null;
+                                        // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                        // to nam nuzhna budet konstanta obratnogo perehoda
+                                        if (uncompatible == 1)
+                                        {
+                                            if (D2 < D1)
+                                            {
+                                                n_back = D1 - D2;
+                                            }
+                                            t_exists_back[t] = true;
+                                            pair p1 = new pair(A2, D2);
+                                            pair p2 = new pair(B2, C2);
+                                            pairsAD_back[t] = p1;
+                                            pairsBC_back[t] = p2;
+
+                                            // ot j-oi spirali est' tol'ko 1 para
+                                            t_exists_back[j] = true;
+                                            p = new pair(A1, D1);
+                                            pairsAD_back[j] = p;
+                                            pairsBC_back[j] = p;
+                                            p = null;
+                                            p1 = null;
+                                            p2 = null;
+                                        }
+
+                                        find_const = true;
+                                        continue;
+                                    }
+                                    //==================================================================
+                                    // spirali idut posledovatel'no (peresekayutsya raznoimennye plechi)
+                                    if ( (A2 > C1) && (A2 <= D1) && (B2 > D1) && // levoe plecho sp. t peresekaetsya s pravym sp. j
+                                            ( (A2 - C1 < rna1.minpartialhelix) ||
+                                                    (B2 - D1 < rna1.minpartialhelix)))
+                                    {
+                                        folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                        //chislo par, godnih k initsiatsii
+                                        n += B2 - D1;
+
+                                        //               energy_break += helix1.energy;
+                                        if (n < 0) System.err.println("n = " + n + "\t6");
+
+                                        // ot t-oi spirali est' tol'ko 1 para
+                                        t_exists[t] = true;
+                                        pair p = new pair(B2, C2);
+                                        pairsAD[t] = p;
+                                        pairsBC[t] = p;
+                                        p = null;
+                                        // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                        // to nam nuzhna budet konstanta obratnogo perehoda
+                                        if (uncompatible == 1)
+                                        {
+                                            n_back = A2 - C1;
+
+                                            t_exists_back[t] = true;
+                                            pair p1 = new pair(A2, D2);
+                                            pair p2 = new pair(B2, C2);
+                                            pairsAD_back[t] = p1;
+                                            pairsBC_back[t] = p2;
+
+                                            // ot j-oi spirali est' tol'ko 1 para
+                                            t_exists_back[j] = true;
+                                            p = new pair(B1, C1);
+                                            pairsAD_back[j] = p;
+                                            pairsBC_back[j] = p;
+
+                                            p = null;
+                                            p1 = null;
+                                            p2 = null;
+                                        }
+
+                                        find_const = true;
+                                        continue;
+
+                                    }
+                                    if ( (D2 < B1) && (D2 >= A1) && (C2 < A1) && // levoe plecho sp. i peresekaetsya s pravym sp. j
+                                            ( (B1 - D2 < rna1.minpartialhelix) ||
+                                                    (A1 - C2 < rna1.minpartialhelix)))
+                                    {
+                                        folding_next.delete_helix(j); // razrushaem j-uyu spiral'
+                                        //chislo par, godnih k initsiatsii
+                                        n += A1 - C2;
+
+                                        if (n < 0) System.err.println("n = " + n + "\t6");
+
+                                        // ot t-oi spirali est' tol'ko 1 para
+                                        t_exists[t] = true;
+                                        pair p = new pair(B2, C2);
+                                        pairsAD[t] = p;
+                                        pairsBC[t] = p;
+                                        p = null;
+
+                                        // esli nesovmestima tol'ko s odnoi spiral'yu,
+                                        // to nam nuzhna budet konstanta obratnogo perehoda
+                                        if (uncompatible == 1)
+                                        {
+                                            n_back = B1 - D2;
+                                            t_exists_back[t] = true;
+                                            pair p1 = new pair(A2, D2);
+                                            pair p2 = new pair(B2, C2);
+                                            pairsAD_back[t] = p1;
+                                            pairsBC_back[t] = p2;
+
+                                            // ot j-oi spirali est' tol'ko 1 para
+                                            t_exists_back[j] = true;
+                                            p = new pair(B1, C1);
+                                            pairsAD_back[j] = p;
+                                            pairsBC_back[j] = p;
+
+                                            p = null;
+                                            p1 = null;
+                                            p2 = null;
+                                        }
+
+                                        find_const = true;
+                                        continue;
+
+                                    }
+                                    j1 = j;
+                                    // esli ne podobrali tip nesovmestimosti, to prosto razrushaem
+                                    folding_next.delete_helix(j);
+                                }
+                            if (!find_const || j1 != -1) System.err.println(
+                                    "�� ��������� ��� ��������������� " + "t = " + t + " j = " +
+                                            j1);
+//
+                            // sozdaem perehodnoe sostoyanie
+                            transit_foldings t_folding = new transit_foldings(pairsAD,
+                                    pairsBC, t_exists, heliset1);
+                            // schitatem energiyu perehodnogo sostoyaniya
+                            transit_energy = t_folding.loops_energy +
+                                    folding_next.folding_energy - folding_next.loops_energy + // energiya spiralei v strukture s razrushennymi spiralyami
+                                    energy_of_part; // energiya ne razrushennogo kusochka spirali
+              /*              if (sliding_ends > 0) n = heliset1.get_length_without_slid(t,
+                                folding_next.exists);
+//*/
+                            folding_next.add_helix(t); // dobavlyaem spiral t
+//             energy_break = helix2.energy;
+
+                            //             if (n <= 0) System.err.println("n = " + n + "\t7");
+                            if (n == 0)
+                            {
+                                n = 1;
+                            }
+                            konst_form =  k0 * n * Math.exp( (current_folding.loops_energy -
+                                    t_folding.loops_energy +
+                                    energy_break) / RT);
+
+                            // eto perehod vne gruppy,
+                            // esli spiral', kotoraya obrazuetsya nesovmestima bolish chem s odnoi spiral'yu
+                            // ili konstanta men'she poroga
+                            // i esli ego net vnutri tekuschei gruppy
+                            if ( (uncompatible > 1) || (konst_form < threshold_form) &&
+                                    !processing_elements.containsKey(folding_next.exists))
+                            {
+                                // zapominaem konstanru perehoda
+                                current_folding.outside_const[t] = konst_form;
+                                // i dobavlyaem folding_next v spisok grupp, kak nezapolnennyi element
+                                // esli ego esche tam net
+                                if (!rna1.groups_list1.hash.containsKey(folding_next.
+                                        exists))
+                                { // my zapominaem etot perehod i ego konstantu
+                                    current_folding.perehody[t] = folding_next;
+                                    group gr1 = new group(folding_next, false);
+                                    rna1.groups_list1.add_new_group(gr1);
+
+                  /*                  rna1.writestruct.Writeln("not completed group");
+                                    //rna1.writestruct.Writeln(gr1.toString());
+                   rna1.writestruct.Writeln(folding_next.toString(rna1.sequence.
+                                        length()));//*/
+                                }
+                                else
+                                {
+                                    current_folding.perehody[t] = this.find_perehod(folding_next);
+                                }
+
+                                continue;
+                                //
+                            }
+                            // esli nesovmestima tol'ko s odnoi i konstanta bol'she poroga
+                            // to eto pretendent na chlenstvo v gruppe
+                            // i nado proveryat' konstantu razrusheniya
+                            if ( (uncompatible == 1) && (konst_form > threshold_form))
+                            {
+                                // ischem konstantu razrusheniyu
+                                konst_dis = 0;
+                                // sozdaem obratnoe perehodnoe sostoyanie
+                                transit_foldings t_folding_back = new transit_foldings(
+                                        pairsAD_back,
+                                        pairsBC_back, t_exists_back, heliset1);
+
+                                if (t_folding_back == null)
+                                {
+                                    System.err.println("t_folding_back == null");
+                                    return;
+                                }
+                                // schitaem obratnuyu konstantu
+                                konst_dis =  k0 * n_back * Math.exp( (folding_next.loops_energy -
+                                        t_folding_back.loops_energy + energy_break_back) / RT);
+
+                                // esli i konstanta razrusheniya bol'she poroga,
+                                // to eto polnocennyi chlen gruppy i my ego tuda dobavlyaem, esli ego esche ne bylo
+                                if ( (konst_dis > threshold_dis) &&
+                                        (!processing_elements.containsKey(folding_next.exists)))
+                                {
+
+                                    // esli takaya structura byla v spiske, to my ee udalyaem
+                                    if (rna1.groups_list1.hash.containsKey(folding_next.
+                                            exists))
+                                    {
+                                        // esli est', vytaskivaem nomer gruppy
+                                        Integer group_index = (Integer) rna1.groups_list1.hash.
+                                                get(folding_next.exists);
+                                        group gr = (group) rna1.groups_list1.get(group_index.
+                                                intValue());
+                                        if (gr != null && gr.completed)
+                                        {
+                                            System.err.println("Try to remove completed group (3)" +
+                                                    group_index.intValue());
+                                            System.err.println(gr.toString());
+                                        }
+                                        // to kladem v elements tot folding, kotoryi byl v toi nezapolnennoi gruppe
+                                        // t.e. prosto perepisyvaem owner_group elementu gr
+                                        foldings gr_el = (foldings) gr.processing_elements.get(
+                                                folding_next.exists);
+                                        if (gr_el == null) System.err.println("null element");
+                                        else
+                                            add_element_to_group(gr_el);
+
+                                        // udalyaem etu gruppu iz spiska
+                                        rna1.groups_list1.remove_group(group_index.intValue());
+                                        folding_next = null;
+                                    }
+                                    else add_element_to_group(folding_next);
+                                    continue;
+                                }
+                                // esli men'she i ego net vnutri gruppy, to tozhe naruzhu
+                                if (konst_dis < threshold_dis &&
+                                        !processing_elements.containsKey(folding_next.exists))
+                                {
+                                    // zapominaem konstanru perehoda
+                                    current_folding.outside_const[t] = konst_form;
+                                    // i dobavlyaem folding_next v spisok grupp, kak nezapolnennyi element
+                                    // esli ego esche tam net
+                                    if (!rna1.groups_list1.hash.containsKey(folding_next.
+                                            exists))
+                                    { // my zapominaem etot perehod i ego konstantu
+                                        current_folding.perehody[t] = folding_next;
+                                        group gr1 = new group(folding_next, false);
+                                        rna1.groups_list1.add_new_group(gr1);
+
+                    /*                  rna1.writestruct.Writeln("not completed group");
+                                      //rna1.writestruct.Writeln(gr1.toString());
+                     rna1.writestruct.Writeln(folding_next.toString(rna1.sequence.
+                                          length()));//*/
+                                    }
+                                    else
+                                    {
+                                        current_folding.perehody[t] = this.find_perehod(
+                                                folding_next);
+                                    }
+                                    continue; //
+                                }
+                                t_folding_back = null;
+                            }
+                            t_folding = null;
+                            folding_next = null;
+                            pairsAD = null;
+                            pairsAD_back = null;
+                            pairsBC = null;
+                            pairsBC_back = null;
+                            t_exists_back = null;
+                            t_exists = null;
+//              folding_next.up_loop = null;
+//              folding_next.down_loop = null;
+                        }
+                    }
+                }
+            }
+            else // esli spiral' mozhet razrushit'sya
+            { // t.e. folding.exists[t]=true i eta spiral mozhet razrushit'sya
+
+                double[] get_energy_length = heliset1.
+                        get_length_energi_without_slid(t, current_folding.exists);
+                double split_energy = get_energy_length[1];
+                int n = (int) get_energy_length[0];
+
+                folding_next.delete_helix(t); // razrushaem spiral i
+                // konstanta razrusheniya
+                konst_dis =  (n - 1) * k0 * Math.exp(split_energy / (RT));
+                // schitaem konstantu skorosti obrazovaniya (zavisit tol'ko ot energii petel' i dliny spirali!!!!)
+                konst_form =  k0 * (n - 1) *
+                        Math.exp( (folding_next.loops_energy -
+                                current_folding.loops_energy) / (RT));
+                // sravnivaem s porogom obe konstanty, esli oni obe bol'she poroga
+                // to eto perehod vnutri gruppy
+                if ( (konst_dis > threshold_dis) && (konst_form > threshold_form))
+                {
+                    // esli ego tam esche net
+                    if (!processing_elements.containsKey(folding_next.exists))
+                    {
+                        // esli takaya structura byla v spiske, to my ee udalyaem
+                        if (rna1.groups_list1.hash.containsKey(folding_next.exists))
+                        {
+                            // esli est', vytaskivaem nomer gruppy
+                            Integer group_index = (Integer) rna1.groups_list1.hash.get(
+                                    folding_next.exists);
+                            group gr = (group) rna1.groups_list1.get(group_index.
+                                    intValue());
+                            if (gr != null && gr.completed)
+                            {
+                                System.err.println("Try to remove completed group (4)" +
+                                        group_index.intValue());
+                                System.err.println(gr.toString());
+                                System.err.println("Current group");
+                                System.err.println(this.toString());
+                            }
+                            // to kladem v elements tot folding, kotoryi byl v toi nezapolnennoi gruppe
+                            // t.e. prosto perepisyvaem owner_group elementu gr
+                            foldings gr_el = (foldings) gr.processing_elements.get(
+                                    folding_next.exists);
+                            if (gr_el == null) System.err.println("null element");
+                            else
+                                add_element_to_group(gr_el);
+                            // udalyaem etu gruppu iz spiska
+                            rna1.groups_list1.remove_group(group_index.intValue());
+                            folding_next = null;
+                        }
+                        else add_element_to_group(folding_next);
+                        continue;
+                    }
+                }
+        /*       else // esli hotya by odna men'she, to eto perehod vne gruppy
+               {
+                 // i my zapominaem etot perehod i ego konstantu
+                 gr_el.outside_const[t] = konst_dis;
+                 gr_el.perehody[t] = folding_next;
+                 // i dobavlyaem v spisok grupp, kak ne zapolnennyi element
+                 // esli ego esche tam net i esli ego net vnutri tekuschei gruppy
+         if (!structure.groups_list1.hash.containsKey(folding_next.exists) &&
+                     (!processing_elements.containsKey(folding_next.exists)))
+                 {
+                   group_element gr_el2 = new group_element(folding_next);
+                   group gr1 = new group(gr_el2);
+                   structure.groups_list1.add_new_group(gr1);
+
+         /*              rna1.writestruct.Writeln("not completed group");
+                                   //rna1.writestruct.Writeln(gr1.toString());
+           rna1.writestruct.Writeln(folding_next.toString(rna1.sequence.
+                                       length()));
+                   }
+                   continue;
+                 }//*/
+
+            }
+//      folding_next.up_loop = null;
+//      folding_next.down_loop = null;
+        }
+        //  System.err.println("GC in collect_group");
+//    System.gc();
+
+        // govorim chto etot folding prosmotren
+        current_folding.checked = true;
+    }

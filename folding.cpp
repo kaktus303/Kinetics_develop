@@ -5,20 +5,22 @@
 #include "globals.hpp"
 //================= LOOP ==================
 
-loop::loop(int in, const std::vector<int>& out, std::shared_ptr<heliset> input_heliset)
-    : input_helix(in), output_helix(out), heliset1(input_heliset) {
+loop::loop(int in, const std::vector<int> &out, std::shared_ptr<heliset> input_heliset)
+    : input_helix(in), output_helix(out), heliset1(input_heliset)
+{
     energy_calculation();
 }
 
-
-void loop::sort() {
+void loop::sort()
+{
     std::sort(output_helix.begin(), output_helix.end());
 }
 
 //================= FOLDINGS ==================
 
 foldings::foldings(const std::vector<bool> exists1, std::shared_ptr<heliset> in_heliset)
-    : heliset1(in_heliset) {
+    : heliset1(in_heliset)
+{
     heliset_size = heliset1->helices.size();
     perehody.resize(heliset_size);
     outside_const.resize(heliset_size);
@@ -28,7 +30,7 @@ foldings::foldings(const std::vector<bool> exists1, std::shared_ptr<heliset> in_
     loops_add();
 }
 
-foldings::foldings(const foldings& f)
+foldings::foldings(const foldings &f)
     : heliset1(f.heliset1),
       heliset_size(f.heliset_size),
       folding(f.folding),
@@ -37,7 +39,6 @@ foldings::foldings(const foldings& f)
       loops_energy(f.loops_energy) {}
 
 //-----------------------
-
 
 void foldings::loops_add()
 {
@@ -102,15 +103,20 @@ void foldings::loops_add()
     energy_calculation();
 }
 
-void foldings::delete_helix(int t) {
-    if (t >= 0 && t < (int)exists.size()) exists[t] = false;
+void foldings::delete_helix(int t)
+{
+    if (t >= 0 && t < (int)exists.size())
+        exists[t] = false;
 }
 
-void foldings::add_helix(int t) {
-    if (t >= 0 && t < (int)exists.size()) exists[t] = true;
+void foldings::add_helix(int t)
+{
+    if (t >= 0 && t < (int)exists.size())
+        exists[t] = true;
 }
 
-double foldings::if_add_helix(int t) {
+double foldings::if_add_helix(int t)
+{
     add_helix(t);
     energy_calculation();
     double e = loops_energy;
@@ -124,8 +130,8 @@ std::string foldings::bracket_dots(int sequence_length)
     std::vector<char> output_folding(sequence_length, '.'); // все точки
 
     // 2️⃣ Векторы для хранения информации
-    std::vector<int> slid_index;                // индексы скользящих петель
-    std::vector<int> exists_helises = index_exists_true();  // индексы существующих спиралей
+    std::vector<int> slid_index;                           // индексы скользящих петель
+    std::vector<int> exists_helises = index_exists_true(); // индексы существующих спиралей
 
     // 3️⃣ Основной цикл по спиралям
     for (int i = 0; i < static_cast<int>(exists_helises.size()); ++i)
@@ -166,7 +172,8 @@ std::string foldings::bracket_dots(int sequence_length)
         for (int idx : slid_index)
         {
             std::shared_ptr<slid_helix> helix1 = heliset1->slid_heliset_array[idx];
-            if (!helix1) continue;
+            if (!helix1)
+                continue;
 
             slid_helises_stream << helix1->toString(); // добавляем строковое описание
 
@@ -193,15 +200,17 @@ std::string foldings::bracket_dots(int sequence_length)
     return result;
 }
 
-std::vector<int> foldings::index_exists_true() {
+std::vector<int> foldings::index_exists_true()
+{
     std::vector<int> idx;
     for (int i = 0; i < (int)exists.size(); ++i)
-        if (exists[i]) idx.push_back(i);
+        if (exists[i])
+            idx.push_back(i);
     return idx;
 }
 std::vector<int> foldings::upper_helix(int k)
 {
-    std::vector<int> upper;  // список спиралей, находящихся выше рассматриваемой
+    std::vector<int> upper; // список спиралей, находящихся выше рассматриваемой
 
     // получаем текущую спираль
     std::shared_ptr<helix> sh_k = heliset1->get(k);

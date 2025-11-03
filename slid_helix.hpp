@@ -7,7 +7,8 @@ using namespace GlobalConstants;
 //----------------------------------------------------
 // Класс slid_helix — спираль со скользящей петлей.
 //----------------------------------------------------
-class slid_helix {
+class slid_helix
+{
 public:
     // Какие спирали участвуют (индексы в массиве всех helices)
     std::vector<int> slip_parts;

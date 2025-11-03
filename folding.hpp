@@ -3,14 +3,16 @@
 #include <memory>
 #include <string>
 #include "heliset.hpp"
-class loop {
+#include "perehod.hpp"
+class loop
+{
 public:
-    int input_helix; // индекс входящей спирали
+    int input_helix;               // индекс входящей спирали
     std::vector<int> output_helix; // выходящие спирали
     double energy;
     std::shared_ptr<heliset> heliset1;
 
-    loop(int in, const std::vector<int>& out, std::shared_ptr<heliset> input_heliset);
+    loop(int in, const std::vector<int> &out, std::shared_ptr<heliset> input_heliset);
     void energy_calculation();
     void hairpin_energy(int loop_length);
     void internal_energy(int loop_length);
@@ -19,13 +21,13 @@ public:
 
 //==================================================
 // Класс RNA folding
-class foldings {
+class foldings
+{
 public:
-
     std::vector<std::shared_ptr<foldings>> perehody;
     std::vector<double> outside_const;
     bool checked = false;
-    void* owner_group = nullptr;
+    void *owner_group = nullptr;
 
     std::vector<int8_t> down_loop;
     std::vector<int8_t> up_loop;
@@ -39,7 +41,7 @@ public:
 
     // Конструкторы
     foldings(std::vector<bool> exists1, std::shared_ptr<heliset> in_heliset);
-    foldings(const foldings& f);
+    foldings(const foldings &f);
 
     // Методы
     void energy_calculation();
@@ -50,4 +52,5 @@ public:
     std::string bracket_dots(int sequence_length);
     std::vector<int> index_exists_true();
     std::vector<int> upper_helix(int k);
+    std::vector<perehod> generate_perehods();
 };

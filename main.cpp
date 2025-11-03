@@ -6,7 +6,7 @@
 #include <cmath>
 #include "helix.hpp"
 #include "heliset.hpp"
-#include "folding.hpp"
+// #include "folding.hpp"
 #include "globals.hpp"
 
 using namespace GlobalConstants;
@@ -49,12 +49,13 @@ void print_Helix(helix helix, std::string sequence)
             std::cout << ".";
         }
     }
-     std::cout << "\n" << helix.energy;
+    std::cout << "\n"
+              << helix.energy;
 }
 void print_folding(foldings f, std::string seq)
 {
-    std::cout << f.bracket_dots(seq.length())<<"\n"<<f.folding_energy<<"\n";
-
+    std::cout << f.bracket_dots(seq.length()) << "\n"
+              << f.folding_energy << "\n";
 }
 
 // vector<Helix> makeHeliset(string sequence)
@@ -150,19 +151,19 @@ int main()
     std::string sequence = "gggaaaccc";
     helix h = helix(1, 2, 3, 4, "AAAAAA");
     heliset helises = heliset(sequence);
-    auto heliset1 = std::make_shared<heliset>(sequence);  // создаём heliset в динамической памяти
+    auto heliset1 = std::make_shared<heliset>(sequence); // создаём heliset в динамической памяти
     std::vector<bool> exists(heliset1->helices.size(), false);
     exists[2] = true;
-    foldings f = foldings(exists, heliset1);
-    for(int i = 0; i < helises.helices.size(); ++i)
+    // foldings f = foldings(exists, heliset1);
+    for (int i = 0; i < helises.helices.size(); ++i)
     {
         print_Helix(*helises.helices[i], sequence);
-        std::cout <<"\n";
+        std::cout << "\n";
     }
     printf("Hello World!");
     std::cout << helises.helices.size();
     print_Helix(h, "AAAAAA");
-    std::cout<<"\n";
-    print_folding(f, sequence);
+    std::cout << "\n";
+    // print_folding(f, sequence);
     return 0;
 }

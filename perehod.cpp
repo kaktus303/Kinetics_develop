@@ -3,12 +3,12 @@
 #include "folding.hpp"
 #include "perehod.hpp"
 
-    perehod::perehod(std::shared_ptr<foldings> f, double c)
-        : structure(std::move(f)), constant(c)
+perehod::perehod(std::shared_ptr<foldings> f, double c)
+    : structure(std::move(f)), constant(c)
+{
+    if (structure)
     {
-        if (structure)
-        {
-            structure->down_loop.clear();
-            structure->up_loop.clear();
-        }
+        structure->down_loop.clear();
+        structure->up_loop.clear();
     }
+}

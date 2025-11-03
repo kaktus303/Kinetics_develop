@@ -41,38 +41,36 @@
 
 // ======================== Класс structure ==========================
 
-    // ======================== Конструктор ==========================
+// ======================== Конструктор ==========================
 
-    structure::structure(std::shared_ptr<heliset> in_heliset, int length,
-              double k_gr_val, double Teta_val, int min_stack_val, const std::string& ID_val)
-        : k_gr(k_gr_val), Teta(Teta_val), min_stack(min_stack_val), ID(ID_val)
+structure::structure(std::shared_ptr<heliset> in_heliset, int length,
+                     double k_gr_val, double Teta_val, int min_stack_val, const std::string &ID_val)
+    : k_gr(k_gr_val), Teta(Teta_val), min_stack(min_stack_val), ID(ID_val)
+{
+    RNA_length = length;
+    heliset1 = in_heliset;
+    heliset_size = in_heliset->heliset_size;
+    exists.assign(heliset_size, false);
+
+    graph_3.assign(100, std::vector<double>(length, 0.0)); // rna1.graph_seq = 100 (пример)
+
+    helix_rs2.resize(heliset_size);
+    for (int i = 0; i < heliset_size; i++)
     {
-        RNA_length = length;
-        heliset1 = in_heliset;
-        heliset_size = in_heliset->heliset_size;
-        exists.assign(heliset_size, false);
-
-        graph_3.assign(100, std::vector<double>(length, 0.0)); // rna1.graph_seq = 100 (пример)
-
-        helix_rs2.resize(heliset_size);
-        for (int i = 0; i < heliset_size; i++) {
-            auto sh = in_heliset->get(i);
-            helix_rs2[i] = sh->D;
-        }
+        auto sh = in_heliset->get(i);
+        helix_rs2[i] = sh->D;
     }
+}
 
-    // ======================== Метод run ==========================
+// ======================== Метод run ==========================
 
-    void structure::run()
+void structure::run()
 {
     using namespace std;
 
     cout << "🧬 Запуск моделирования структуры..." << endl;
 
     time = 0.0;
-    CurPos = 0;
-    ExistIndex = -1;
-
     // 1️⃣ Начинаем с того, что нет ни одной спирали
     for (int i = 0; i < heliset_size; ++i)
         exists[i] = false;
@@ -87,11 +85,6 @@
     while (time < Teta)
     {
         // 3️⃣ Находим текущий ExistIndex
-        for (int i = ExistIndex + 1; i < heliset_size; ++i)
-        {
-
-        }
-
         // ============================
         // Запоминаем время, когда выросла вся последовательность
         // ============================
@@ -112,7 +105,7 @@
 
         // ==============================================
         // 📊 Заполняем граф последовательностей (Graph 3)
-        
+
         // 6️⃣ Обновляем время
         time = time_end;
 
@@ -129,8 +122,6 @@
     cout << "✅ Симуляция завершена. Время достигло Teta = " << Teta << endl;
 }
 
-
-
 double structure::step(double current_time, foldings f)
 {
     // 🎲 Генератор случайных чисел (один на всю программу)
@@ -140,7 +131,7 @@ double structure::step(double current_time, foldings f)
 
     // 🔧 Базовые коэффициенты
     const double k_break_base = 0.1; // базовая скорость распада
-    const double k_form_base = k_gr;  // скорость образования из конструктора
+    const double k_form_base = k_gr; // скорость образования из конструктора
 
     // Получаем текущее состояние структуры
     auto exist_helises = folding.index_exists_true();
@@ -149,31 +140,32 @@ double structure::step(double current_time, foldings f)
     std::vector<double> k_form(heliset_size, 0.0);
     std::vector<double> k_break(heliset_size, 0.0);
 
-    // 1️⃣ вычисляем индивидуальные скорости
-    for (int i = 0; i < heliset_size; ++i)
-    {
-        auto h = heliset1->get(i);
-        if (!h) continue;
+    // // 1️⃣ вычисляем индивидуальные скорости
+    // for (int i = 0; i < heliset_size; ++i)
+    // {
+    //     auto h = heliset1->get(i);
+    //     if (!h) continue;
 
-        if (!exists[i])
-        {
-            // если спираль не существует — рассчитываем вероятность образования
-            if (h->length() >= min_stack)
-                k_form[i] = k_form_base * exp(-h->energy / 1000.0);
-        }
-        else
-        {
-            // если спираль уже существует — вероятность разрушения
-            k_break[i] = k_break_base * exp(h->energy / 1000.0);
-        }
-    }
+    //     if (!exists[i])
+    //     {
+    //         // если спираль не существует — рассчитываем вероятность образования
+    //         if (h->length() >= min_stack)
+    //             k_form[i] = k_form_base * exp(-h->energy / 1000.0);
+    //     }
+    //     else
+    //     {
+    //         // если спираль уже существует — вероятность разрушения
+    //         k_break[i] = k_break_base * exp(h->energy / 1000.0);
+    //     }
+    // }
 
     // 2️⃣ общая скорость
     double sum_form = std::accumulate(k_form.begin(), k_form.end(), 0.0);
     double sum_break = std::accumulate(k_break.begin(), k_break.end(), 0.0);
     double total_rate = sum_form + sum_break;
 
-    if (total_rate <= 1e-12) {
+    if (total_rate <= 1e-12)
+    {
         printf("[INFO] t=%.3f — структура стабилизировалась (total_rate≈0)\n", time);
         time = Teta;
         return 0.0;
@@ -184,7 +176,8 @@ double structure::step(double current_time, foldings f)
     double delta_t = -std::log(r) / total_rate;
     time += delta_t;
 
-    if (time > Teta) {
+    if (time > Teta)
+    {
         printf("[INFO] t=%.3f превысило Teta=%.3f — завершение.\n", time, Teta);
         return 0.0;
     }
@@ -198,36 +191,43 @@ double structure::step(double current_time, foldings f)
     for (int i = 0; i < heliset_size; ++i)
     {
         cumulative += k_form[i];
-        if (r2 < cumulative) {
+        if (r2 < cumulative)
+        {
             chosen_index = i;
             is_formation = true;
             break;
         }
         cumulative += k_break[i];
-        if (r2 < cumulative) {
+        if (r2 < cumulative)
+        {
             chosen_index = i;
             is_formation = false;
             break;
         }
     }
 
-    if (chosen_index == -1) {
+    if (chosen_index == -1)
+    {
         printf("[WARN] t=%.3f — событие не выбрано, пропускаем шаг\n", time);
         return delta_t;
     }
 
     // 5️⃣ применяем событие
     auto target_helix = heliset1->get(chosen_index);
-    if (!target_helix) {
+    if (!target_helix)
+    {
         printf("[WARN] helix[%d] = nullptr\n", chosen_index);
         return delta_t;
     }
 
-    if (is_formation) {
+    if (is_formation)
+    {
         exists[chosen_index] = true;
         printf("[FORM] t=%.3f | Δt=%.4f | helix=%d formed | E=%.2f kcal/mol\n",
                time, delta_t, chosen_index, target_helix->energy);
-    } else {
+    }
+    else
+    {
         exists[chosen_index] = false;
         printf("[BREAK] t=%.3f | Δt=%.4f | helix=%d broken | E=%.2f kcal/mol\n",
                time, delta_t, chosen_index, target_helix->energy);
@@ -250,7 +250,7 @@ PerehodResult structure::get_perehod(int exist_index, int curr_pos)
     std::shared_ptr<foldings> next_perehod = nullptr;
     int i_perehoda = -1;
 
-    ArrayRandom array_random;  // объект для выбора случайного перехода
+    ArrayRandom array_random; // объект для выбора случайного перехода
     std::vector<double> curr_consts;
     int curr_element = -1;
 

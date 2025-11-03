@@ -17,68 +17,73 @@
 // ===============================
 // Класс helix (перевод с Java)
 // ===============================
-    // --- Физические константы ---
+// --- Физические константы ---
 
-    // ===============================
-    // Конструкторы
-    // ===============================
+// ===============================
+// Конструкторы
+// ===============================
 
-    // Конструктор без скользящей петли
-    helix::helix(int A_par, int B_par, int C_par, int D_par, const std::string& seq)
-        : A(A_par), B(B_par), C(C_par), D(D_par)
-    {
-        // Подстроки в Java: seq.substring(A, B+1)
-        Left = seq.substr(A, B - A + 1);
-        // Правая цепь (обратная)
-        std::string temp = seq.substr(C, D - C + 1);
-        Right.assign(temp.rbegin(), temp.rend());
-        energy = energy_calculation(Right, Left);
-        k_break_calculation();
-    }
+// Конструктор без скользящей петли
+helix::helix(int A_par, int B_par, int C_par, int D_par, const std::string &seq)
+    : A(A_par), B(B_par), C(C_par), D(D_par)
+{
+    // Подстроки в Java: seq.substring(A, B+1)
+    Left = seq.substr(A, B - A + 1);
+    // Правая цепь (обратная)
+    std::string temp = seq.substr(C, D - C + 1);
+    Right.assign(temp.rbegin(), temp.rend());
+    energy = energy_calculation(Right, Left);
+    k_break_calculation();
+}
 
-    // Конструктор со скользящей петлёй
-    // helix::helix(int A_par, int B_par, int C_par, int D_par,
-    //       const std::string& seq, const std::string& slid_loop)
-    // {
-    //     Left = seq.substr(A, B - A + 1);
-    //     std::string temp = seq.substr(C, D - C + 1);
-    //     Right.assign(temp.rbegin(), temp.rend());
-    //     energy_calculation_slid(slid_loop);
-    //     k_break_calculation();
-    // }
+// Конструктор со скользящей петлёй
+// helix::helix(int A_par, int B_par, int C_par, int D_par,
+//       const std::string& seq, const std::string& slid_loop)
+// {
+//     Left = seq.substr(A, B - A + 1);
+//     std::string temp = seq.substr(C, D - C + 1);
+//     Right.assign(temp.rbegin(), temp.rend());
+//     energy_calculation_slid(slid_loop);
+//     k_break_calculation();
+// }
 
-    // ===============================
-    // Методы
-    // ===============================
+// ===============================
+// Методы
+// ===============================
 
-    // Расчёт энергии спирали без скользящей петли
-    // Расчёт энергии спирали со скользящей петлёй
-    void  helix::energy_calculation_slid(const std::string& slid_loop) {
-        // Упрощённо: базовая энергия + штраф за длину петли
-        int loop_len = (int)slid_loop.size();
-        energy = -2.0 * (B - A + 1) + 0.5 * loop_len;
-    }
+// Расчёт энергии спирали без скользящей петли
+// Расчёт энергии спирали со скользящей петлёй
+void helix::energy_calculation_slid(const std::string &slid_loop)
+{
+    // Упрощённо: базовая энергия + штраф за длину петли
+    int loop_len = (int)slid_loop.size();
+    energy = -2.0 * (B - A + 1) + 0.5 * loop_len;
+}
 
-    // Расчёт константы разрушения (по формуле Аррениуса)
-    void  helix::k_break_calculation() {
-        // В оригинале Java: k_break = k0 * exp(-energy / RT)
-        k_break = k0 * std::exp(-energy / RT);
-    }
+// Расчёт константы разрушения (по формуле Аррениуса)
+void helix::k_break_calculation()
+{
+    // В оригинале Java: k_break = k0 * exp(-energy / RT)
+    k_break = k0 * std::exp(-energy / RT);
+}
 
-    // Проверка пересечения двух спиралей (как в Java: intersect)
-    bool helix::intersect(const helix& h) const {
-        // Пересекаются, если диапазоны по левому плечу перекрываются
-        return (A <= h.B && B >= h.A) || (C <= h.D && D >= h.C);
-    }
+// Проверка пересечения двух спиралей (как в Java: intersect)
+bool helix::intersect(const helix &h) const
+{
+    // Пересекаются, если диапазоны по левому плечу перекрываются
+    return (A <= h.B && B >= h.A) || (C <= h.D && D >= h.C);
+}
 
-    // Длина спирали
-    int  helix::length() const {
-        return std::min(B - A + 1, D - C + 1);
-    }
+// Длина спирали
+int helix::length() const
+{
+    return std::min(B - A + 1, D - C + 1);
+}
 
-    // Сравнение по координатам (для сортировки)
-    bool  helix::operator<(const helix& other) const {
-        if (A != other.A) return A < other.A;
-        return D < other.D;
-    }
-
+// Сравнение по координатам (для сортировки)
+bool helix::operator<(const helix &other) const
+{
+    if (A != other.A)
+        return A < other.A;
+    return D < other.D;
+}

@@ -31,24 +31,24 @@ using namespace GlobalConstants;
  * Поля соответствуют координатам на левой и правой цепях молекулы,
  * а также энергетическим характеристикам данной спирали.
  */
-class helix {
+class helix
+{
 public:
     // === Координаты ===
-    int A;  ///< начало левого плеча
-    int B;  ///< конец левого плеча
-    int C;  ///< начало правого плеча
-    int D;  ///< конец правого плеча
+    int A; ///< начало левого плеча
+    int B; ///< конец левого плеча
+    int C; ///< начало правого плеча
+    int D; ///< конец правого плеча
 
     // === Последовательности ===
-    std::string Left;   ///< левая цепь
-    std::string Right;  ///< правая цепь (реверсированная)
+    std::string Left;  ///< левая цепь
+    std::string Right; ///< правая цепь (реверсированная)
 
     // === Энергетические параметры ===
-    double energy = 0.0;      ///< энергия шпильки, кал/моль
-    double k_break = 0.0;     ///< константа разрушения, c⁻¹
+    double energy = 0.0;       ///< энергия шпильки, кал/моль
+    double k_break = 0.0;      ///< константа разрушения, c⁻¹
     std::vector<double> graph; ///< графическая информация (энергия vs длина, опционально)
     double grown_time = 0.0;   ///< момент времени роста спирали
-
 
     // === Конструкторы ===
 
@@ -60,7 +60,7 @@ public:
      * @param D_par конец правого плеча
      * @param seq полная последовательность нуклеотидов
      */
-    helix(int A_par, int B_par, int C_par, int D_par, const std::string& seq);
+    helix(int A_par, int B_par, int C_par, int D_par, const std::string &seq);
 
     /**
      * @brief Создать спираль со скользящей петлёй
@@ -77,11 +77,11 @@ public:
     // === Методы ===
 
     /// @brief Рассчитать энергию без петли
-   double energy_calculation(std::string Left,std::string Right);
+    double energy_calculation(std::string Left, std::string Right);
 
     /// @brief Рассчитать энергию с учётом скользящей петли
     /// @param slid_loop последовательность петли
-    void energy_calculation_slid(const std::string& slid_loop);
+    void energy_calculation_slid(const std::string &slid_loop);
 
     /// @brief Рассчитать константу разрушения по формуле Аррениуса
     void k_break_calculation();
@@ -89,15 +89,14 @@ public:
     /// @brief Проверить пересечение диапазонов двух спиралей
     /// @param h другая спираль
     /// @return true, если диапазоны перекрываются
-    bool intersect(const helix& h) const;
+    bool intersect(const helix &h) const;
 
     /// @brief Получить длину спирали (число пар оснований)
     int length() const;
 
     /// @brief Сравнение по координатам для сортировки
-    bool operator<(const helix& other) const;
+    bool operator<(const helix &other) const;
 
     /// @brief Вывод информации о спирали в текстовом виде
     std::string to_string() const;
 };
-

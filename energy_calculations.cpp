@@ -1,5 +1,5 @@
 #include <string>
-#include "helix.hpp"  // предполагается, что здесь лежит energy_helix_coef[]
+#include "helix.hpp" // предполагается, что здесь лежит energy_helix_coef[]
 #include "folding.hpp"
 #include "heliset.hpp"
 using namespace GlobalConstants;
@@ -17,67 +17,103 @@ double helix::energy_calculation(const std::string Left, const std::string Right
 
         if (l1 == 'a' && r1 == 'u')
         {
-            if (l2 == 'a' && r2 == 'u') en -= 0.9;
-            if (l2 == 'u' && r2 == 'a') en -= 1.1;
-            if (l2 == 'c' && r2 == 'g') en -= 2.2;
-            if (l2 == 'g' && r2 == 'c') en -= 2.1;
-            if (l2 == 'u' && r2 == 'g') en -= 1.4;
-            if (l2 == 'g' && r2 == 'u') en -= 0.6;
+            if (l2 == 'a' && r2 == 'u')
+                en -= 0.9;
+            if (l2 == 'u' && r2 == 'a')
+                en -= 1.1;
+            if (l2 == 'c' && r2 == 'g')
+                en -= 2.2;
+            if (l2 == 'g' && r2 == 'c')
+                en -= 2.1;
+            if (l2 == 'u' && r2 == 'g')
+                en -= 1.4;
+            if (l2 == 'g' && r2 == 'u')
+                en -= 0.6;
             continue;
         }
 
         if (l1 == 'u' && r1 == 'a')
         {
-            if (l2 == 'a' && r2 == 'u') en -= 1.3;
-            if (l2 == 'u' && r2 == 'a') en -= 0.9;
-            if (l2 == 'c' && r2 == 'g') en -= 2.4;
-            if (l2 == 'g' && r2 == 'c') en -= 2.1;
-            if (l2 == 'u' && r2 == 'g') en -= 1.3;
-            if (l2 == 'g' && r2 == 'u') en -= 1.0;
+            if (l2 == 'a' && r2 == 'u')
+                en -= 1.3;
+            if (l2 == 'u' && r2 == 'a')
+                en -= 0.9;
+            if (l2 == 'c' && r2 == 'g')
+                en -= 2.4;
+            if (l2 == 'g' && r2 == 'c')
+                en -= 2.1;
+            if (l2 == 'u' && r2 == 'g')
+                en -= 1.3;
+            if (l2 == 'g' && r2 == 'u')
+                en -= 1.0;
             continue;
         }
 
         if (l1 == 'g' && r1 == 'c')
         {
-            if (l2 == 'a' && r2 == 'u') en -= 2.4;
-            if (l2 == 'u' && r2 == 'a') en -= 2.2;
-            if (l2 == 'c' && r2 == 'g') en -= 3.4;
-            if (l2 == 'g' && r2 == 'c') en -= 3.3 * energy_helix_coef[15];
-            if (l2 == 'u' && r2 == 'g') en -= 2.5 * energy_helix_coef[16];
-            if (l2 == 'g' && r2 == 'u') en -= 1.5 * energy_helix_coef[17];
+            if (l2 == 'a' && r2 == 'u')
+                en -= 2.4;
+            if (l2 == 'u' && r2 == 'a')
+                en -= 2.2;
+            if (l2 == 'c' && r2 == 'g')
+                en -= 3.4;
+            if (l2 == 'g' && r2 == 'c')
+                en -= 3.3 * energy_helix_coef[15];
+            if (l2 == 'u' && r2 == 'g')
+                en -= 2.5 * energy_helix_coef[16];
+            if (l2 == 'g' && r2 == 'u')
+                en -= 1.5 * energy_helix_coef[17];
             continue;
         }
 
         if (l1 == 'c' && r1 == 'g')
         {
-            if (l2 == 'a' && r2 == 'u') en -= 2.1 * energy_helix_coef[18];
-            if (l2 == 'u' && r2 == 'a') en -= 2.1 * energy_helix_coef[19];
-            if (l2 == 'c' && r2 == 'g') en -= 3.3 * energy_helix_coef[20];
-            if (l2 == 'g' && r2 == 'c') en -= 2.4 * energy_helix_coef[21];
-            if (l2 == 'u' && r2 == 'g') en -= 2.1 * energy_helix_coef[22];
-            if (l2 == 'g' && r2 == 'u') en -= 1.4 * energy_helix_coef[23];
+            if (l2 == 'a' && r2 == 'u')
+                en -= 2.1 * energy_helix_coef[18];
+            if (l2 == 'u' && r2 == 'a')
+                en -= 2.1 * energy_helix_coef[19];
+            if (l2 == 'c' && r2 == 'g')
+                en -= 3.3 * energy_helix_coef[20];
+            if (l2 == 'g' && r2 == 'c')
+                en -= 2.4 * energy_helix_coef[21];
+            if (l2 == 'u' && r2 == 'g')
+                en -= 2.1 * energy_helix_coef[22];
+            if (l2 == 'g' && r2 == 'u')
+                en -= 1.4 * energy_helix_coef[23];
             continue;
         }
 
         if (l1 == 'g' && r1 == 'u')
         {
-            if (l2 == 'a' && r2 == 'u') en -= 1.3 * energy_helix_coef[24];
-            if (l2 == 'u' && r2 == 'a') en -= 1.4 * energy_helix_coef[25];
-            if (l2 == 'c' && r2 == 'g') en -= 2.5 * energy_helix_coef[26];
-            if (l2 == 'g' && r2 == 'c') en -= 2.1 * energy_helix_coef[27];
-            if (l2 == 'u' && r2 == 'g') en += 1.3 * energy_helix_coef[28];
-            if (l2 == 'g' && r2 == 'u') en -= 0.5 * energy_helix_coef[29];
+            if (l2 == 'a' && r2 == 'u')
+                en -= 1.3 * energy_helix_coef[24];
+            if (l2 == 'u' && r2 == 'a')
+                en -= 1.4 * energy_helix_coef[25];
+            if (l2 == 'c' && r2 == 'g')
+                en -= 2.5 * energy_helix_coef[26];
+            if (l2 == 'g' && r2 == 'c')
+                en -= 2.1 * energy_helix_coef[27];
+            if (l2 == 'u' && r2 == 'g')
+                en += 1.3 * energy_helix_coef[28];
+            if (l2 == 'g' && r2 == 'u')
+                en -= 0.5 * energy_helix_coef[29];
             continue;
         }
 
         if (l1 == 'u' && r1 == 'g')
         {
-            if (l2 == 'a' && r2 == 'u') en -= 1.0 * energy_helix_coef[30];
-            if (l2 == 'u' && r2 == 'a') en -= 0.6 * energy_helix_coef[31];
-            if (l2 == 'c' && r2 == 'g') en -= 1.5 * energy_helix_coef[32];
-            if (l2 == 'g' && r2 == 'c') en -= 1.4 * energy_helix_coef[33];
-            if (l2 == 'u' && r2 == 'g') en -= 0.5 * energy_helix_coef[34];
-            if (l2 == 'g' && r2 == 'u') en += 0.3 * energy_helix_coef[35];
+            if (l2 == 'a' && r2 == 'u')
+                en -= 1.0 * energy_helix_coef[30];
+            if (l2 == 'u' && r2 == 'a')
+                en -= 0.6 * energy_helix_coef[31];
+            if (l2 == 'c' && r2 == 'g')
+                en -= 1.5 * energy_helix_coef[32];
+            if (l2 == 'g' && r2 == 'c')
+                en -= 1.4 * energy_helix_coef[33];
+            if (l2 == 'u' && r2 == 'g')
+                en -= 0.5 * energy_helix_coef[34];
+            if (l2 == 'g' && r2 == 'u')
+                en += 0.3 * energy_helix_coef[35];
             continue;
         }
     }
@@ -179,89 +215,91 @@ void loop::energy_calculation()
 
     switch (output_helix.size())
     {
-        ////////////////////////////////
-        // 1️⃣ Hairpin (шпилька)
-        case 0:
+    ////////////////////////////////
+    // 1️⃣ Hairpin (шпилька)
+    case 0:
+    {
+        loop_length = in_helix->C - in_helix->B - 1; // длина петли
+        hairpin_energy(loop_length);
+        break;
+    }
+
+    ////////////////////////////////
+    // 2️⃣ Внутренняя петля / выпячивание
+    case 1:
+    {
+        int out_index = output_helix[0];
+        std::shared_ptr<helix> out_helix = heliset1->get(out_index);
+
+        int l_loop = out_helix->A - in_helix->B - 1; // левая петля
+        int r_loop = in_helix->C - out_helix->D - 1; // правая петля
+        if (l_loop < 0)
+            l_loop = 0;
+        if (r_loop < 0)
+            r_loop = 0;
+        loop_length = l_loop + r_loop;
+
+        // Проверяем, не образуют ли они скользящую спираль
+        int slid_index = heliset1->Compatible[input_helix][out_index];
+        if (slid_index > 0)
         {
-            loop_length = in_helix->C - in_helix->B - 1;  // длина петли
-            hairpin_energy(loop_length);
-            break;
+            std::shared_ptr<slid_helix> sh = heliset1->slid_heliset_array[slid_index];
+            loop_length += sh->cross;
         }
 
-        ////////////////////////////////
-        // 2️⃣ Внутренняя петля / выпячивание
-        case 1:
+        internal_energy(loop_length);
+        break;
+    }
+
+    ////////////////////////////////
+    // 3️⃣ Мультипетля
+    default:
+    {
+        loop_length = 0;
+        this->sort(); // сортируем выходные спирали
+
+        int in_index = input_helix;
+        int in_B = in_helix->B;
+        int in_C = in_helix->C;
+        int output_count = static_cast<int>(output_helix.size());
+
+        for (int i = 0; i < output_count; ++i)
         {
-            int out_index = output_helix[0];
+            int out_index = output_helix[i];
             std::shared_ptr<helix> out_helix = heliset1->get(out_index);
 
-            int l_loop = out_helix->A - in_helix->B - 1;  // левая петля
-            int r_loop = in_helix->C - out_helix->D - 1;  // правая петля
-            if (l_loop < 0) l_loop = 0;
-            if (r_loop < 0) r_loop = 0;
-            loop_length = l_loop + r_loop;
+            int out_A = out_helix->A;
+            int out_D = out_helix->D;
 
-            // Проверяем, не образуют ли они скользящую спираль
-            int slid_index = heliset1->Compatible[input_helix][out_index];
+            if (out_A > in_B)
+                loop_length += (out_A - in_B - 1);
+
+            // Проверяем на скользящую спираль
+            int slid_index = heliset1->Compatible[in_index][out_index];
             if (slid_index > 0)
             {
                 std::shared_ptr<slid_helix> sh = heliset1->slid_heliset_array[slid_index];
                 loop_length += sh->cross;
             }
 
-            internal_energy(loop_length);
-            break;
+            in_B = out_D;
+            in_index = out_index;
         }
 
-        ////////////////////////////////
-        // 3️⃣ Мультипетля
-        default:
+        if ((in_C - in_B - 1) >= 0)
+            loop_length += (in_C - in_B - 1);
+
+        int slid_index = heliset1->Compatible[in_index][input_helix];
+        if (slid_index > 0)
         {
-            loop_length = 0;
-            this->sort();  // сортируем выходные спирали
-
-            int in_index = input_helix;
-            int in_B = in_helix->B;
-            int in_C = in_helix->C;
-            int output_count = static_cast<int>(output_helix.size());
-
-            for (int i = 0; i < output_count; ++i)
-            {
-                int out_index = output_helix[i];
-                std::shared_ptr<helix> out_helix = heliset1->get(out_index);
-
-                int out_A = out_helix->A;
-                int out_D = out_helix->D;
-
-                if (out_A > in_B)
-                    loop_length += (out_A - in_B - 1);
-
-                // Проверяем на скользящую спираль
-                int slid_index = heliset1->Compatible[in_index][out_index];
-                if (slid_index > 0)
-                {
-                    std::shared_ptr<slid_helix> sh = heliset1->slid_heliset_array[slid_index];
-                    loop_length += sh->cross;
-                }
-
-                in_B = out_D;
-                in_index = out_index;
-            }
-
-            if ((in_C - in_B - 1) >= 0)
-                loop_length += (in_C - in_B - 1);
-
-            int slid_index = heliset1->Compatible[in_index][input_helix];
-            if (slid_index > 0)
-            {
-                std::shared_ptr<slid_helix> sh = heliset1->slid_heliset_array[slid_index];
-                loop_length += sh->cross;
-            }
-
-            loop_length += output_count;  // добавляем количество выходных спиралей
-            internal_energy(loop_length);
-            break;
+            std::shared_ptr<slid_helix> sh = heliset1->slid_heliset_array[slid_index];
+            loop_length += sh->cross;
         }
+
+        loop_length += output_count; // добавляем количество выходных спиралей
+        internal_energy(loop_length);
+        break;
+    }
     }
 }
 void foldings::energy_calculation()
@@ -269,7 +307,8 @@ void foldings::energy_calculation()
     folding_energy = 0.0;
     loops_energy = 0.0;
 
-    if (folding.empty()) return;
+    if (folding.empty())
+        return;
 
     double helises_energy = 0.0;
 

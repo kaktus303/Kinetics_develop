@@ -6,8 +6,8 @@
 #include "helix.hpp"
 #include "slid_helix.hpp"
 
-
-class heliset {
+class heliset
+{
 public:
     std::vector<std::vector<int>> Compatible;
     std::vector<std::vector<int>> bind_pairs;
@@ -19,8 +19,8 @@ public:
 
     heliset(const std::string s);
 
-    void add_helix(int A, int B, int C, int D, const std::string& seq);
-    std::string reverse(const std::string& s);
+    void add_helix(int A, int B, int C, int D, const std::string &seq);
+    std::string reverse(const std::string &s);
     int isCompatible(std::shared_ptr<helix> a, std::shared_ptr<helix> b);
     void sort();
 
@@ -28,6 +28,6 @@ public:
     size_t size() const;
     std::shared_ptr<helix> operator[](int index);
 
-    void add_to_graph(double CurrTime, double LiveTime, const std::vector<int>& exist_helises);
+    void add_to_graph(double CurrTime, double LiveTime, const std::vector<int> &exist_helises);
     int contain(std::shared_ptr<helix> a);
 };

@@ -56,7 +56,8 @@
 // Класс structure — основная модель формирования РНК
 // ======================================================
 
-class structure {
+class structure
+{
 public:
     // --- Константы ---
     const double k_gr;   // скорость роста цепи
@@ -98,12 +99,12 @@ public:
               double k_gr_val,
               double Teta_val,
               int min_stack_val,
-              const std::string& ID_val);
+              const std::string &ID_val);
 
     // ======================================================
     // Основной цикл симуляции
     // ======================================================
-void structure::run();
+    void structure::run();
 
 private:
     // ======================================================
@@ -114,11 +115,11 @@ private:
     // ======================================================
     // Обновление графа структуры
     // ======================================================
-    void update_graph3(double LiveTime, const std::vector<int>& exist_helises);
+    void update_graph3(double LiveTime, const std::vector<int> &exist_helises);
 };
-struct PerehodResult {
-    double k;                                   // константа для ExpRandom
-    std::shared_ptr<foldings> next_perehod;     // структура следующего перехода (или nullptr)
-    int curr_pos;                               // текущая длина цепи
+struct PerehodResult
+{
+    double k;                               // константа для ExpRandom
+    std::shared_ptr<foldings> next_perehod; // структура следующего перехода (или nullptr)
+    int curr_pos;                           // текущая длина цепи
 };
-
