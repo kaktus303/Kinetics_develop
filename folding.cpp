@@ -236,3 +236,8 @@ std::vector<int> foldings::upper_helix(int k)
 
     return upper;
 }
+void foldings::print_folding(foldings f, std::string seq)
+{
+    std::cout << f.bracket_dots(seq.length()) << "\n"
+              << f.folding_energy << "\n";
+}

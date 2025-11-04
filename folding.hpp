@@ -4,6 +4,7 @@
 #include <string>
 #include "heliset.hpp"
 #include "perehod.hpp"
+class perehod;
 class loop
 {
 public:
@@ -53,4 +54,5 @@ public:
     std::vector<int> index_exists_true();
     std::vector<int> upper_helix(int k);
     std::vector<perehod> generate_perehods();
+    void print_folding(foldings f, std::string seq);
 };

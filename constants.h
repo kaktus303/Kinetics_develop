@@ -3,7 +3,7 @@
 namespace GlobalConstants
 {
     inline constexpr double k_gr = 40;                   // chain growth rate constant (c^-1)
-    inline constexpr double k0 = 1.e+7;                  // pair formation rate constant (c^-1)
+    inline constexpr double k0 = 1.e+6;                  // pair formation rate constant (c^-1)
     inline constexpr double Teta = 1;                    // process termination time (c)
     inline constexpr int M = 1;                          // number of runs
     inline constexpr double threshold_dis = 1.e+4;       // threshold for folding groups

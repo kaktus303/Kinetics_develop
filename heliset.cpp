@@ -197,7 +197,7 @@ heliset::heliset(const std::string s)
         }
     }
 
-    // Обработка шпилек без петли или с маленькой петлей
+    //Обработка шпилек без петли или с маленькой петлей
     for (size_t i = 0; i < helices.size(); i++)
     {
         auto sh = helices[i];

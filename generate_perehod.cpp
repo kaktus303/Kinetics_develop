@@ -1,6 +1,4 @@
-#include "folding.hpp"
 #include "perehod.hpp"
-#include "constants.h"
 #include <memory>
 #include <vector>
 #include <cstdio>
@@ -8,10 +6,11 @@
 std::vector<perehod> foldings::generate_perehods()
 {
     std::vector<perehod> result;
-
+    std::vector<bool> new_exists = exists;
     // 2️⃣ Попробуем образовать новые спирали
     for (int i = 0; i < heliset_size; i++)
     {
+        new_exists = exists;
         if (!exists[i]) // спираль ещё не образована
         {
             auto h = heliset1->get(i);
@@ -41,7 +40,8 @@ std::vector<perehod> foldings::generate_perehods()
             next_state->add_helix(i);
 
             // Константа перехода (энергия образования)
-            double k = h->energy;
+            double k = k0 * (heliset1->get(i)->length()-1) * exp(-(this->loops_energy -
+                                        next_state->loops_energy)/RT);
 
             perehod ph(next_state, k);
             result.push_back(ph);
@@ -59,7 +59,7 @@ std::vector<perehod> foldings::generate_perehods()
             next_state->exists[i] = false;
 
             // константа расплетания — абсолютная величина энергии
-            double k = fabs(heliset1->get(i)->energy);
+            double k = k0 * (heliset1->get(i)->length()-1) * exp((heliset1->get(i)->energy)/RT);
 
             perehod ph(next_state, k);
             result.push_back(ph);

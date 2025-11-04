@@ -4,9 +4,10 @@
 #include <algorithm>
 #include <map>
 #include <cmath>
+#include <iomanip>
 #include "helix.hpp"
 #include "heliset.hpp"
-// #include "folding.hpp"
+#include "folding.hpp"
 #include "globals.hpp"
 
 using namespace GlobalConstants;
@@ -56,6 +57,11 @@ void print_folding(foldings f, std::string seq)
 {
     std::cout << f.bracket_dots(seq.length()) << "\n"
               << f.folding_energy << "\n";
+}
+void print_perehod(perehod p, std::string seq)
+{
+    std::cout << p.structure->bracket_dots(seq.length()) << "\n"
+              << std::fixed << std::setprecision(2) << p.constant<< "\n";
 }
 
 // vector<Helix> makeHeliset(string sequence)
@@ -153,17 +159,24 @@ int main()
     heliset helises = heliset(sequence);
     auto heliset1 = std::make_shared<heliset>(sequence); // создаём heliset в динамической памяти
     std::vector<bool> exists(heliset1->helices.size(), false);
-    exists[2] = true;
-    // foldings f = foldings(exists, heliset1);
+    // exists[2] = true;
+    foldings f = foldings(exists, heliset1);
     for (int i = 0; i < helises.helices.size(); ++i)
     {
         print_Helix(*helises.helices[i], sequence);
         std::cout << "\n";
     }
-    printf("Hello World!");
+    // printf("Hello World!");
     std::cout << helises.helices.size();
-    print_Helix(h, "AAAAAA");
+    // print_Helix(h, "AAAAAA");
     std::cout << "\n";
     // print_folding(f, sequence);
+    // printMatrix(heliset1->Compatible);
+    std::cout << "\n";
+    std::vector<perehod> perehodes = f.generate_perehods();
+    for (int i = 0; i < perehodes.size(); ++i)
+    {
+        print_perehod(perehodes[i], sequence);
+    }
     return 0;
 }

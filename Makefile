@@ -15,9 +15,12 @@ SRC := main.cpp \
        helix.cpp \
 	   heliset.cpp \
 	   energy_calculations.cpp \
+	   folding.cpp \
 		slid_helix.cpp \
 	   globals.cpp \
-	   folding.cpp \
+	   generate_perehod.cpp\
+	   perehod.cpp
+ 	   
 
 OBJ := $(SRC:.cpp=.o)
 TARGET := rna_simulator
@@ -33,7 +36,8 @@ $(TARGET): $(OBJ)
 
 # ======= Служебные цели =======
 clean:
-	rm -f $(OBJ) $(TARGET)
+	del  $(OBJ) $(TARGET)
+	del  $(TARGET).exe
 
 rebuild: clean all
 
