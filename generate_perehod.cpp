@@ -35,13 +35,17 @@ std::vector<perehod> foldings::generate_perehods()
             if (!allow)
                 continue;
 
+            new_exists[i] = true;
             // Создаем новую структуру
-            auto next_state = std::make_shared<foldings>(*this);
-            next_state->add_helix(i);
+            auto next_state = std::make_shared<foldings>(new_exists, heliset1);
+            // next_state->add_helix(i);
+            // next_state->exists[i] = 1;
 
             // Константа перехода (энергия образования)
-            double k = k0 * (heliset1->get(i)->length()-1) * exp(-(this->loops_energy -
+            double k = k0 * (heliset1->get(i)->length()-1) * exp((loops_energy -
                                         next_state->loops_energy)/RT);
+            std::cout << "||||" << exp(-(loops_energy -
+                                        next_state->loops_energy)/RT) << "||||\n";
 
             perehod ph(next_state, k);
             result.push_back(ph);

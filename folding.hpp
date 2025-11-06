@@ -39,6 +39,7 @@ public:
     double folding_energy = 0.0;
     double loops_energy = 0.0;
     std::vector<bool> exists;
+    double livetime = 0.0;
 
     // Конструкторы
     foldings(std::vector<bool> exists1, std::shared_ptr<heliset> in_heliset);

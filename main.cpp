@@ -171,9 +171,11 @@ int main()
     // print_Helix(h, "AAAAAA");
     std::cout << "\n";
     // print_folding(f, sequence);
+    // std::cout << "\n****" << f.loops_energy<<"*****";
     // printMatrix(heliset1->Compatible);
     std::cout << "\n";
     std::vector<perehod> perehodes = f.generate_perehods();
+    std::cout << "\n****" << f.loops_energy<<"*****";
     for (int i = 0; i < perehodes.size(); ++i)
     {
         print_perehod(perehodes[i], sequence);

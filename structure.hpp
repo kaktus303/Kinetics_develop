@@ -60,11 +60,6 @@ class structure
 {
 public:
     // --- Константы ---
-    const double k_gr;   // скорость роста цепи
-    const double Teta;   // общее время симуляции
-    const int S = 500;   // размер TreeMap
-    const int min_stack; // минимальный стек нуклеотидов
-
     // --- Идентификатор ---
     std::string ID;
 
@@ -96,9 +91,6 @@ public:
     // ======================================================
     structure(std::shared_ptr<heliset> in_heliset,
               int length,
-              double k_gr_val,
-              double Teta_val,
-              int min_stack_val,
               const std::string &ID_val);
 
     // ======================================================

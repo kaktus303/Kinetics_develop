@@ -28,6 +28,7 @@ foldings::foldings(const std::vector<bool> exists1, std::shared_ptr<heliset> in_
     down_loop.resize(heliset_size);
     up_loop.resize(heliset_size);
     loops_add();
+    livetime = 0.0;
 }
 
 foldings::foldings(const foldings &f)
@@ -36,7 +37,9 @@ foldings::foldings(const foldings &f)
       folding(f.folding),
       exists(f.exists),
       folding_energy(f.folding_energy),
-      loops_energy(f.loops_energy) {}
+      loops_energy(f.loops_energy),
+      livetime(f.livetime)
+      {}
 
 //-----------------------
 
@@ -113,6 +116,7 @@ void foldings::add_helix(int t)
 {
     if (t >= 0 && t < (int)exists.size())
         exists[t] = true;
+    energy_calculation();
 }
 
 double foldings::if_add_helix(int t)
