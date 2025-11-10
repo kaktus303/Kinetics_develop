@@ -62,6 +62,15 @@ structure::structure(std::shared_ptr<heliset> in_heliset, int length,
         helix_rs2[i] = sh->D;
     }
 }
+void print_exists(std::vector<bool> v)
+{
+    // std::cout <<"{";
+    // for(int i = 0; i < v.size(); ++i)
+    // {
+    //     std::cout << v[i] << " ";
+    // }
+    // std::cout << "}";
+}
 int find_structure(foldings f)
 {
     int flag = 1;
@@ -153,7 +162,7 @@ void structure::run()
             foldings_list.push_back(std::make_shared<foldings>(*folding));
             index = foldings_list.size() - 1;
         }
-
+        folding = foldings_list[index];
         total_rate = 0.0;
         std::vector<double> now_consts(folding->perehody.size());
         for (int i = 0; i < folding->perehody.size(); ++i)
@@ -165,18 +174,20 @@ void structure::run()
         {
             now_consts[i] /= total_rate;
         }
-
+       //std::cout << "folding->perehody.size() = " << folding->perehody.size() << "\n folding_list = " << foldings_list.size();
+        
         double LiveTime = get_Livetime(total_rate);
         double time_start = time;
         double time_end = time + LiveTime;
         if (time + LiveTime > Teta)
             time_end = Teta;
-        foldings_list[index]->add_to_graph(time_start, time_end);
+        foldings_list[index]->add_to_graph(time_start, LiveTime);
         time = time_end;
         // Считаем переход
-        std::cout << chooseNextState(now_consts) << "\n";
+        // std::cout << "\n"<< chooseNextState(now_consts) << "\n";
+        print_exists(folding->exists);
         folding = std::make_shared<foldings>(*(folding->perehody[chooseNextState(now_consts)]->structure));
-        cout << "ZOV + GOIDA " << GlobalCount << "\n";
+        // cout << "ZOV + GOIDA " << GlobalCount << "\n";
         // 3️⃣ Находим текущий ExistIndex
         // ============================
         // Запоминаем время, когда выросла вся последовательность
@@ -210,5 +221,5 @@ void structure::run()
         //      << " | LiveTime=" << LiveTime << endl;
     }
 
-    cout << "This is the end Teta = " << Teta << "Gloabalcount = " << GlobalCount << endl;
+    // cout << "This is the end Teta = " << Teta << "Gloabalcount = " << GlobalCount << endl;
 }

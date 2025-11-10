@@ -10,7 +10,7 @@
 #include "folding.hpp"
 #include "globals.hpp"
 #include "structure.hpp"
-
+#include <fstream>
 using namespace GlobalConstants;
 std::string reverseString(std::string text)
 {
@@ -152,16 +152,46 @@ void print_perehod(perehod &p, std::string seq)
 //             }
 //         }
 // }
+void print_in_file(std::string s)
+{
+    std::ofstream out("output.txt");
+
+    // Проверяем, удалось ли открыть файл
+    if (!out.is_open())
+    {
+        std::cerr << "Ошибка: не удалось открыть файл для записи!" << std::endl;
+    }
+    else
+    {
+        for(int i = 0; i < foldings_list.size(); ++i)
+        {
+            foldings_list[i]->normalize_graph();
+            out << "FOLDING № " << i << "\n";
+            out << foldings_list[i]->bracket_dots(s.length()) << "\n";
+            out << "Folding Energy = " << foldings_list[i]->folding_energy << "\n";
+            out << "Loops Energy = " << foldings_list[i]->loops_energy << "\n";
+            out << "Time Graph : ";
+            for (int j = 0; j < foldings_list[i]->time_graph.size(); ++j)
+            {
+                out << foldings_list[i]->time_graph[j] << " ";
+            }
+            out << "\n";
+
+        }
+        out << std::endl;
+        out.close();
+    }
+}
 int main()
 {
     printf("Hello World!");
     // std::map<std::vector<int>, std::shared_ptr<loop>> loops_list;
-    std::string sequence = "gggaaaccc";
+    std::string sequence = "gcaaagc";
     helix h = helix(1, 2, 3, 4, "AAAAAA");
     heliset helises = heliset(sequence);
     auto heliset1 = std::make_shared<heliset>(sequence); // создаём heliset в динамической памяти
     std::vector<bool> exists(heliset1->helices.size(), false);
-    // exists[2] = true;
+    exists[2] = true;
     foldings f = foldings(exists, heliset1);
     for (int i = 0; i < helises.helices.size(); ++i)
     {
@@ -189,7 +219,9 @@ int main()
         print_perehod(*f.perehody[i], sequence);
     }
     structure s = structure(heliset1, sequence.length(), "test");
-    s.run();
-    std::cout<< foldings_list.size()<<"\n";
+    for(int i = 0; i < M; ++i)
+        s.run();
+    std::cout << "||||" << foldings_list.size() << "\n" << "||||" ;
+    print_in_file(sequence);
     return 0;
 }

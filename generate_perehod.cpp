@@ -39,7 +39,7 @@ void foldings::generate_perehods()
             double k = k0 * (heliset1->get(i)->length() - 1) *
                        exp((loops_energy - next_state->loops_energy) / RT);
 
-            std::cout << "Created helix " << i << " formation, energy: " << k << "\n";
+            // std::cout << "Created helix " << i << " formation, energy: " << k << "\n";
 
             // Сразу создаём shared_ptr
             perehody.push_back(std::make_shared<perehod>(next_state, k));
@@ -51,7 +51,7 @@ void foldings::generate_perehods()
     {
         if (exists[i])
         {
-            std::cout << "Destroying helix " << i << "\n";
+            // std::cout << "Destroying helix " << i << "\n";
 
             auto next_state = std::make_shared<foldings>(*this);
             next_state->exists[i] = false;
@@ -64,5 +64,5 @@ void foldings::generate_perehods()
         }
     }
 
-    std::cout << "Total transitions generated: " << perehody.size() << "\n";
+   //  std::cout << "Total transitions generated: " << perehody.size() << "\n";
 }

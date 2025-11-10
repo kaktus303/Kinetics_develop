@@ -60,4 +60,6 @@ public:
     void generate_perehods();
     void print_folding(foldings f, std::string seq);
     void add_to_graph(double CurrTime, double LiveTime);
+    void normalize_graph();
+
 };
