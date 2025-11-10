@@ -9,6 +9,7 @@
 #include "heliset.hpp"
 #include "folding.hpp"
 #include "globals.hpp"
+#include "structure.hpp"
 
 using namespace GlobalConstants;
 std::string reverseString(std::string text)
@@ -58,10 +59,11 @@ void print_folding(foldings f, std::string seq)
     std::cout << f.bracket_dots(seq.length()) << "\n"
               << f.folding_energy << "\n";
 }
-void print_perehod(perehod p, std::string seq)
+void print_perehod(perehod &p, std::string seq)
 {
-    std::cout << p.structure->bracket_dots(seq.length()) << "\n"
-              << std::fixed << std::setprecision(2) << p.constant<< "\n";
+    std::cout << p.structure->bracket_dots(seq.length())
+              << "\n"
+              << std::fixed << std::setprecision(2) << p.constant << "\n";
 }
 
 // vector<Helix> makeHeliset(string sequence)
@@ -174,11 +176,20 @@ int main()
     // std::cout << "\n****" << f.loops_energy<<"*****";
     // printMatrix(heliset1->Compatible);
     std::cout << "\n";
-    std::vector<perehod> perehodes = f.generate_perehods();
-    std::cout << "\n****" << f.loops_energy<<"*****";
-    for (int i = 0; i < perehodes.size(); ++i)
+    f.generate_perehods();
+    std::cout << "\n****" << f.loops_energy << "*****";
+    std::cout << f.perehody.size() << "\n";
+    for (int i = 0; i < f.perehody.size(); ++i)
     {
-        print_perehod(perehodes[i], sequence);
+        if (!f.perehody[i])
+        {
+            std::cout << "perehody[" << i << "] is nullptr\n";
+            continue;
+        }
+        print_perehod(*f.perehody[i], sequence);
     }
+    structure s = structure(heliset1, sequence.length(), "test");
+    s.run();
+    std::cout<< foldings_list.size()<<"\n";
     return 0;
 }

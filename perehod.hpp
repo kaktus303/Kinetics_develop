@@ -17,4 +17,8 @@ public:
     // 🔹 Константа перехода
     double constant = 0.0;
     perehod(std::shared_ptr<foldings> f, double c);
+    perehod() = default;
+    perehod(const perehod &p);
+    perehod(perehod&&) = default;
+    perehod(perehod& p);
 };

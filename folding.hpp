@@ -4,6 +4,8 @@
 #include <string>
 #include "heliset.hpp"
 #include "perehod.hpp"
+#include "constants.h"
+using namespace GlobalConstants;
 class perehod;
 class loop
 {
@@ -25,7 +27,7 @@ public:
 class foldings
 {
 public:
-    std::vector<std::shared_ptr<foldings>> perehody;
+    std::vector<std::shared_ptr<perehod>> perehody;
     std::vector<double> outside_const;
     bool checked = false;
     void *owner_group = nullptr;
@@ -40,11 +42,12 @@ public:
     double loops_energy = 0.0;
     std::vector<bool> exists;
     double livetime = 0.0;
+    std::vector<double> time_graph;
 
     // Конструкторы
     foldings(std::vector<bool> exists1, std::shared_ptr<heliset> in_heliset);
     foldings(const foldings &f);
-
+    foldings() = default;
     // Методы
     void energy_calculation();
     void loops_add();
@@ -54,6 +57,7 @@ public:
     std::string bracket_dots(int sequence_length);
     std::vector<int> index_exists_true();
     std::vector<int> upper_helix(int k);
-    std::vector<perehod> generate_perehods();
+    void generate_perehods();
     void print_folding(foldings f, std::string seq);
+    void add_to_graph(double CurrTime, double LiveTime);
 };

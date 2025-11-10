@@ -12,3 +12,12 @@ perehod::perehod(std::shared_ptr<foldings> f, double c)
         structure->up_loop.clear();
     }
 }
+perehod::perehod(const perehod &p)
+    : structure(p.structure),
+    constant(p.constant)
+{}
+perehod::perehod(perehod& p) {
+    structure = p.structure;
+    constant = p.constant;
+}
+

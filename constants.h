@@ -1,5 +1,5 @@
 #include <string>
-
+#pragma once
 namespace GlobalConstants
 {
     inline constexpr double k_gr = 40;                   // chain growth rate constant (c^-1)

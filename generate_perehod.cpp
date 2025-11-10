@@ -1,74 +1,68 @@
 #include "perehod.hpp"
 #include <memory>
 #include <vector>
-#include <cstdio>
+#include <iostream>
+#include <cmath>
 
-std::vector<perehod> foldings::generate_perehods()
+void foldings::generate_perehods()
 {
-    std::vector<perehod> result;
-    std::vector<bool> new_exists = exists;
-    // 2️⃣ Попробуем образовать новые спирали
-    for (int i = 0; i < heliset_size; i++)
+    // Очистим старые переходы
+    perehody.clear();
+
+    std::vector<bool> new_exists;
+
+    // 2️⃣ Генерация новых спиралей
+    for (int i = 0; i < heliset_size; ++i)
     {
-        new_exists = exists;
-        if (!exists[i]) // спираль ещё не образована
+        if (!exists[i])
         {
-            auto h = heliset1->get(i);
-
-            // Проверяем: можно ли образовать
+            // Проверяем совместимость с уже существующими спиралями
             bool allow = true;
-
-            for (int j = 0; j < heliset_size; j++)
+            for (int j = 0; j < heliset_size; ++j)
             {
-                if (exists[j])
+                if (exists[j] && heliset1->Compatible[i][j] == -1)
                 {
-                    int c = heliset1->Compatible[i][j];
-
-                    if (c == -1) // несовместимо
-                    {
-                        allow = false;
-                        break;
-                    }
+                    allow = false;
+                    break;
                 }
             }
 
-            if (!allow)
-                continue;
+            if (!allow) continue;
 
+            // Создаём новую конфигурацию с добавленной спиралью
+            new_exists = exists;
             new_exists[i] = true;
-            // Создаем новую структуру
+
             auto next_state = std::make_shared<foldings>(new_exists, heliset1);
-            // next_state->add_helix(i);
-            // next_state->exists[i] = 1;
 
             // Константа перехода (энергия образования)
-            double k = k0 * (heliset1->get(i)->length()-1) * exp((loops_energy -
-                                        next_state->loops_energy)/RT);
-            std::cout << "||||" << exp(-(loops_energy -
-                                        next_state->loops_energy)/RT) << "||||\n";
+            double k = k0 * (heliset1->get(i)->length() - 1) *
+                       exp((loops_energy - next_state->loops_energy) / RT);
 
-            perehod ph(next_state, k);
-            result.push_back(ph);
+            std::cout << "Created helix " << i << " formation, energy: " << k << "\n";
+
+            // Сразу создаём shared_ptr
+            perehody.push_back(std::make_shared<perehod>(next_state, k));
         }
     }
 
-    // 3️⃣ Попробуем разрушить уже существующие спирали
-    for (int i = 0; i < heliset_size; i++)
+    // 3️⃣ Разрушение существующих спиралей
+    for (int i = 0; i < heliset_size; ++i)
     {
         if (exists[i])
         {
-            auto next_state = std::make_shared<foldings>(*this);
+            std::cout << "Destroying helix " << i << "\n";
 
-            // удаляем спираль
+            auto next_state = std::make_shared<foldings>(*this);
             next_state->exists[i] = false;
 
-            // константа расплетания — абсолютная величина энергии
-            double k = k0 * (heliset1->get(i)->length()-1) * exp((heliset1->get(i)->energy)/RT);
+            // Константа расплетания — абсолютная величина энергии
+            double k = k0 * (heliset1->get(i)->length() - 1) *
+                       exp((heliset1->get(i)->energy) / RT);
 
-            perehod ph(next_state, k);
-            result.push_back(ph);
+            perehody.push_back(std::make_shared<perehod>(next_state, k));
         }
     }
 
-    return result;
+    std::cout << "Total transitions generated: " << perehody.size() << "\n";
 }

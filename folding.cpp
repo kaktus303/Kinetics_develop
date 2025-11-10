@@ -19,7 +19,8 @@ void loop::sort()
 //================= FOLDINGS ==================
 
 foldings::foldings(const std::vector<bool> exists1, std::shared_ptr<heliset> in_heliset)
-    : heliset1(in_heliset)
+    : heliset1(in_heliset),
+      time_graph(GlobalConstants::graph_step, 0.0)
 {
     heliset_size = heliset1->helices.size();
     perehody.resize(heliset_size);
@@ -28,6 +29,7 @@ foldings::foldings(const std::vector<bool> exists1, std::shared_ptr<heliset> in_
     down_loop.resize(heliset_size);
     up_loop.resize(heliset_size);
     loops_add();
+
     livetime = 0.0;
 }
 
@@ -38,8 +40,11 @@ foldings::foldings(const foldings &f)
       exists(f.exists),
       folding_energy(f.folding_energy),
       loops_energy(f.loops_energy),
-      livetime(f.livetime)
-      {}
+      livetime(f.livetime),
+      time_graph(f.time_graph),
+      perehody(f.perehody)
+{
+}
 
 //-----------------------
 
@@ -244,4 +249,45 @@ void foldings::print_folding(foldings f, std::string seq)
 {
     std::cout << f.bracket_dots(seq.length()) << "\n"
               << f.folding_energy << "\n";
+}
+void foldings::add_to_graph(double CurrTime, double LiveTime)
+{
+    // Начало и конец жизни структуры
+    double time_start = CurrTime;
+    double time_end = std::min(CurrTime + LiveTime, Teta);
+
+    // Индексы в массиве графика
+    int n_start = static_cast<int>((graph_step * time_start) / Teta);
+    int n_end = static_cast<int>((graph_step * time_end) / Teta);
+
+    for (int i = n_start; i <= n_end; ++i)
+    {
+        double next_time = 0.0;
+
+        if (i + 1 < graph_step)
+        {
+            next_time = ((i + 1) * Teta) / graph_step;
+        }
+        else
+        {
+            double delta = (time_end > Teta) ? (Teta - time_start) : (time_end - time_start);
+            time_graph[graph_step - 1] += delta;
+            break;
+        }
+
+        if (next_time > time_end)
+        {
+            // Добавляем оставшийся интервал времени к текущему элементу графика
+            time_graph[i] += (time_end - time_start);
+        }
+        else
+        {
+            time_graph[i] += (next_time - time_start);
+            time_start = next_time; // сдвигаем начало
+        }
+        time_graph[i] = (time_graph[i] / (M));
+        // System.out.println(graph_1[i]);
+        // delim na shag, chtoby poluchilas' veroyatnost'
+        time_graph[i] = (time_graph[i] / (Teta / graph_step));
+    }
 }

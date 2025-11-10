@@ -18,8 +18,9 @@ SRC := main.cpp \
 	   folding.cpp \
 		slid_helix.cpp \
 	   globals.cpp \
-	   generate_perehod.cpp\
-	   perehod.cpp
+	   generate_perehod.cpp \
+	   perehod.cpp \
+ 	   structure.cpp
  	   
 
 OBJ := $(SRC:.cpp=.o)

@@ -72,7 +72,7 @@ public:
     std::vector<double> k_break;
 
     // --- Объект складок ---
-    foldings folding;
+    std::shared_ptr<foldings> folding;
 
     // --- Граф и динамика ---
     std::vector<std::vector<double>> graph_3;
@@ -96,7 +96,7 @@ public:
     // ======================================================
     // Основной цикл симуляции
     // ======================================================
-    void structure::run();
+    void run();
 
 private:
     // ======================================================
@@ -108,6 +108,8 @@ private:
     // Обновление графа структуры
     // ======================================================
     void update_graph3(double LiveTime, const std::vector<int> &exist_helises);
+    int chooseNextState(const std::vector<double>& probabilities);
+    double get_Livetime(double K);
 };
 struct PerehodResult
 {
