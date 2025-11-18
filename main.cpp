@@ -186,7 +186,7 @@ int main()
 {
     printf("Hello World!");
     // std::map<std::vector<int>, std::shared_ptr<loop>> loops_list;
-    std::string sequence = "gcaaagc";
+    std::string sequence = "gggaaaccc";
     helix h = helix(1, 2, 3, 4, "AAAAAA");
     heliset helises = heliset(sequence);
     auto heliset1 = std::make_shared<heliset>(sequence); // создаём heliset в динамической памяти
