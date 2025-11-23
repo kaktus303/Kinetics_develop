@@ -4,121 +4,161 @@
 #include "heliset.hpp"
 using namespace GlobalConstants;
 
-double helix::energy_calculation(const std::string Left, const std::string Right)
+// double helix::energy_calculation(const std::string Left, const std::string Right)
+// {
+//     double en = 0.0;
+//     std::vector<double> energy_helix_coef(50, 1);
+//     for (size_t i = 0; i + 1 < Left.length(); ++i)
+//     {
+//         char l1 = Left[i];
+//         char r1 = Right[i];
+//         char l2 = Left[i + 1];
+//         char r2 = Right[i + 1];
+
+//         if (l1 == 'a' && r1 == 'u')
+//         {
+//             if (l2 == 'a' && r2 == 'u')
+//                 en -= 0.9;
+//             if (l2 == 'u' && r2 == 'a')
+//                 en -= 1.1;
+//             if (l2 == 'c' && r2 == 'g')
+//                 en -= 2.2;
+//             if (l2 == 'g' && r2 == 'c')
+//                 en -= 2.1;
+//             if (l2 == 'u' && r2 == 'g')
+//                 en -= 1.4;
+//             if (l2 == 'g' && r2 == 'u')
+//                 en -= 0.6;
+//             continue;
+//         }
+
+//         if (l1 == 'u' && r1 == 'a')
+//         {
+//             if (l2 == 'a' && r2 == 'u')
+//                 en -= 1.3;
+//             if (l2 == 'u' && r2 == 'a')
+//                 en -= 0.9;
+//             if (l2 == 'c' && r2 == 'g')
+//                 en -= 2.4;
+//             if (l2 == 'g' && r2 == 'c')
+//                 en -= 2.1;
+//             if (l2 == 'u' && r2 == 'g')
+//                 en -= 1.3;
+//             if (l2 == 'g' && r2 == 'u')
+//                 en -= 1.0;
+//             continue;
+//         }
+
+//         if (l1 == 'g' && r1 == 'c')
+//         {
+//             if (l2 == 'a' && r2 == 'u')
+//                 en -= 2.4;
+//             if (l2 == 'u' && r2 == 'a')
+//                 en -= 2.2;
+//             if (l2 == 'c' && r2 == 'g')
+//                 en -= 3.4;
+//             if (l2 == 'g' && r2 == 'c')
+//                 en -= 3.3 * energy_helix_coef[15];
+//             if (l2 == 'u' && r2 == 'g')
+//                 en -= 2.5 * energy_helix_coef[16];
+//             if (l2 == 'g' && r2 == 'u')
+//                 en -= 1.5 * energy_helix_coef[17];
+//             continue;
+//         }
+
+//         if (l1 == 'c' && r1 == 'g')
+//         {
+//             if (l2 == 'a' && r2 == 'u')
+//                 en -= 2.1 * energy_helix_coef[18];
+//             if (l2 == 'u' && r2 == 'a')
+//                 en -= 2.1 * energy_helix_coef[19];
+//             if (l2 == 'c' && r2 == 'g')
+//                 en -= 3.3 * energy_helix_coef[20];
+//             if (l2 == 'g' && r2 == 'c')
+//                 en -= 2.4 * energy_helix_coef[21];
+//             if (l2 == 'u' && r2 == 'g')
+//                 en -= 2.1 * energy_helix_coef[22];
+//             if (l2 == 'g' && r2 == 'u')
+//                 en -= 1.4 * energy_helix_coef[23];
+//             continue;
+//         }
+
+//         if (l1 == 'g' && r1 == 'u')
+//         {
+//             if (l2 == 'a' && r2 == 'u')
+//                 en -= 1.3 * energy_helix_coef[24];
+//             if (l2 == 'u' && r2 == 'a')
+//                 en -= 1.4 * energy_helix_coef[25];
+//             if (l2 == 'c' && r2 == 'g')
+//                 en -= 2.5 * energy_helix_coef[26];
+//             if (l2 == 'g' && r2 == 'c')
+//                 en -= 2.1 * energy_helix_coef[27];
+//             if (l2 == 'u' && r2 == 'g')
+//                 en += 1.3 * energy_helix_coef[28];
+//             if (l2 == 'g' && r2 == 'u')
+//                 en -= 0.5 * energy_helix_coef[29];
+//             continue;
+//         }
+
+//         if (l1 == 'u' && r1 == 'g')
+//         {
+//             if (l2 == 'a' && r2 == 'u')
+//                 en -= 1.0 * energy_helix_coef[30];
+//             if (l2 == 'u' && r2 == 'a')
+//                 en -= 0.6 * energy_helix_coef[31];
+//             if (l2 == 'c' && r2 == 'g')
+//                 en -= 1.5 * energy_helix_coef[32];
+//             if (l2 == 'g' && r2 == 'c')
+//                 en -= 1.4 * energy_helix_coef[33];
+//             if (l2 == 'u' && r2 == 'g')
+//                 en -= 0.5 * energy_helix_coef[34];
+//             if (l2 == 'g' && r2 == 'u')
+//                 en += 0.3 * energy_helix_coef[35];
+//             continue;
+//         }
+//     }
+
+//     return en * 1000.0; // энергия в кал/моль
+// }
+int StaComp(int ni, int nf)
 {
-    double en = 0.0;
-    std::vector<double> energy_helix_coef(50, 1);
-    for (size_t i = 0; i + 1 < Left.length(); ++i)
-    {
-        char l1 = Left[i];
-        char r1 = Right[i];
-        char l2 = Left[i + 1];
-        char r2 = Right[i + 1];
-
-        if (l1 == 'a' && r1 == 'u')
-        {
-            if (l2 == 'a' && r2 == 'u')
-                en -= 0.9;
-            if (l2 == 'u' && r2 == 'a')
-                en -= 1.1;
-            if (l2 == 'c' && r2 == 'g')
-                en -= 2.2;
-            if (l2 == 'g' && r2 == 'c')
-                en -= 2.1;
-            if (l2 == 'u' && r2 == 'g')
-                en -= 1.4;
-            if (l2 == 'g' && r2 == 'u')
-                en -= 0.6;
-            continue;
-        }
-
-        if (l1 == 'u' && r1 == 'a')
-        {
-            if (l2 == 'a' && r2 == 'u')
-                en -= 1.3;
-            if (l2 == 'u' && r2 == 'a')
-                en -= 0.9;
-            if (l2 == 'c' && r2 == 'g')
-                en -= 2.4;
-            if (l2 == 'g' && r2 == 'c')
-                en -= 2.1;
-            if (l2 == 'u' && r2 == 'g')
-                en -= 1.3;
-            if (l2 == 'g' && r2 == 'u')
-                en -= 1.0;
-            continue;
-        }
-
-        if (l1 == 'g' && r1 == 'c')
-        {
-            if (l2 == 'a' && r2 == 'u')
-                en -= 2.4;
-            if (l2 == 'u' && r2 == 'a')
-                en -= 2.2;
-            if (l2 == 'c' && r2 == 'g')
-                en -= 3.4;
-            if (l2 == 'g' && r2 == 'c')
-                en -= 3.3 * energy_helix_coef[15];
-            if (l2 == 'u' && r2 == 'g')
-                en -= 2.5 * energy_helix_coef[16];
-            if (l2 == 'g' && r2 == 'u')
-                en -= 1.5 * energy_helix_coef[17];
-            continue;
-        }
-
-        if (l1 == 'c' && r1 == 'g')
-        {
-            if (l2 == 'a' && r2 == 'u')
-                en -= 2.1 * energy_helix_coef[18];
-            if (l2 == 'u' && r2 == 'a')
-                en -= 2.1 * energy_helix_coef[19];
-            if (l2 == 'c' && r2 == 'g')
-                en -= 3.3 * energy_helix_coef[20];
-            if (l2 == 'g' && r2 == 'c')
-                en -= 2.4 * energy_helix_coef[21];
-            if (l2 == 'u' && r2 == 'g')
-                en -= 2.1 * energy_helix_coef[22];
-            if (l2 == 'g' && r2 == 'u')
-                en -= 1.4 * energy_helix_coef[23];
-            continue;
-        }
-
-        if (l1 == 'g' && r1 == 'u')
-        {
-            if (l2 == 'a' && r2 == 'u')
-                en -= 1.3 * energy_helix_coef[24];
-            if (l2 == 'u' && r2 == 'a')
-                en -= 1.4 * energy_helix_coef[25];
-            if (l2 == 'c' && r2 == 'g')
-                en -= 2.5 * energy_helix_coef[26];
-            if (l2 == 'g' && r2 == 'c')
-                en -= 2.1 * energy_helix_coef[27];
-            if (l2 == 'u' && r2 == 'g')
-                en += 1.3 * energy_helix_coef[28];
-            if (l2 == 'g' && r2 == 'u')
-                en -= 0.5 * energy_helix_coef[29];
-            continue;
-        }
-
-        if (l1 == 'u' && r1 == 'g')
-        {
-            if (l2 == 'a' && r2 == 'u')
-                en -= 1.0 * energy_helix_coef[30];
-            if (l2 == 'u' && r2 == 'a')
-                en -= 0.6 * energy_helix_coef[31];
-            if (l2 == 'c' && r2 == 'g')
-                en -= 1.5 * energy_helix_coef[32];
-            if (l2 == 'g' && r2 == 'c')
-                en -= 1.4 * energy_helix_coef[33];
-            if (l2 == 'u' && r2 == 'g')
-                en -= 0.5 * energy_helix_coef[34];
-            if (l2 == 'g' && r2 == 'u')
-                en += 0.3 * energy_helix_coef[35];
-            continue;
-        }
+    int ch;
+    char nuc, opp;
+    
+    // Проверка комплементарности внешних оснований
+    nuc = SeqCode[ni - 1]; opp = SeqCode[nf + 1];
+    if (ComCode[nuc][opp] == '0') return 36;
+    
+    // Расчет индекса для первой пары
+    switch (nuc) {
+        case Ad: ch = 0; break;
+        case Ci: ch = 6; break;
+        case Ur: if (opp == Gu) ch = 12; else ch = 24; break;
+        case Gu: if (opp == Ur) ch = 18; else ch = 30; break;
     }
+    
+    // Проверка комплементарности внутренних оснований  
+    nuc = SeqCode[ni]; opp = SeqCode[nf];
+    if (ComCode[nuc][opp] == '0') return 36;
+    
+    // Расчет полного индекса
+    switch (nuc) {
+        case Ad: break;
+        case Ci: ch += 1; break;
+        case Ur: if (opp == Gu) ch += 2; else ch += 4; break;
+        case Gu: if (opp == Ur) ch += 3; else ch += 5; break;
+    }
+    return ch;
+}
+double helix::energy_calculation(int nii, int nff, int lim)
+{
+	double def = 0, lim_nii;
+	int len = 0;
 
-    return en * 1000.0; // энергия в кал/моль
+	lim_nii = lim - nii;
+	while (++len <= lim_nii)
+		def += FreeEnergy[StaComp(nii + len, nff - len)];
+	return(def);
 }
 void loop::hairpin_energy(int loop_length)
 {
