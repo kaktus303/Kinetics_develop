@@ -65,6 +65,13 @@ void print_perehod(perehod &p, std::string seq)
               << "\n"
               << std::fixed << std::setprecision(2) << p.constant << "\n";
 }
+void print_vector(std::vector<bool> v)
+{
+    for(int i = 0; i < v.size(); ++i)
+    {
+        std::cout << v[i] << "\n";
+    }
+}
 
 // vector<Helix> makeHeliset(string sequence)
 // {
@@ -184,22 +191,16 @@ void print_in_file(std::string s)
 }
 int main()
 {
-    printf("Hello World!");
     // std::map<std::vector<int>, std::shared_ptr<loop>> loops_list;
     std::string sequence = "gggaaaccc";
-    helix h = helix(1, 2, 3, 4, "AAAAAA");
-    heliset helises = heliset(sequence);
+    main_sequence = "gggaaaccc";
     auto heliset1 = std::make_shared<heliset>(sequence); // создаём heliset в динамической памяти
     std::vector<bool> exists(heliset1->helices.size(), false);
-    exists[2] = true;
+    exists[0] = true;
     foldings f = foldings(exists, heliset1);
-    for (int i = 0; i < helises.helices.size(); ++i)
-    {
-        print_Helix(*helises.helices[i], sequence);
-        std::cout << "\n";
-    }
+    f.loops_add();
     // printf("Hello World!");
-    std::cout << helises.helices.size();
+
     // print_Helix(h, "AAAAAA");
     std::cout << "\n";
     // print_folding(f, sequence);
@@ -207,6 +208,7 @@ int main()
     // printMatrix(heliset1->Compatible);
     std::cout << "\n";
     f.generate_perehods();
+    print_folding(f, sequence);
     std::cout << "\n****" << f.loops_energy << "*****";
     std::cout << f.perehody.size() << "\n";
     for (int i = 0; i < f.perehody.size(); ++i)
@@ -223,5 +225,10 @@ int main()
         s.run();
     std::cout << "||||" << foldings_list.size() << "\n" << "||||" ;
     print_in_file(sequence);
+
+    std::cout << "\n";
+    std::cout << "\n";
+    std::cout << heliset1->get(foldings_list[1]->folding[0]->input_helix)->C << "\n";
+    // print_vector(exists);
     return 0;
 }

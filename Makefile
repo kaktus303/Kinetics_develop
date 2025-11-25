@@ -11,13 +11,13 @@ CXX := g++
 #        loop.cpp \
 #        slid_helix.cpp \
 #        structure.cpp
-SRC := main.cpp \
+SRC := 	   globals.cpp \
+		main.cpp \
        helix.cpp \
 	   heliset.cpp \
 	   energy_calculations.cpp \
 	   folding.cpp \
 		slid_helix.cpp \
-	   globals.cpp \
 	   generate_perehod.cpp \
 	   perehod.cpp \
  	   structure.cpp

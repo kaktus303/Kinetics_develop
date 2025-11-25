@@ -2,6 +2,7 @@
 #include "helix.hpp" // предполагается, что здесь лежит energy_helix_coef[]
 #include "folding.hpp"
 #include "heliset.hpp"
+#include "globals.hpp"
 #include <cctype>
 using namespace GlobalConstants;
 using namespace std;
@@ -509,5 +510,5 @@ double lenght_energy(int lenght)
 }
 double loop::mismatchpart()
 {
-    return MismatchGain[][][][];
+    return MismatchGain[main_sequence[this->heliset1->get(input_helix)->B]][main_sequence[this->heliset1->get(input_helix)->C]][main_sequence[this->heliset1->get(input_helix)->B + 1]][main_sequence[this->heliset1->get(input_helix)->C - 1]];
 }
