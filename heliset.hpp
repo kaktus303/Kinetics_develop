@@ -5,39 +5,7 @@
 #include <algorithm>
 #include "helix.hpp"
 #include "slid_helix.hpp"
-const int FreeEnergy[37] =	/* Turner D.H. and Sugimoto N. (1988)	*/
-{							/* RNA structure prediction				*/
-							/* Ann.Rev.Biophys.Biophys.Chem. 17,	*/
-							/* pp. 167-92; Table 1					*/
-							/* SAME	order of pairs as is defined	*/
-							/* in StaComp function					*/
-9	/*AA*/,		21	/*AC*/,		7	/*AU*/,		5	/*AG*/,		9	/*AU*/,		17	/*AG*/,
-	/*UU*/			/*UG*/			/*UG*/			/*UU*/			/*UA*/			/*UC*/
 
-18	/*CA*/,		29	/*CC*/,		15	/*CU*/,		15	/*CG*/,		17	/*CU*/,		20	/*CG*/,
-	/*GU*/			/*GG*/			/*GG*/			/*GU*/			/*GA*/			/*GC*/
-
-7	/*UA*/,		13	/*UC*/,		5	/*UU*/,		6	/*UG*/,		5	/*UU*/,		15	/*UG*/,
-	/*GU*/			/*GG*/			/*GG*/			/*GU*/			/*GA*/			/*GC*/
-
-5	/*GA*/,		19	/*GC*/,		5	/*GU*/,		5	/*GG*/,		7	/*GU*/,		15	/*GG*/,
-	/*UU*/			/*UG*/			/*UG*/			/*UU*/			/*UA*/			/*UC*/
-
-11	/*UA*/,		23	/*UC*/,		5	/*UU*/,		7	/*UG*/,		9	/*UU*/,		18	/*UG*/,
-	/*AU*/			/*AG*/			/*AG*/			/*AU*/			/*AA*/			/*AC*/
-
-23	/*GA*/,		34	/*GC*/,		19	/*GU*/,		13	/*GG*/,		21	/*GU*/,		29	/*GG*/,
-	/*CU*/			/*CG*/			/*CG*/			/*CU*/			/*CA*/			/*CC*/
-0	/* No complementarity */
-};
-static const char ComCode[6][7] = { 
-    "000110",  // A
-    "001000",  // C  
-    "010100",  // G
-    "101000",  // U
-    "100000",  // T
-    "000000"   // N
-};
 class heliset
 {
 public:

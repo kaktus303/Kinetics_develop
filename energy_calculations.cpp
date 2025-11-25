@@ -2,164 +2,266 @@
 #include "helix.hpp" // предполагается, что здесь лежит energy_helix_coef[]
 #include "folding.hpp"
 #include "heliset.hpp"
+#include <cctype>
 using namespace GlobalConstants;
+using namespace std;
+ // namespace std;
 
-// double helix::energy_calculation(const std::string Left, const std::string Right)
-// {
-//     double en = 0.0;
-//     std::vector<double> energy_helix_coef(50, 1);
-//     for (size_t i = 0; i + 1 < Left.length(); ++i)
-//     {
-//         char l1 = Left[i];
-//         char r1 = Right[i];
-//         char l2 = Left[i + 1];
-//         char r2 = Right[i + 1];
 
-//         if (l1 == 'a' && r1 == 'u')
-//         {
-//             if (l2 == 'a' && r2 == 'u')
-//                 en -= 0.9;
-//             if (l2 == 'u' && r2 == 'a')
-//                 en -= 1.1;
-//             if (l2 == 'c' && r2 == 'g')
-//                 en -= 2.2;
-//             if (l2 == 'g' && r2 == 'c')
-//                 en -= 2.1;
-//             if (l2 == 'u' && r2 == 'g')
-//                 en -= 1.4;
-//             if (l2 == 'g' && r2 == 'u')
-//                 en -= 0.6;
-//             continue;
-//         }
+double helix::energy_calculation(const std::string Left, const std::string Right)
+{
+    double en = 0.0;
+    std::vector<double> energy_helix_coef(50, 1);
+    for (size_t i = 0; i + 1 < Left.length(); ++i)
+    {
+        char l1 = Left[i];
+        char r1 = Right[i];
+        char l2 = Left[i + 1];
+        char r2 = Right[i + 1];
 
-//         if (l1 == 'u' && r1 == 'a')
-//         {
-//             if (l2 == 'a' && r2 == 'u')
-//                 en -= 1.3;
-//             if (l2 == 'u' && r2 == 'a')
-//                 en -= 0.9;
-//             if (l2 == 'c' && r2 == 'g')
-//                 en -= 2.4;
-//             if (l2 == 'g' && r2 == 'c')
-//                 en -= 2.1;
-//             if (l2 == 'u' && r2 == 'g')
-//                 en -= 1.3;
-//             if (l2 == 'g' && r2 == 'u')
-//                 en -= 1.0;
-//             continue;
-//         }
+        if (l1 == 'a' && r1 == 'u')
+        {
+            if (l2 == 'a' && r2 == 'u')
+                en -= 0.9;
+            if (l2 == 'u' && r2 == 'a')
+                en -= 1.1;
+            if (l2 == 'c' && r2 == 'g')
+                en -= 2.2;
+            if (l2 == 'g' && r2 == 'c')
+                en -= 2.1;
+            if (l2 == 'u' && r2 == 'g')
+                en -= 1.4;
+            if (l2 == 'g' && r2 == 'u')
+                en -= 0.6;
+            continue;
+        }
 
-//         if (l1 == 'g' && r1 == 'c')
-//         {
-//             if (l2 == 'a' && r2 == 'u')
-//                 en -= 2.4;
-//             if (l2 == 'u' && r2 == 'a')
-//                 en -= 2.2;
-//             if (l2 == 'c' && r2 == 'g')
-//                 en -= 3.4;
-//             if (l2 == 'g' && r2 == 'c')
-//                 en -= 3.3 * energy_helix_coef[15];
-//             if (l2 == 'u' && r2 == 'g')
-//                 en -= 2.5 * energy_helix_coef[16];
-//             if (l2 == 'g' && r2 == 'u')
-//                 en -= 1.5 * energy_helix_coef[17];
-//             continue;
-//         }
+        if (l1 == 'u' && r1 == 'a')
+        {
+            if (l2 == 'a' && r2 == 'u')
+                en -= 1.3;
+            if (l2 == 'u' && r2 == 'a')
+                en -= 0.9;
+            if (l2 == 'c' && r2 == 'g')
+                en -= 2.4;
+            if (l2 == 'g' && r2 == 'c')
+                en -= 2.1;
+            if (l2 == 'u' && r2 == 'g')
+                en -= 1.3;
+            if (l2 == 'g' && r2 == 'u')
+                en -= 1.0;
+            continue;
+        }
 
-//         if (l1 == 'c' && r1 == 'g')
-//         {
-//             if (l2 == 'a' && r2 == 'u')
-//                 en -= 2.1 * energy_helix_coef[18];
-//             if (l2 == 'u' && r2 == 'a')
-//                 en -= 2.1 * energy_helix_coef[19];
-//             if (l2 == 'c' && r2 == 'g')
-//                 en -= 3.3 * energy_helix_coef[20];
-//             if (l2 == 'g' && r2 == 'c')
-//                 en -= 2.4 * energy_helix_coef[21];
-//             if (l2 == 'u' && r2 == 'g')
-//                 en -= 2.1 * energy_helix_coef[22];
-//             if (l2 == 'g' && r2 == 'u')
-//                 en -= 1.4 * energy_helix_coef[23];
-//             continue;
-//         }
+        if (l1 == 'g' && r1 == 'c')
+        {
+            if (l2 == 'a' && r2 == 'u')
+                en -= 2.4;
+            if (l2 == 'u' && r2 == 'a')
+                en -= 2.2;
+            if (l2 == 'c' && r2 == 'g')
+                en -= 3.4;
+            if (l2 == 'g' && r2 == 'c')
+                en -= 3.3 * energy_helix_coef[15];
+            if (l2 == 'u' && r2 == 'g')
+                en -= 2.5 * energy_helix_coef[16];
+            if (l2 == 'g' && r2 == 'u')
+                en -= 1.5 * energy_helix_coef[17];
+            continue;
+        }
 
-//         if (l1 == 'g' && r1 == 'u')
-//         {
-//             if (l2 == 'a' && r2 == 'u')
-//                 en -= 1.3 * energy_helix_coef[24];
-//             if (l2 == 'u' && r2 == 'a')
-//                 en -= 1.4 * energy_helix_coef[25];
-//             if (l2 == 'c' && r2 == 'g')
-//                 en -= 2.5 * energy_helix_coef[26];
-//             if (l2 == 'g' && r2 == 'c')
-//                 en -= 2.1 * energy_helix_coef[27];
-//             if (l2 == 'u' && r2 == 'g')
-//                 en += 1.3 * energy_helix_coef[28];
-//             if (l2 == 'g' && r2 == 'u')
-//                 en -= 0.5 * energy_helix_coef[29];
-//             continue;
-//         }
+        if (l1 == 'c' && r1 == 'g')
+        {
+            if (l2 == 'a' && r2 == 'u')
+                en -= 2.1 * energy_helix_coef[18];
+            if (l2 == 'u' && r2 == 'a')
+                en -= 2.1 * energy_helix_coef[19];
+            if (l2 == 'c' && r2 == 'g')
+                en -= 3.3 * energy_helix_coef[20];
+            if (l2 == 'g' && r2 == 'c')
+                en -= 2.4 * energy_helix_coef[21];
+            if (l2 == 'u' && r2 == 'g')
+                en -= 2.1 * energy_helix_coef[22];
+            if (l2 == 'g' && r2 == 'u')
+                en -= 1.4 * energy_helix_coef[23];
+            continue;
+        }
 
-//         if (l1 == 'u' && r1 == 'g')
-//         {
-//             if (l2 == 'a' && r2 == 'u')
-//                 en -= 1.0 * energy_helix_coef[30];
-//             if (l2 == 'u' && r2 == 'a')
-//                 en -= 0.6 * energy_helix_coef[31];
-//             if (l2 == 'c' && r2 == 'g')
-//                 en -= 1.5 * energy_helix_coef[32];
-//             if (l2 == 'g' && r2 == 'c')
-//                 en -= 1.4 * energy_helix_coef[33];
-//             if (l2 == 'u' && r2 == 'g')
-//                 en -= 0.5 * energy_helix_coef[34];
-//             if (l2 == 'g' && r2 == 'u')
-//                 en += 0.3 * energy_helix_coef[35];
-//             continue;
-//         }
+        if (l1 == 'g' && r1 == 'u')
+        {
+            if (l2 == 'a' && r2 == 'u')
+                en -= 1.3 * energy_helix_coef[24];
+            if (l2 == 'u' && r2 == 'a')
+                en -= 1.4 * energy_helix_coef[25];
+            if (l2 == 'c' && r2 == 'g')
+                en -= 2.5 * energy_helix_coef[26];
+            if (l2 == 'g' && r2 == 'c')
+                en -= 2.1 * energy_helix_coef[27];
+            if (l2 == 'u' && r2 == 'g')
+                en += 1.3 * energy_helix_coef[28];
+            if (l2 == 'g' && r2 == 'u')
+                en -= 0.5 * energy_helix_coef[29];
+            continue;
+        }
+
+        if (l1 == 'u' && r1 == 'g')
+        {
+            if (l2 == 'a' && r2 == 'u')
+                en -= 1.0 * energy_helix_coef[30];
+            if (l2 == 'u' && r2 == 'a')
+                en -= 0.6 * energy_helix_coef[31];
+            if (l2 == 'c' && r2 == 'g')
+                en -= 1.5 * energy_helix_coef[32];
+            if (l2 == 'g' && r2 == 'c')
+                en -= 1.4 * energy_helix_coef[33];
+            if (l2 == 'u' && r2 == 'g')
+                en -= 0.5 * energy_helix_coef[34];
+            if (l2 == 'g' && r2 == 'u')
+                en += 0.3 * energy_helix_coef[35];
+            continue;
+        }
+    }
+
+    return en * 1000.0; // энергия в кал/моль
+}
+
+// const int Ad = 0; // A
+// const int Ci = 1; // C
+// const int Gu = 2; // G
+// const int Ur = 3; // U (или T)
+// const int Ny = 5; // N (неизвестный, обрабатывается как ошибка или 0)
+
+// // Глобальная таблица энергий (Заглушка).
+// // В оригинальной программе значения берутся из tab.h/enrules.h.
+// // Здесь заполнены нулями для компиляции. Вы должны заполнить их реальными данными.
+// // Размер 60 выбран исходя из логики индексации в StaComp (максимальный индекс ~36 + смещение).
+// // Вспомогательная функция для перевода символа в код
+// int CharToCode(char c) {
+//     switch (std::toupper(c)) {
+//         case 'A': return Ad;
+//         case 'C': return Ci;
+//         case 'G': return Gu;
+//         case 'U': return Ur;
+//         case 'T': return Ur; // DNA/RNA совместимость
+//         default: return Ny;
+//     }
+// }
+
+// // Таблица комплементарности (из rnaunit.c: ComCode)
+// // Проверяет, образуют ли основания пару (Watson-Crick или Wobble)
+// bool IsPair(int nuc1, int nuc2) {
+//     // Матрица совместимости 0 - пара, 1 - не пара (из rnaunit.c)
+//     // Индексы: A=0, C=1, G=2, U=3
+//     //          A  C  G  U
+//     // A (0) -> 0  0  0  1 (AU)
+//     // C (1) -> 0  0  1  0 (CG)
+//     // G (2) -> 0  1  0  1 (GC, GU)
+//     // U (3) -> 1  0  1  0 (UA, UG)
+//     static const int pairs[4][4] = {
+//         {0, 0, 0, 1}, // A
+//         {0, 0, 1, 0}, // C
+//         {0, 1, 0, 1}, // G
+//         {1, 0, 1, 0}  // U
+//     };
+    
+//     if (nuc1 > 3 || nuc2 > 3) return false;
+//     return pairs[nuc1][nuc2] == 1; 
+// }
+
+// /**
+//  * Объединенная функция расчета энергии спирали.
+//  * * @param Left последовательность левого плеча (5'->3')
+//  * @param Right последовательность правого плеча (3'->5')
+//  * @return Суммарная свободная энергия (в единицах 10 * kcal/mol)
+//  */
+// double helix::energy_calculation(std::string Left, std::string Right) {
+//     // 1. Проверка длин
+//     if (Left.length() != Right.length()) {
+//         std::cerr << "Error: Helix arms must be of equal length." << std::endl;
+//         return 0; // Или код ошибки
 //     }
 
-//     return en * 1000.0; // энергия в кал/моль
-// }
-int StaComp(int ni, int nf)
-{
-    int ch;
-    char nuc, opp;
-    
-    // Проверка комплементарности внешних оснований
-    nuc = SeqCode[ni - 1]; opp = SeqCode[nf + 1];
-    if (ComCode[nuc][opp] == '0') return 36;
-    
-    // Расчет индекса для первой пары
-    switch (nuc) {
-        case Ad: ch = 0; break;
-        case Ci: ch = 6; break;
-        case Ur: if (opp == Gu) ch = 12; else ch = 24; break;
-        case Gu: if (opp == Ur) ch = 18; else ch = 30; break;
-    }
-    
-    // Проверка комплементарности внутренних оснований  
-    nuc = SeqCode[ni]; opp = SeqCode[nf];
-    if (ComCode[nuc][opp] == '0') return 36;
-    
-    // Расчет полного индекса
-    switch (nuc) {
-        case Ad: break;
-        case Ci: ch += 1; break;
-        case Ur: if (opp == Gu) ch += 2; else ch += 4; break;
-        case Gu: if (opp == Ur) ch += 3; else ch += 5; break;
-    }
-    return ch;
-}
-double helix::energy_calculation(int nii, int nff, int lim)
-{
-	double def = 0, lim_nii;
-	int len = 0;
+//     int len = Left.length();
+//     if (len < 2) {
+//         return 0; // Одиночная пара не имеет энергии стэкинга
+//     }
 
-	lim_nii = lim - nii;
-	while (++len <= lim_nii)
-		def += FreeEnergy[StaComp(nii + len, nff - len)];
-	return(def);
-}
+//     int totalEnergy = 0;
+
+//     // 2. Итерация по парам оснований (стэкинг)
+//     // Мы идем от 0 до len-2, так как энергия считается между i-й парой и (i+1)-й парой.
+//     // Это соответствует логике HelCalc, который суммирует StaComp.
+//     for (int i = 0; i < len - 1; ++i) {
+        
+//         // Получаем коды нуклеотидов для текущего "этажа" стэка (i)
+//         // В rnaunit.c это соответствует ni-1 и nf+1 (верхняя пара)
+//         int nuc_top = CharToCode(Left[i]);
+//         int opp_top = CharToCode(Right[i]);
+
+//         // Получаем коды нуклеотидов для следующего "этажа" стэка (i+1)
+//         // В rnaunit.c это соответствует ni и nf (нижняя пара)
+//         int nuc_bot = CharToCode(Left[i+1]);
+//         int opp_bot = CharToCode(Right[i+1]);
+
+//         // Проверка на корректность нуклеотидов
+//         if (nuc_top == Ny || opp_top == Ny || nuc_bot == Ny || opp_bot == Ny) {
+//             continue; // Пропускаем некорректные символы
+//         }
+
+//         // Логика расчета индекса из функции StaComp / StackEnergy (rnaunit.c)
+        
+//         // Шаг 1: Базовый индекс по верхней паре
+//         // Если пара не комплементарна, возвращаем штраф (в оригинале просто выход)
+//         if (!IsPair(nuc_top, opp_top)) {
+//              // В оригинале HelCalc не проверяет ComCode внутри цикла явно, 
+//              // полагаясь на HelForm, но StaComp возвращает 36 (штраф?) если нет пары.
+//              // Здесь мы можем добавить штраф или продолжить.
+//              // Для точности воспроизведения StaComp:
+//              // if (ComCode... == '0') return 36;
+//              totalEnergy += 0; // Или penalty
+//              continue;
+//         }
+
+//         int ch = 0;
+//         switch (nuc_top) {
+//             case Ad: ch = 0; break;
+//             case Ci: ch = 6; break;
+//             case Ur: 
+//                 if (opp_top == Gu) ch = 12; 
+//                 else ch = 24; 
+//                 break;
+//             case Gu: 
+//                 if (opp_top == Ur) ch = 18; 
+//                 else ch = 30; 
+//                 break;
+//         }
+
+//         // Шаг 2: Смещение индекса по нижней паре
+//         if (!IsPair(nuc_bot, opp_bot)) {
+//              // Аналогично проверке в StaComp
+//              continue;
+//         }
+
+//         switch (nuc_bot) {
+//             case Ad:          break; // +0
+//             case Ci: ch += 1; break;
+//             case Ur: 
+//                 if (opp_bot == Gu) ch += 2; 
+//                 else ch += 4; 
+//                 break;
+//             case Gu: 
+//                 if (opp_bot == Ur) ch += 3; 
+//                 else ch += 5; 
+//                 break;
+//         }
+
+//         // Шаг 3: Суммирование энергии из таблицы
+//         // В rnaunit.c: def += FreeEnergy[...]
+//         totalEnergy += FreeEnergy[ch];
+//     }
+
+//     return (double) totalEnergy*1000;
+// }
 void loop::hairpin_energy(int loop_length)
 {
     std::vector<double> energy_loops_coef(50, 1);
@@ -387,4 +489,25 @@ void foldings::energy_calculation()
 
     // === 4️⃣ Итоговая энергия структуры ===
     folding_energy = loops_energy + helises_energy;
+}
+int seqcode(char c)
+{
+    if(c == 'a') return 0;
+    else if(c == 'с') return 1;
+    else if(c == 'g') return 2;
+    else if(c == 'u') return 3;
+    else return -1;
+}
+double lenght_energy(int lenght)
+{
+    if(lenght < 10)
+    {
+        return -harpi_G[lenght];
+    }
+    else 
+        return -(int)(10.*RTN*Stock*log((double)lenght / 9.)) - 58;
+}
+double loop::mismatchpart()
+{
+    return MismatchGain[][][][];
 }

@@ -20,6 +20,7 @@ public:
     void hairpin_energy(int loop_length);
     void internal_energy(int loop_length);
     void sort();
+    double mismatchpart();
 };
 
 //==================================================

@@ -1,15 +1,20 @@
 #include <string>
 #pragma once
+#define Stock 1.75
+#define R_gas 1.987   /* ������� ���������� cal/mol*K*/
+#define CELSI 37.     /* � ������������� � G ������  */
+#define KELVIN 273.15 /* ���� �� ����� ��������      */
 namespace GlobalConstants
 {
+    inline constexpr double RTN = R_gas * (CELSI + KELVIN) / 1000.;
     inline constexpr double k_gr = 40;                   // chain growth rate constant (c^-1)
     inline constexpr double k0 = 1.e+6;                  // pair formation rate constant (c^-1)
     inline constexpr double Teta = 1;                    // process termination time (c)
-    inline constexpr int M = 1000;                          // number of runs
+    inline constexpr int M = 1000;                       // number of runs
     inline constexpr double threshold_dis = 1.e+4;       // threshold for folding groups
     inline constexpr double threshold_form = 1.e+4;      // threshold for folding groups
     inline constexpr double group_perehod = 1.e-2;       // threshold for group transitions
-    inline constexpr int graph_step = 10;               // time step size for graphs 1 and 2
+    inline constexpr int graph_step = 10;                // time step size for graphs 1 and 2
     inline constexpr int graph_seq = 5;                  // number of time slices for graph 3
     inline constexpr double grown_time = 0;              // time when full sequence grew
     inline constexpr bool print_graph = true;            // whether to print graphs
@@ -28,6 +33,114 @@ namespace GlobalConstants
     inline constexpr bool if_GU_val = true;           // allow terminal GU pairs
     inline constexpr int minloop = 1;
     inline constexpr int min_energy = 1;
-    inline constexpr int min_stack = 1; // min paired nucleotides in structure
+    inline constexpr int min_stack = 1;   // min paired nucleotides in structure
+    inline constexpr int FreeEnergy[37] = /* Turner D.H. and Sugimoto N. (1988)	*/
+        {
+            /* RNA structure prediction				*/
+            /* Ann.Rev.Biophys.Biophys.Chem. 17,	*/
+            /* pp. 167-92; Table 1					*/
+            /* SAME	order of pairs as is defined	*/
+            /* in StaComp function					*/
+            9 /*AA*/, 21 /*AC*/, 7 /*AU*/, 5 /*AG*/, 9 /*AU*/, 17 /*AG*/,
+            /*UU*/ /*UG*/ /*UG*/ /*UU*/ /*UA*/ /*UC*/
 
+            18 /*CA*/, 29 /*CC*/, 15 /*CU*/, 15 /*CG*/, 17 /*CU*/, 20 /*CG*/,
+            /*GU*/ /*GG*/ /*GG*/ /*GU*/ /*GA*/ /*GC*/
+
+            7 /*UA*/, 13 /*UC*/, 5 /*UU*/, 6 /*UG*/, 5 /*UU*/, 15 /*UG*/,
+            /*GU*/ /*GG*/ /*GG*/ /*GU*/ /*GA*/ /*GC*/
+
+            5 /*GA*/, 19 /*GC*/, 5 /*GU*/, 5 /*GG*/, 7 /*GU*/, 15 /*GG*/,
+            /*UU*/ /*UG*/ /*UG*/ /*UU*/ /*UA*/ /*UC*/
+
+            11 /*UA*/, 23 /*UC*/, 5 /*UU*/, 7 /*UG*/, 9 /*UU*/, 18 /*UG*/,
+            /*AU*/ /*AG*/ /*AG*/ /*AU*/ /*AA*/ /*AC*/
+
+            23 /*GA*/, 34 /*GC*/, 19 /*GU*/, 13 /*GG*/, 21 /*GU*/, 29 /*GG*/,
+            /*CU*/ /*CG*/ /*CG*/ /*CU*/ /*CA*/ /*CC*/
+            0                                  /* No complementarity */
+    };
+    inline constexpr int harpi_G[] = {
+        /* Jaeger J.A., Turner D.H., Zuker M. PNAS */
+        /*       (1989), v. 86, pp. 7706-7710      */
+        100,
+        100,
+        100,
+        45,
+        55,
+        49,
+        51,
+        52,
+        55,
+        58,
+        59,
+    };
+    inline constexpr int MismatchGain[4][4][4][4] =
+        {   // order of INDEXES:
+            //        1	   3
+            //         \  /
+            //          AX              Parameters according to Jaeger A.(1989),
+            //          UY              PNAS, V.86, pp.7706-7710 (from ref.8 - Turner,1988
+            //         /  \             with the correction - for terminal top|bott == G|U
+            //        2    4            and terminal NONPAIRED AU,GC,GU pairs)
+
+            {
+                //    Y=A  C  G  U        Y=A  C  G  U        Y=A  C  G  U        Y=A  C  G  U
+                {/*AA*/ {0, 0, 0, 0}, /*AC*/ {0, 0, 0, 0}, /*AG*/ {0, 0, 0, 0}, /*AU*/ {0, 0, 0, 0}},
+                /*AA*/ /*AA*/ /*AA*/ /*AA*/
+
+                {/*AA*/ {0, 0, 0, 0}, /*AC*/ {0, 0, 0, 0}, /*AG*/ {0, 0, 0, 0}, /*AU*/ {0, 0, 0, 0}},
+                /*C */ /*C */ /*C */ /*C */
+
+                {/*AA*/ {0, 0, 0, 0}, /*AC*/ {0, 0, 0, 0}, /*AG*/ {0, 0, 0, 0}, /*AU*/ {0, 0, 0, 0}},
+                /*G */ /*G */ /*G */ /*G */
+
+                {/*AA*/ {8, 10, 10, 10}, /*AC*/ {7, 7, 7, 7}, /*AG*/ {8, 10, 10, 10}, /*AU*/ {8, 8, 8, 8}}
+                /*U */ /*U */ /*U */ /*U */
+            },
+
+            {
+                //    Y=A  C  G  U        Y=A  C  G  U        Y=A  C  G  U        Y=A  C  G  U
+                {/*CA*/ {0, 0, 0, 0}, /*CC*/ {0, 0, 0, 0}, /*CG*/ {0, 0, 0, 0}, /*CU*/ {0, 0, 0, 0}},
+                /*A */ /*A */ /*A */ /*A */
+
+                {/*CA*/ {0, 0, 0, 0}, /*CC*/ {0, 0, 0, 0}, /*CG*/ {0, 0, 0, 0}, /*CU*/ {0, 0, 0, 0}},
+                /*C */ /*C */ /*C */ /*C */
+
+                {/*CA*/ {19, 20, 19, 19}, /*CC*/ {10, 11, 10, 8}, /*CG*/ {19, 19, 19, 19}, /*CU*/ {14, 15, 14, 12}},
+                /*G */ /*G */ /*G */ /*G */
+
+                {/*CA*/ {0, 0, 0, 0}, /*CC*/ {0, 0, 0, 0}, /*CG*/ {0, 0, 0, 0}, /*CU*/ {0, 0, 0, 0}}
+                /*U */ /*U */ /*U */ /*U */
+            },
+
+            {
+                //    Y=A  C  G  U        Y=A  C  G  U        Y=A  C  G  U        Y=A  C  G  U
+                {/*GA*/ {0, 0, 0, 0}, /*GC*/ {0, 0, 0, 0}, /*GG*/ {0, 0, 0, 0}, /*GU*/ {0, 0, 0, 0}},
+                /*A */ /*A */ /*A */ /*A */
+
+                {/*GA*/ {11, 13, 13, 13}, /*GC*/ {11, 6, 6, 5}, /*GG*/ {16, 15, 14, 15}, /*GU*/ {8, 8, 8, 7}},
+                /*C */ /*C */ /*C */ /*C */
+
+                {/*GA*/ {0, 0, 0, 0}, /*GC*/ {0, 0, 0, 0}, /*GG*/ {0, 0, 0, 0}, /*GU*/ {0, 0, 0, 0}},
+                /*G */ /*G */ /*G */ /*G */
+
+                {/*GA*/ {8, 10, 10, 10}, /*GC*/ {7, 7, 7, 7}, /*GG*/ {8, 10, 10, 10}, /*GU*/ {8, 8, 8, 8}}
+                /*U */ /*U */ /*U */ /*U */
+            },
+
+            {
+                //    Y=A  C  G  U        Y=A  C  G  U        Y=A  C  G  U        Y=A  C  G  U
+                {/*UA*/ {10, 8, 11, 9}, /*UC*/ {7, 6, 3, 5}, /*UG*/ {11, 9, 12, 9}, /*UU*/ {3, 6, 3, 5}},
+                /*A */ /*A */ /*A */ /*A */
+
+                {/*UA*/ {0, 0, 0, 0}, /*UC*/ {0, 0, 0, 0}, /*UG*/ {0, 0, 0, 0}, /*UU*/ {0, 0, 0, 0}},
+                /*C */ /*C */ /*C */ /*C */
+
+                {/*UA*/ {14, 14, 15, 14}, /*UC*/ {8, 8, 6, 6}, /*UG*/ {15, 14, 14, 14}, /*UU*/ {8, 10, 8, 8}},
+                /*G */ /*G */ /*G */ /*G */
+
+                {/*UA*/ {0, 0, 0, 0}, /*UC*/ {0, 0, 0, 0}, /*UG*/ {0, 0, 0, 0}, /*UU*/ {0, 0, 0, 0}}
+                /*U */ /*U */ /*U */ /*U */
+            }};
 }
