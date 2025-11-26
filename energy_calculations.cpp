@@ -6,8 +6,7 @@
 #include <cctype>
 using namespace GlobalConstants;
 using namespace std;
- // namespace std;
-
+// namespace std;
 
 double helix::energy_calculation(const std::string Left, const std::string Right)
 {
@@ -164,9 +163,9 @@ double helix::energy_calculation(const std::string Left, const std::string Right
 //         {0, 1, 0, 1}, // G
 //         {1, 0, 1, 0}  // U
 //     };
-    
+
 //     if (nuc1 > 3 || nuc2 > 3) return false;
-//     return pairs[nuc1][nuc2] == 1; 
+//     return pairs[nuc1][nuc2] == 1;
 // }
 
 // /**
@@ -193,7 +192,7 @@ double helix::energy_calculation(const std::string Left, const std::string Right
 //     // Мы идем от 0 до len-2, так как энергия считается между i-й парой и (i+1)-й парой.
 //     // Это соответствует логике HelCalc, который суммирует StaComp.
 //     for (int i = 0; i < len - 1; ++i) {
-        
+
 //         // Получаем коды нуклеотидов для текущего "этажа" стэка (i)
 //         // В rnaunit.c это соответствует ni-1 и nf+1 (верхняя пара)
 //         int nuc_top = CharToCode(Left[i]);
@@ -210,11 +209,11 @@ double helix::energy_calculation(const std::string Left, const std::string Right
 //         }
 
 //         // Логика расчета индекса из функции StaComp / StackEnergy (rnaunit.c)
-        
+
 //         // Шаг 1: Базовый индекс по верхней паре
 //         // Если пара не комплементарна, возвращаем штраф (в оригинале просто выход)
 //         if (!IsPair(nuc_top, opp_top)) {
-//              // В оригинале HelCalc не проверяет ComCode внутри цикла явно, 
+//              // В оригинале HelCalc не проверяет ComCode внутри цикла явно,
 //              // полагаясь на HelForm, но StaComp возвращает 36 (штраф?) если нет пары.
 //              // Здесь мы можем добавить штраф или продолжить.
 //              // Для точности воспроизведения StaComp:
@@ -227,13 +226,13 @@ double helix::energy_calculation(const std::string Left, const std::string Right
 //         switch (nuc_top) {
 //             case Ad: ch = 0; break;
 //             case Ci: ch = 6; break;
-//             case Ur: 
-//                 if (opp_top == Gu) ch = 12; 
-//                 else ch = 24; 
+//             case Ur:
+//                 if (opp_top == Gu) ch = 12;
+//                 else ch = 24;
 //                 break;
-//             case Gu: 
-//                 if (opp_top == Ur) ch = 18; 
-//                 else ch = 30; 
+//             case Gu:
+//                 if (opp_top == Ur) ch = 18;
+//                 else ch = 30;
 //                 break;
 //         }
 
@@ -246,13 +245,13 @@ double helix::energy_calculation(const std::string Left, const std::string Right
 //         switch (nuc_bot) {
 //             case Ad:          break; // +0
 //             case Ci: ch += 1; break;
-//             case Ur: 
-//                 if (opp_bot == Gu) ch += 2; 
-//                 else ch += 4; 
+//             case Ur:
+//                 if (opp_bot == Gu) ch += 2;
+//                 else ch += 4;
 //                 break;
-//             case Gu: 
-//                 if (opp_bot == Ur) ch += 3; 
-//                 else ch += 5; 
+//             case Gu:
+//                 if (opp_bot == Ur) ch += 3;
+//                 else ch += 5;
 //                 break;
 //         }
 
@@ -263,48 +262,79 @@ double helix::energy_calculation(const std::string Left, const std::string Right
 
 //     return (double) totalEnergy*1000;
 // }
-void loop::hairpin_energy(int loop_length)
+double lenght_energy(int lenght)
 {
-    std::vector<double> energy_loops_coef(50, 1);
-    if (loop_length == 3)
-        energy = 5.7 * energy_loops_coef[0];
-    else if (loop_length == 4 || loop_length == 5 || loop_length == 8)
-        energy = 5.6 * energy_loops_coef[1];
-    else if (loop_length == 6)
-        energy = 5.4 * energy_loops_coef[2];
-    else if (loop_length == 7)
-        energy = 5.9 * energy_loops_coef[3];
-    else if (loop_length == 9)
-        energy = 6.4 * energy_loops_coef[4];
-    else if (loop_length == 10)
-        energy = 6.5 * energy_loops_coef[5];
-    else if (loop_length == 11)
-        energy = 6.6 * energy_loops_coef[6];
-    else if (loop_length == 12)
-        energy = 6.7 * energy_loops_coef[7];
-    else if (loop_length == 13)
-        energy = 6.8 * energy_loops_coef[8];
-    else if (loop_length == 14 || loop_length == 15)
-        energy = 6.9 * energy_loops_coef[9];
-    else if (loop_length == 16)
-        energy = 7.0 * energy_loops_coef[10];
-    else if (loop_length == 17 || loop_length == 18)
-        energy = 7.1 * energy_loops_coef[11];
-    else if (loop_length == 19 || loop_length == 20)
-        energy = 7.2 * energy_loops_coef[12];
-    else if (loop_length == 21 || loop_length == 22)
-        energy = 7.3 * energy_loops_coef[13];
-    else if (loop_length == 23 || loop_length == 24)
-        energy = 7.4 * energy_loops_coef[14];
-    else if (loop_length == 25 || loop_length == 26 || loop_length == 27)
-        energy = 7.5 * energy_loops_coef[15];
-    else if (loop_length == 28 || loop_length == 29)
-        energy = 7.6 * energy_loops_coef[16];
-    else if (loop_length >= 30)
-        energy = 7.7 * energy_loops_coef[17];
-
-    energy *= 1000.0; // энергия в кал/моль
+    if (lenght < 10)
+    {
+        return -harpi_G[lenght];
+    }
+    else
+        return -(int)(10. * RTN * Stock * log((double)lenght / 9.)) - 58;
 }
+double loop::mismatchpartin()
+{
+    return MismatchGain[main_sequence[this->heliset1->get(input_helix)->B]][main_sequence[this->heliset1->get(input_helix)->C]][main_sequence[this->heliset1->get(input_helix)->B + 1]][main_sequence[this->heliset1->get(input_helix)->C - 1]];
+}
+void loop::hairpin_energy(int loop_lenght)
+{
+    energy = -(lenght_energy(loop_lenght) + mismatchpartin()) * 100;
+}
+double loop::mismatchpartout()
+{
+    return MismatchGain[main_sequence[this->heliset1->get(input_helix)->A]][main_sequence[this->heliset1->get(input_helix)->D]][main_sequence[this->heliset1->get(input_helix)->A + 1]][main_sequence[this->heliset1->get(input_helix)->D - 1]];
+}
+void loop::internal_energy(int loop_length)
+{
+    int out_index = output_helix[0];
+    int now_energy = 0;
+    now_energy += lenght_energy(loop_length);
+    now_energy += this->mismatchpartin();
+    now_energy += this->heliset1->get(out_index)->mismatchpartout();
+
+    
+}
+// void loop::hairpin_energy(int loop_length)
+// {
+//     std::vector<double> energy_loops_coef(50, 1);
+//     if (loop_length == 3)
+//         energy = 5.7 * energy_loops_coef[0];
+//     else if (loop_length == 4 || loop_length == 5 || loop_length == 8)
+//         energy = 5.6 * energy_loops_coef[1];
+//     else if (loop_length == 6)
+//         energy = 5.4 * energy_loops_coef[2];
+//     else if (loop_length == 7)
+//         energy = 5.9 * energy_loops_coef[3];
+//     else if (loop_length == 9)
+//         energy = 6.4 * energy_loops_coef[4];
+//     else if (loop_length == 10)
+//         energy = 6.5 * energy_loops_coef[5];
+//     else if (loop_length == 11)
+//         energy = 6.6 * energy_loops_coef[6];
+//     else if (loop_length == 12)
+//         energy = 6.7 * energy_loops_coef[7];
+//     else if (loop_length == 13)
+//         energy = 6.8 * energy_loops_coef[8];
+//     else if (loop_length == 14 || loop_length == 15)
+//         energy = 6.9 * energy_loops_coef[9];
+//     else if (loop_length == 16)
+//         energy = 7.0 * energy_loops_coef[10];
+//     else if (loop_length == 17 || loop_length == 18)
+//         energy = 7.1 * energy_loops_coef[11];
+//     else if (loop_length == 19 || loop_length == 20)
+//         energy = 7.2 * energy_loops_coef[12];
+//     else if (loop_length == 21 || loop_length == 22)
+//         energy = 7.3 * energy_loops_coef[13];
+//     else if (loop_length == 23 || loop_length == 24)
+//         energy = 7.4 * energy_loops_coef[14];
+//     else if (loop_length == 25 || loop_length == 26 || loop_length == 27)
+//         energy = 7.5 * energy_loops_coef[15];
+//     else if (loop_length == 28 || loop_length == 29)
+//         energy = 7.6 * energy_loops_coef[16];
+//     else if (loop_length >= 30)
+//         energy = 7.7 * energy_loops_coef[17];
+
+//     energy *= 1000.0; // энергия в кал/моль
+// }
 
 void loop::internal_energy(int loop_length)
 {
@@ -493,22 +523,14 @@ void foldings::energy_calculation()
 }
 int seqcode(char c)
 {
-    if(c == 'a') return 0;
-    else if(c == 'с') return 1;
-    else if(c == 'g') return 2;
-    else if(c == 'u') return 3;
-    else return -1;
-}
-double lenght_energy(int lenght)
-{
-    if(lenght < 10)
-    {
-        return -harpi_G[lenght];
-    }
-    else 
-        return -(int)(10.*RTN*Stock*log((double)lenght / 9.)) - 58;
-}
-double loop::mismatchpart()
-{
-    return MismatchGain[main_sequence[this->heliset1->get(input_helix)->B]][main_sequence[this->heliset1->get(input_helix)->C]][main_sequence[this->heliset1->get(input_helix)->B + 1]][main_sequence[this->heliset1->get(input_helix)->C - 1]];
+    if (c == 'a')
+        return 0;
+    else if (c == 'c')
+        return 1;
+    else if (c == 'g')
+        return 2;
+    else if (c == 'u')
+        return 3;
+    else
+        return -1;
 }
