@@ -96,7 +96,8 @@ public:
 
     /// @brief Сравнение по координатам для сортировки
     bool operator<(const helix &other) const;
-
+    double mismatchpartin();
+    double mismatchpartout();
     /// @brief Вывод информации о спирали в текстовом виде
     std::string to_string() const;
 };

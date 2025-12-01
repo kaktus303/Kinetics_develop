@@ -192,11 +192,11 @@ void print_in_file(std::string s)
 int main()
 {
     // std::map<std::vector<int>, std::shared_ptr<loop>> loops_list;
-    std::string sequence = "gggaaaccc";
-    main_sequence = "gggaaaccc";
+    main_sequence = "ggggaaaacccc";
+    std::string sequence = main_sequence;
     auto heliset1 = std::make_shared<heliset>(sequence); // создаём heliset в динамической памяти
     std::vector<bool> exists(heliset1->helices.size(), false);
-    exists[0] = true;
+    exists[1] = true;
     foldings f = foldings(exists, heliset1);
     f.loops_add();
     // printf("Hello World!");

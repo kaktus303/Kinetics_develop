@@ -24,81 +24,81 @@ double helix::energy_calculation(const std::string Left, const std::string Right
             if (l2 == 'a' && r2 == 'u')
                 en -= 0.9;
             if (l2 == 'u' && r2 == 'a')
-                en -= 1.1;
+                en -= 0.9;
             if (l2 == 'c' && r2 == 'g')
-                en -= 2.2;
-            if (l2 == 'g' && r2 == 'c')
                 en -= 2.1;
+            if (l2 == 'g' && r2 == 'c')
+                en -= 1.7;
             if (l2 == 'u' && r2 == 'g')
-                en -= 1.4;
+                en -= 0.7;
             if (l2 == 'g' && r2 == 'u')
-                en -= 0.6;
+                en -= 0.5;
             continue;
         }
 
         if (l1 == 'u' && r1 == 'a')
         {
             if (l2 == 'a' && r2 == 'u')
-                en -= 1.3;
+                en -= 1.1;
             if (l2 == 'u' && r2 == 'a')
                 en -= 0.9;
             if (l2 == 'c' && r2 == 'g')
-                en -= 2.4;
+                en -= 2.3;
             if (l2 == 'g' && r2 == 'c')
-                en -= 2.1;
+                en -= 1.8;
             if (l2 == 'u' && r2 == 'g')
-                en -= 1.3;
+                en -= 0.5;
             if (l2 == 'g' && r2 == 'u')
-                en -= 1.0;
+                en -= 0.7;
             continue;
         }
 
         if (l1 == 'g' && r1 == 'c')
         {
             if (l2 == 'a' && r2 == 'u')
-                en -= 2.4;
+                en -= 2.3;
             if (l2 == 'u' && r2 == 'a')
-                en -= 2.2;
+                en -= 2.1;
             if (l2 == 'c' && r2 == 'g')
                 en -= 3.4;
             if (l2 == 'g' && r2 == 'c')
-                en -= 3.3 * energy_helix_coef[15];
+                en -= 2.9 * energy_helix_coef[15];
             if (l2 == 'u' && r2 == 'g')
-                en -= 2.5 * energy_helix_coef[16];
+                en -= 1.9 * energy_helix_coef[16];
             if (l2 == 'g' && r2 == 'u')
-                en -= 1.5 * energy_helix_coef[17];
+                en -= 1.9 * energy_helix_coef[17];
             continue;
         }
 
         if (l1 == 'c' && r1 == 'g')
         {
             if (l2 == 'a' && r2 == 'u')
-                en -= 2.1 * energy_helix_coef[18];
+                en -= 1.8 * energy_helix_coef[18];
             if (l2 == 'u' && r2 == 'a')
-                en -= 2.1 * energy_helix_coef[19];
+                en -= 1.7 * energy_helix_coef[19];
             if (l2 == 'c' && r2 == 'g')
-                en -= 3.3 * energy_helix_coef[20];
+                en -= 2.9 * energy_helix_coef[20];
             if (l2 == 'g' && r2 == 'c')
-                en -= 2.4 * energy_helix_coef[21];
+                en -= 2.0 * energy_helix_coef[21];
             if (l2 == 'u' && r2 == 'g')
-                en -= 2.1 * energy_helix_coef[22];
+                en -= 1.5 * energy_helix_coef[22];
             if (l2 == 'g' && r2 == 'u')
-                en -= 1.4 * energy_helix_coef[23];
+                en -= 1.5 * energy_helix_coef[23];
             continue;
         }
 
         if (l1 == 'g' && r1 == 'u')
         {
             if (l2 == 'a' && r2 == 'u')
-                en -= 1.3 * energy_helix_coef[24];
+                en -= 0.5 * energy_helix_coef[24];
             if (l2 == 'u' && r2 == 'a')
-                en -= 1.4 * energy_helix_coef[25];
+                en -= 0.7 * energy_helix_coef[25];
             if (l2 == 'c' && r2 == 'g')
-                en -= 2.5 * energy_helix_coef[26];
+                en -= 1.9 * energy_helix_coef[26];
             if (l2 == 'g' && r2 == 'c')
-                en -= 2.1 * energy_helix_coef[27];
+                en -= 1.5 * energy_helix_coef[27];
             if (l2 == 'u' && r2 == 'g')
-                en += 1.3 * energy_helix_coef[28];
+                en += 0.5 * energy_helix_coef[28];
             if (l2 == 'g' && r2 == 'u')
                 en -= 0.5 * energy_helix_coef[29];
             continue;
@@ -107,17 +107,17 @@ double helix::energy_calculation(const std::string Left, const std::string Right
         if (l1 == 'u' && r1 == 'g')
         {
             if (l2 == 'a' && r2 == 'u')
-                en -= 1.0 * energy_helix_coef[30];
+                en -= 0.7 * energy_helix_coef[30];
             if (l2 == 'u' && r2 == 'a')
-                en -= 0.6 * energy_helix_coef[31];
+                en -= 0.5 * energy_helix_coef[31];
             if (l2 == 'c' && r2 == 'g')
-                en -= 1.5 * energy_helix_coef[32];
+                en -= 1.3 * energy_helix_coef[32];
             if (l2 == 'g' && r2 == 'c')
-                en -= 1.4 * energy_helix_coef[33];
+                en -= 1.5 * energy_helix_coef[33];
             if (l2 == 'u' && r2 == 'g')
                 en -= 0.5 * energy_helix_coef[34];
             if (l2 == 'g' && r2 == 'u')
-                en += 0.3 * energy_helix_coef[35];
+                en += 0.6 * energy_helix_coef[35];
             continue;
         }
     }
@@ -271,27 +271,25 @@ double lenght_energy(int lenght)
     else
         return -(int)(10. * RTN * Stock * log((double)lenght / 9.)) - 58;
 }
-double loop::mismatchpartin()
-{
-    return MismatchGain[main_sequence[this->heliset1->get(input_helix)->B]][main_sequence[this->heliset1->get(input_helix)->C]][main_sequence[this->heliset1->get(input_helix)->B + 1]][main_sequence[this->heliset1->get(input_helix)->C - 1]];
-}
+
+// void loop::hairpin_energy(int loop_lenght)
+// {
+//     energy = -(lenght_energy(loop_lenght) + heliset1->get(input_helix)->mismatchpartin()) * 100;
+// }
 void loop::hairpin_energy(int loop_lenght)
 {
-    energy = -(lenght_energy(loop_lenght) + mismatchpartin()) * 100;
-}
-double loop::mismatchpartout()
-{
-    return MismatchGain[main_sequence[this->heliset1->get(input_helix)->A]][main_sequence[this->heliset1->get(input_helix)->D]][main_sequence[this->heliset1->get(input_helix)->A + 1]][main_sequence[this->heliset1->get(input_helix)->D - 1]];
+    if (loop_lenght <= 3)
+        energy = -(lenght_energy(loop_lenght)) * 100;
+    else
+        energy = -(lenght_energy(loop_lenght) + heliset1->get(input_helix)->mismatchpartin()) * 100;
 }
 void loop::internal_energy(int loop_length)
 {
     int out_index = output_helix[0];
     int now_energy = 0;
     now_energy += lenght_energy(loop_length);
-    now_energy += this->mismatchpartin();
-    now_energy += this->heliset1->get(out_index)->mismatchpartout();
-
-    
+    now_energy += heliset1->get(input_helix)->mismatchpartin();
+    now_energy += heliset1->get(out_index)->mismatchpartout();
 }
 // void loop::hairpin_energy(int loop_length)
 // {
@@ -336,50 +334,50 @@ void loop::internal_energy(int loop_length)
 //     energy *= 1000.0; // энергия в кал/моль
 // }
 
-void loop::internal_energy(int loop_length)
-{
-    std::vector<double> energy_loops_coef(50, 1);
-    if (loop_length <= 4)
-        energy = 1.7 * energy_loops_coef[18];
-    else if (loop_length == 5)
-        energy = 1.8 * energy_loops_coef[19];
-    else if (loop_length == 6)
-        energy = 2.0 * energy_loops_coef[20];
-    else if (loop_length == 7)
-        energy = 2.2 * energy_loops_coef[21];
-    else if (loop_length == 8)
-        energy = 2.3 * energy_loops_coef[22];
-    else if (loop_length == 9)
-        energy = 2.4 * energy_loops_coef[23];
-    else if (loop_length == 10)
-        energy = 2.5 * energy_loops_coef[24];
-    else if (loop_length == 11)
-        energy = 2.6 * energy_loops_coef[25];
-    else if (loop_length == 12)
-        energy = 2.7 * energy_loops_coef[26];
-    else if (loop_length == 13)
-        energy = 2.8 * energy_loops_coef[27];
-    else if (loop_length == 14)
-        energy = 2.9 * energy_loops_coef[28];
-    else if (loop_length == 15 || loop_length == 16)
-        energy = 3.0 * energy_loops_coef[29];
-    else if (loop_length == 17 || loop_length == 18)
-        energy = 3.1 * energy_loops_coef[30];
-    else if (loop_length == 19)
-        energy = 3.2 * energy_loops_coef[31];
-    else if (loop_length == 20 || loop_length == 21)
-        energy = 3.3 * energy_loops_coef[32];
-    else if (loop_length == 22 || loop_length == 23 || loop_length == 24)
-        energy = 3.4 * energy_loops_coef[33];
-    else if (loop_length == 25 || loop_length == 26)
-        energy = 3.5 * energy_loops_coef[34];
-    else if (loop_length == 27 || loop_length == 28 || loop_length == 29)
-        energy = 3.6 * energy_loops_coef[35];
-    else if (loop_length >= 30)
-        energy = 3.7 * energy_loops_coef[36];
+// void loop::internal_energy(int loop_length)
+// {
+//     std::vector<double> energy_loops_coef(50, 1);
+//     if (loop_length <= 4)
+//         energy = 1.7 * energy_loops_coef[18];
+//     else if (loop_length == 5)
+//         energy = 1.8 * energy_loops_coef[19];
+//     else if (loop_length == 6)
+//         energy = 2.0 * energy_loops_coef[20];
+//     else if (loop_length == 7)
+//         energy = 2.2 * energy_loops_coef[21];
+//     else if (loop_length == 8)
+//         energy = 2.3 * energy_loops_coef[22];
+//     else if (loop_length == 9)
+//         energy = 2.4 * energy_loops_coef[23];
+//     else if (loop_length == 10)
+//         energy = 2.5 * energy_loops_coef[24];
+//     else if (loop_length == 11)
+//         energy = 2.6 * energy_loops_coef[25];
+//     else if (loop_length == 12)
+//         energy = 2.7 * energy_loops_coef[26];
+//     else if (loop_length == 13)
+//         energy = 2.8 * energy_loops_coef[27];
+//     else if (loop_length == 14)
+//         energy = 2.9 * energy_loops_coef[28];
+//     else if (loop_length == 15 || loop_length == 16)
+//         energy = 3.0 * energy_loops_coef[29];
+//     else if (loop_length == 17 || loop_length == 18)
+//         energy = 3.1 * energy_loops_coef[30];
+//     else if (loop_length == 19)
+//         energy = 3.2 * energy_loops_coef[31];
+//     else if (loop_length == 20 || loop_length == 21)
+//         energy = 3.3 * energy_loops_coef[32];
+//     else if (loop_length == 22 || loop_length == 23 || loop_length == 24)
+//         energy = 3.4 * energy_loops_coef[33];
+//     else if (loop_length == 25 || loop_length == 26)
+//         energy = 3.5 * energy_loops_coef[34];
+//     else if (loop_length == 27 || loop_length == 28 || loop_length == 29)
+//         energy = 3.6 * energy_loops_coef[35];
+//     else if (loop_length >= 30)
+//         energy = 3.7 * energy_loops_coef[36];
 
-    energy *= 1000.0; // энергия в кал/моль
-}
+//     energy *= 1000.0; // энергия в кал/моль
+// }
 void loop::energy_calculation()
 {
     // Входная спираль
@@ -393,6 +391,7 @@ void loop::energy_calculation()
     case 0:
     {
         loop_length = in_helix->C - in_helix->B - 1; // длина петли
+        std::cout << "\n444 " << loop_length << " 444\n";
         hairpin_energy(loop_length);
         break;
     }
@@ -520,17 +519,4 @@ void foldings::energy_calculation()
 
     // === 4️⃣ Итоговая энергия структуры ===
     folding_energy = loops_energy + helises_energy;
-}
-int seqcode(char c)
-{
-    if (c == 'a')
-        return 0;
-    else if (c == 'c')
-        return 1;
-    else if (c == 'g')
-        return 2;
-    else if (c == 'u')
-        return 3;
-    else
-        return -1;
 }
