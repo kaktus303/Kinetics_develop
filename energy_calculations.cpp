@@ -391,7 +391,7 @@ void loop::energy_calculation()
     case 0:
     {
         loop_length = in_helix->C - in_helix->B - 1; // длина петли
-        std::cout << "\n444 " << loop_length << " 444\n";
+        // std::cout << "\n444 " << loop_length << " 444\n";
         hairpin_energy(loop_length);
         break;
     }
