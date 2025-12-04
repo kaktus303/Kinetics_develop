@@ -39,6 +39,7 @@ $(TARGET): $(OBJ)
 clean:
 	del  $(OBJ) $(TARGET)
 	del  $(TARGET).exe
+	del output.txt
 
 rebuild: clean all
 
