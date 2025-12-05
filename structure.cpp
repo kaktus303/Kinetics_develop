@@ -1,44 +1,9 @@
 #pragma once
 #include "structure.hpp"
 #include "globals.hpp"
-// ======================== Компараторы ==========================
+#include <iostream>
+#include <fstream>
 
-// Сравнение массивов bool
-// struct Comparator_exists {
-//     bool operator()(const std::vector<bool>& a, const std::vector<bool>& b) const {
-//         for (int i = static_cast<int>(a.size()) - 1; i >= 0; --i) {
-//             if (a[i] == b[i]) continue;
-//             return b[i]; // если b[i] true, то a < b
-//         }
-//         return false;
-//     }
-// };
-
-// // Сравнение векторов (по возрастанию)
-// struct Comparator_vector {
-//     bool operator()(const std::vector<int>& a, const std::vector<int>& b) const {
-//         if (a.size() < b.size()) return true;
-//         if (a.size() > b.size()) return false;
-//         for (size_t i = 0; i < a.size(); ++i) {
-//             if (a[i] != b[i]) return a[i] < b[i];
-//         }
-//         return false;
-//     }
-// };
-
-// // Сравнение по времени (по убыванию)
-// struct Comparator_time {
-//     bool operator()(float a, float b) const {
-//         return a > b;
-//     }
-// };
-
-// // Сравнение по энергии (по возрастанию)
-// struct Comparator_energy {
-//     bool operator()(float a, float b) const {
-//         return a < b;
-//     }
-// };
 
 // ======================== Класс structure ==========================
 
@@ -133,7 +98,15 @@ double structure::get_Livetime(double lambda)
     std::exponential_distribution<double> dist(lambda); // Экспоненциальное распределение
     return dist(gen);                                   // Генерация случайного числа
 }
-void structure::run()
+void make_logging(std::shared_ptr<foldings> folding, double time, double now_time)
+{
+    std::ofstream file("trajectory.txt", std::ios::app); // открываем в режиме добавления
+
+    file << "Now time = " << "  " << now_time << "   "  << "time = " << time <<  "   " << folding->bracket_dots(main_sequence.length()) << "\n";
+
+    file.close(); // закрываем файл
+}
+void structure::run(bool logging, bool now_logging)
 {
     GlobalCount = 0.0;
     using namespace std;
@@ -145,7 +118,8 @@ void structure::run()
 
     // 2️⃣ Создаём новую структуру foldings
     folding = std::make_shared<foldings>(exists, heliset1);
-
+    if(logging || now_logging)
+    std::ofstream file("trajectory.txt", std::ios::trunc);
     // ======================================
     // 🔁 Основной цикл по времени
     while (time < Teta)
@@ -174,9 +148,10 @@ void structure::run()
         {
             now_consts[i] /= total_rate;
         }
-       //std::cout << "folding->perehody.size() = " << folding->perehody.size() << "\n folding_list = " << foldings_list.size();
-        
+        // std::cout << "folding->perehody.size() = " << folding->perehody.size() << "\n folding_list = " << foldings_list.size();
+
         double LiveTime = get_Livetime(total_rate);
+
         double time_start = time;
         double time_end = time + LiveTime;
         if (time + LiveTime > Teta)
@@ -187,39 +162,10 @@ void structure::run()
         // std::cout << "\n"<< chooseNextState(now_consts) << "\n";
         print_exists(folding->exists);
         folding = std::make_shared<foldings>(*(folding->perehody[chooseNextState(now_consts)]->structure));
-        // cout << "ZOV + GOIDA " << GlobalCount << "\n";
-        // 3️⃣ Находим текущий ExistIndex
-        // ============================
-        // Запоминаем время, когда выросла вся последовательность
-        // ============================
-        // Выполняем шаг в новое состояние
-
-        // double LiveTime = step(time, folding);
-
-        // 4️⃣ Получаем индексы существующих спиралей
-        // exist_helises = folding.index_exists_true();
-
-        // 5️⃣ Добавляем время в граф для спиралей (Graph 2)
-
-        // double time_start = time;
-        // double time_end = time + LiveTime;
-        // if (time + LiveTime > Teta)
-        //     time_end = Teta;
-
-        // ==============================================
-        // 📊 Заполняем граф последовательностей (Graph 3)
-
-        // 6️⃣ Обновляем время
-
-        // 7️⃣ Увеличиваем счётчик перестановок
+        if(logging || now_logging)
+        make_logging(folding, time, LiveTime);
         GlobalCount++;
-
-        // 👀 Лог текущего состояния
-        // cout << fixed << setprecision(3)
-        //      << "t=" << time << " | pos=" << CurPos
-        //      << " | helises=" << exist_helises.size()
-        //      << " | LiveTime=" << LiveTime << endl;
     }
 
-    // cout << "This is the end Teta = " << Teta << "Gloabalcount = " << GlobalCount << endl;
+    cout << "This is the end Teta = " << Teta << "Gloabalcount = " << GlobalCount << endl;
 }

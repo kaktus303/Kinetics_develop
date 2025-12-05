@@ -40,6 +40,8 @@ clean:
 	del  $(OBJ) $(TARGET)
 	del  $(TARGET).exe
 	del output.txt
+	del trajectory.txt
+	del logging.txt
 
 rebuild: clean all
 

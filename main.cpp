@@ -11,6 +11,7 @@
 #include "globals.hpp"
 #include "structure.hpp"
 #include <fstream>
+#include <chrono>
 using namespace GlobalConstants;
 std::string reverseString(std::string text)
 {
@@ -67,98 +68,11 @@ void print_perehod(perehod &p, std::string seq)
 }
 void print_vector(std::vector<bool> v)
 {
-    for(int i = 0; i < v.size(); ++i)
+    for (int i = 0; i < v.size(); ++i)
     {
         std::cout << v[i] << "\n";
     }
 }
-
-// vector<Helix> makeHeliset(string sequence)
-// {
-//      int sl = sequence.length();
-//         std::vector<std::vector<int>> match(sl, std::vector<int>(sl));; // array of matches for letters
-//         for (int i = 0; i < sl; i++)
-//         {
-//             for (int j = sl - 1; j > i; j--)
-//             {
-//                 char chi = sequence[i], chj = sequence[j];
-//                 // proveruaem yavlyaetsya li para (chi,chj) kanonicheskoi ili net
-//                 if (((chi == 'a') && (chj == 'u')) || ((chi == 'u') && (chj == 'a')) ||
-//                         ((chi == 'c') && (chj == 'g')) || ((chi == 'g') && (chj == 'c')))
-//                 {
-//                     match[i][j] = match[j][i] = 2;
-//                 }
-//                 if ( ( (chi == 'u') && (chj == 'g')) || ( (chi == 'g') && (chj == 'u')))
-//                 {
-//                     if (if_GU) match[i][j] = match[j][i] = 2; // razreshaem koncevye GU
-//                     else match[i][j] = match[j][i] = 1;// zapreschaem
-//                     // System.out.print(match[i][j]);
-//                 }
-//             }
-//             //System.out.print("\n");
-//         }
-//          int ls1 = -1, ls2 = -1, rs1 = -1, rs2 = -1;
-//         for (int i = (2 * minhelix - 1); i < sl; i++)// i - stolbec, j - stroka
-//         {
-//             int counter = 0; // schitaet 1 i 2
-//             for (int j = 0; 2 * j <= i; j++) // idem po obratnoi diagonali do osnovnoi
-//             {
-//                 if (((match[i - j][j] == 0) && (counter == 0)) ||           // net nachala dlya spirali
-//                         ((match[i - j][j] == 1) && (counter == 0)))  continue;  // ili nachinaetsya s GU
-//                 if ((match[i - j][j] == 2) && (counter == 0))
-//                 {
-//                     ls1 = j; // nachalo levogo plecha
-//                     rs2 = i - j; // konec pravogo plecha
-//                     counter++;
-//                     continue;
-//                 }
-//                 else
-//                 if (((match[i - j][j] == 2)||(match[i - j][j] == 1)) && (counter != 0))
-//                 {
-//                     counter++;
-//                     continue;
-//                 }
-//                 if ( (match[i - j][j] == 0) && (counter != 0)) // t.e. match[i][j]==0
-//                 {
-//                     if (counter >= minhelix) // spiral nabralas' bolshe chem minhelix
-//                     {
-//                         if (match[i - j + 1][j - 1] == 2) // i zakanchivaetsya na GC ili AU
-//                         {
-//                             ls2 = j - 1; // konec levogo plecha
-//                             rs1 = i - j + 1; // nachalo pravogo plecha
-//                             this.add(new helix(ls1, ls2, rs1, rs2, seq));
-//                             ls1 = ls2 = rs1 = rs2 = -1;
-//                         }
-//                         else
-//                         { // esli spiral zakanchivaetsya na GU
-//                             counter--;
-//                             for (int t = 2; t < counter; t++)
-//                             {
-//                                 if (counter >= minhelix)
-//                                 {
-//                                     if (match[i - j + t][j - t] == 2)
-//                                     {
-//                                         ls2 = j - t; // konec levogo plecha
-//                                         rs1 = i - j + t; // nachalo pravogo plecha
-//                                         this.add(new helix(ls1, ls2, rs1, rs2, seq));
-//                                         ls1 = ls2 = rs1 = rs2 = -1;
-//                                         counter = 0;
-//                                     }
-//                                     if (match[i - j + t][j - t] == 1)
-//                                     {
-//                                         counter--;
-//                                         continue;
-//                                     }
-//                                 }
-//                                 else  break;
-//                             }
-//                         }
-//                     }
-//                     counter = 0;
-//                 }
-//             }
-//         }
-// }
 void print_in_file(std::string s)
 {
     std::ofstream out("output.txt");
@@ -170,7 +84,7 @@ void print_in_file(std::string s)
     }
     else
     {
-        for(int i = 0; i < foldings_list.size(); ++i)
+        for (int i = 0; i < foldings_list.size(); ++i)
         {
             foldings_list[i]->normalize_graph();
             out << "FOLDING № " << i << "\n";
@@ -183,18 +97,27 @@ void print_in_file(std::string s)
                 out << foldings_list[i]->time_graph[j] << " ";
             }
             out << "\n";
-
         }
         out << std::endl;
         out.close();
     }
 }
+void make_logging_main(int n, std::chrono::microseconds time, double hsize, double fsize, int count)
+{
+    std::ofstream file("logging.txt", std::ios::app); // открываем в режиме добавления
+
+    file << "Number of run = " << n << "\nNumber of runs = " << "  " << M << "\n"  << "Teta = " << Teta <<  "\nTime of first run = " << time.count() << "\nHeliset size = "<< hsize << "\nNumber of foldings = "<< fsize <<"\nNumber of permutation = " << count;
+
+    file.close(); // закрываем файл
+}
 int main()
 {
     // std::map<std::vector<int>, std::shared_ptr<loop>> loops_list;
-    main_sequence = "ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucg";
+    // main_sequence = "ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucg";
+    main_sequence = "ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucggugguucaguccacucaggccuacca";
     std::string sequence = main_sequence;
     auto heliset1 = std::make_shared<heliset>(sequence); // создаём heliset в динамической памяти
+    // std::cout << "Heliset size = " << heliset1->helices.size() << "\n";
     std::vector<bool> exists(heliset1->helices.size(), false);
     exists[1] = true;
     foldings f = foldings(exists, heliset1);
@@ -209,26 +132,51 @@ int main()
     std::cout << "\n";
     f.generate_perehods();
     print_folding(f, sequence);
-    std::cout << "\n****" << f.loops_energy << "*****";
+    // std::cout << "\n****" << f.loops_energy << "*****";
     std::cout << f.perehody.size() << "\n";
-    for (int i = 0; i < f.perehody.size(); ++i)
-    {
-        if (!f.perehody[i])
-        {
-            std::cout << "perehody[" << i << "] is nullptr\n";
-            continue;
-        }
-        print_perehod(*f.perehody[i], sequence);
-    }
+    // for (int i = 0; i < f.perehody.size(); ++i)
+    // {
+    //     if (!f.perehody[i])
+    //     {
+    //         std::cout << "perehody[" << i << "] is nullptr\n";
+    //         continue;
+    //     }
+    //     print_perehod(*f.perehody[i], sequence);
+    // }
     structure s = structure(heliset1, sequence.length(), "test");
-    for(int i = 0; i < M; ++i)
-        s.run();
-    std::cout << "||||" << foldings_list.size() << "\n" << "||||" ;
+    for (int i = 0; i < M; ++i)
+    {
+        if (i == 0){
+            auto start = std::chrono::high_resolution_clock::now();
+            s.run(true, true);
+            auto end = std::chrono::high_resolution_clock::now();
+            auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
+            make_logging_main(i, duration, heliset1->helices.size(),foldings_list.size(), s.GlobalCount);
+        }
+        else{
+            auto start = std::chrono::high_resolution_clock::now();
+            s.run(false, true);
+            auto end = std::chrono::high_resolution_clock::now();
+            auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
+            make_logging_main(i, duration, heliset1->helices.size(),foldings_list.size(), s.GlobalCount);
+        }
+        std::cout << "run #" << i << "\n";
+    }
+    // std::cout << "||||" << foldings_list.size() << "\n"
+    //           << "||||";
+    std::sort(
+        foldings_list.begin(),
+        foldings_list.end(),
+        [](const std::shared_ptr<foldings> &a,
+           const std::shared_ptr<foldings> &b)
+        {
+            return a->folding_energy < b->folding_energy; // сортировка по возрастанию
+        });
     print_in_file(sequence);
 
-    std::cout << "\n";
-    std::cout << "\n";
-    std::cout << heliset1->get(foldings_list[1]->folding[0]->input_helix)->C << "\n";
+    // std::cout << "\n";
+    // std::cout << "\n";
+    // std::cout << heliset1->get(foldings_list[1]->folding[0]->input_helix)->C << "\n";
     // print_vector(exists);
     return 0;
 }
