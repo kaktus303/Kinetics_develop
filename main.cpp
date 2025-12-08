@@ -102,20 +102,29 @@ void print_in_file(std::string s)
         out.close();
     }
 }
-void make_logging_main(int n, std::chrono::microseconds time, double hsize, double fsize, int count)
+void make_logging_main(int n, std::chrono::seconds time, double hsize, double fsize, int count)
 {
     std::ofstream file("logging.txt", std::ios::app); // открываем в режиме добавления
 
-    file << "Number of run = " << n << "\nNumber of runs = " << "  " << M << "\n"  << "Teta = " << Teta <<  "\nTime of first run = " << time.count() << "\nHeliset size = "<< hsize << "\nNumber of foldings = "<< fsize <<"\nNumber of permutation = " << count;
+    file << "\n======================================================\nNumber of run = " << n << "\n======================================================\nNumber of runs = " << "  " << M << "\n"
+         << "Teta = " << Teta << "\nTime of first run = " << time.count() << "\nHeliset size = " << hsize << "\nNumber of foldings = " << fsize << "\nNumber of permutation = " << count << "\n";
+
+    file.close(); // закрываем файл
+}
+void into_log_global_time(std::chrono::seconds time)
+{
+    std::ofstream file("logging.txt", std::ios::app); // открываем в режиме добавления
+
+    file << "\n******************Global time  = " << time.count() << "********************";
 
     file.close(); // закрываем файл
 }
 int main()
 {
     // std::map<std::vector<int>, std::shared_ptr<loop>> loops_list;
-    // main_sequence = "ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucg";
+    // main_sequence = "ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucggugguucaguccacucaggccuacca";
     main_sequence = "ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucggugguucaguccacucaggccuacca";
-    std::string sequence = main_sequence;
+        std::string sequence = main_sequence;
     auto heliset1 = std::make_shared<heliset>(sequence); // создаём heliset в динамической памяти
     // std::cout << "Heliset size = " << heliset1->helices.size() << "\n";
     std::vector<bool> exists(heliset1->helices.size(), false);
@@ -144,24 +153,30 @@ int main()
     //     print_perehod(*f.perehody[i], sequence);
     // }
     structure s = structure(heliset1, sequence.length(), "test");
+    auto global_start = std::chrono::high_resolution_clock::now();
     for (int i = 0; i < M; ++i)
     {
-        if (i == 0){
+        if (i == 0)
+        {
             auto start = std::chrono::high_resolution_clock::now();
-            s.run(true, true);
+            s.run(false, false);
             auto end = std::chrono::high_resolution_clock::now();
-            auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
-            make_logging_main(i, duration, heliset1->helices.size(),foldings_list.size(), s.GlobalCount);
+            auto duration = std::chrono::duration_cast<std::chrono::seconds>(end - start);
+            make_logging_main(i, duration, heliset1->helices.size(), foldings_list.size(), s.GlobalCount);
         }
-        else{
+        else
+        {
             auto start = std::chrono::high_resolution_clock::now();
-            s.run(false, true);
+            s.run(false, false);
             auto end = std::chrono::high_resolution_clock::now();
-            auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
-            make_logging_main(i, duration, heliset1->helices.size(),foldings_list.size(), s.GlobalCount);
+            auto duration = std::chrono::duration_cast<std::chrono::seconds>(end - start);
+            make_logging_main(i, duration, heliset1->helices.size(), foldings_list.size(), s.GlobalCount);
         }
         std::cout << "run #" << i << "\n";
     }
+    auto global_end = std::chrono::high_resolution_clock::now();
+    auto global_duration = std::chrono::duration_cast<std::chrono::seconds>(global_end - global_start);
+    into_log_global_time(global_duration);
     // std::cout << "||||" << foldings_list.size() << "\n"
     //           << "||||";
     std::sort(

@@ -104,10 +104,10 @@ int seqcode(char c)
 
 double helix::mismatchpartout()
 {
-    return MismatchGain[main_sequence[A]][main_sequence[D]][main_sequence[A + 1]][main_sequence[D - 1]];
+    return MismatchGain[seqcode(main_sequence[A])][seqcode(main_sequence[C])][seqcode(main_sequence[A - 1])][seqcode(main_sequence[C - 1])];
 }
 double helix::mismatchpartin()
 {
     // std::cout << "'''" << MismatchGain[main_sequence[B]][main_sequence[D]][main_sequence[B + 1]][main_sequence[D - 1]] << "'''";
-    return MismatchGain[seqcode(main_sequence[B])][seqcode(main_sequence[D])][seqcode(main_sequence[B + 1])][seqcode(main_sequence[D - 1])];
+    return MismatchGain[seqcode(main_sequence[B])][seqcode(main_sequence[D])][seqcode(main_sequence[B + 1])][seqcode(main_sequence[D + 1])];
 }

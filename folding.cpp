@@ -42,7 +42,9 @@ foldings::foldings(const foldings &f)
       loops_energy(f.loops_energy),
       livetime(f.livetime),
       time_graph(f.time_graph),
-      perehody(f.perehody)
+      perehody(f.perehody),
+      total_rate(f.total_rate),
+      now_consts(f.now_consts)
 {
 }
 

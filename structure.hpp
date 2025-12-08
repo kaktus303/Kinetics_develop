@@ -16,42 +16,6 @@
 // Компараторы (аналог Comparator_* из Java)
 // ======================================================
 
-// // Сравнение массивов bool (с конца)
-// struct Comparator_exists {
-//     bool operator()(const std::vector<bool>& a, const std::vector<bool>& b) const {
-//         for (int i = static_cast<int>(a.size()) - 1; i >= 0; --i) {
-//             if (a[i] == b[i]) continue;
-//             return b[i]; // если b[i] true, то a < b
-//         }
-//         return false;
-//     }
-// };
-
-// // Сравнение векторов по длине и значению
-// struct Comparator_vector {
-//     bool operator()(const std::vector<int>& a, const std::vector<int>& b) const {
-//         if (a.size() < b.size()) return true;
-//         if (a.size() > b.size()) return false;
-//         for (size_t i = 0; i < a.size(); ++i) {
-//             if (a[i] != b[i]) return a[i] < b[i];
-//         }
-//         return false;
-//     }
-// };
-
-// // Сравнение по времени (по убыванию)
-// struct Comparator_time {
-//     bool operator()(float a, float b) const {
-//         return a > b;
-//     }
-// };
-
-// // Сравнение по энергии (по возрастанию)
-// struct Comparator_energy {
-//     bool operator()(float a, float b) const {
-//         return a < b;
-//     }
-// };
 
 // ======================================================
 // Класс structure — основная модель формирования РНК

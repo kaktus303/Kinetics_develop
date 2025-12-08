@@ -9,8 +9,8 @@ namespace GlobalConstants
     inline constexpr double RTN = R_gas * (CELSI + KELVIN) / 1000.;
     inline constexpr double k_gr = 40;                   // chain growth rate constant (c^-1)
     inline constexpr double k0 = 1.e+6;                  // pair formation rate constant (c^-1)
-    inline constexpr double Teta = 1;                    // process termination time (c)
-    inline constexpr int M = 10;                       // number of runs
+    inline constexpr double Teta = 5;                    // process termination time (c)
+    inline constexpr int M = 100;                       // number of runs
     inline constexpr double threshold_dis = 1.e+4;       // threshold for folding groups
     inline constexpr double threshold_form = 1.e+4;      // threshold for folding groups
     inline constexpr double group_perehod = 1.e-2;       // threshold for group transitions

@@ -63,6 +63,15 @@ void foldings::generate_perehods()
             perehody.push_back(std::make_shared<perehod>(next_state, k));
         }
     }
+     for (int i = 0; i < this->perehody.size(); ++i)
+        {
+            now_consts.push_back(this->perehody[i]->constant);
+            total_rate += this->perehody[i]->constant;
+        }
+        for (int i = 0; i < this->perehody.size(); ++i)
+        {
+            now_consts[i] /= total_rate;
+        }
 
    //  std::cout << "Total transitions generated: " << perehody.size() << "\n";
 }

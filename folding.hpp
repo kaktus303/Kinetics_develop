@@ -37,13 +37,14 @@ public:
     std::vector<int8_t> up_loop;
     std::shared_ptr<heliset> heliset1;
     int heliset_size = 0;
-
+    double total_rate = 0.0;
     std::vector<std::shared_ptr<loop>> folding; // структура РНК
     double folding_energy = 0.0;
     double loops_energy = 0.0;
     std::vector<bool> exists;
     double livetime = 0.0;
     std::vector<double> time_graph;
+    std::vector<double> now_consts;
 
     // Конструкторы
     foldings(std::vector<bool> exists1, std::shared_ptr<heliset> in_heliset);

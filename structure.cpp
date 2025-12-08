@@ -27,36 +27,6 @@ structure::structure(std::shared_ptr<heliset> in_heliset, int length,
         helix_rs2[i] = sh->D;
     }
 }
-void print_exists(std::vector<bool> v)
-{
-    // std::cout <<"{";
-    // for(int i = 0; i < v.size(); ++i)
-    // {
-    //     std::cout << v[i] << " ";
-    // }
-    // std::cout << "}";
-}
-int find_structure(foldings f)
-{
-    int flag = 1;
-    for (int i = 0; i < foldings_list.size(); ++i)
-    {
-        for (int j = 0; j < f.exists.size(); ++j)
-        {
-            if (f.exists[j] != foldings_list[i]->exists[j])
-            {
-                flag = 0;
-            }
-        }
-        if (flag == 1)
-        {
-            return i;
-        }
-        flag = 1;
-    }
-    return -1;
-}
-
 int structure::chooseNextState(const std::vector<double> &probabilities)
 {
     if (probabilities.empty())
@@ -69,10 +39,9 @@ int structure::chooseNextState(const std::vector<double> &probabilities)
     static std::mt19937 gen(rd());
 
     // Вычисляем сумму всех вероятностей (для нормализации, если нужно)
-    double sum = std::accumulate(probabilities.begin(), probabilities.end(), 0.0);
 
     // Генерируем случайное число от 0 до sum
-    std::uniform_real_distribution<> dis(0.0, sum);
+    std::uniform_real_distribution<> dis(0.0, 1.0);
     double r = dis(gen);
 
     // Выбираем состояние
@@ -128,29 +97,23 @@ void structure::run(bool logging, bool now_logging)
         int index = 0;
         double total_rate = 0.0;
 
-        index = find_structure(*folding);
+        index = get_index(folding);
 
-        if (index == -1)
-        {
-            folding->generate_perehods();
-            foldings_list.push_back(std::make_shared<foldings>(*folding));
-            index = foldings_list.size() - 1;
-        }
         folding = foldings_list[index];
-        total_rate = 0.0;
-        std::vector<double> now_consts(folding->perehody.size());
-        for (int i = 0; i < folding->perehody.size(); ++i)
-        {
-            now_consts[i] = folding->perehody[i]->constant;
-            total_rate += folding->perehody[i]->constant;
-        }
-        for (int i = 0; i < folding->perehody.size(); ++i)
-        {
-            now_consts[i] /= total_rate;
-        }
+        // total_rate = 0.0;
+        // std::vector<double> now_consts(folding->perehody.size());
+        // for (int i = 0; i < folding->perehody.size(); ++i)
+        // {
+        //     now_consts[i] = folding->perehody[i]->constant;
+        //     total_rate += folding->perehody[i]->constant;
+        // }
+        // for (int i = 0; i < folding->perehody.size(); ++i)
+        // {
+        //     now_consts[i] /= total_rate;
+        // }
         // std::cout << "folding->perehody.size() = " << folding->perehody.size() << "\n folding_list = " << foldings_list.size();
 
-        double LiveTime = get_Livetime(total_rate);
+        double LiveTime = get_Livetime(folding->total_rate);
 
         double time_start = time;
         double time_end = time + LiveTime;
@@ -160,8 +123,7 @@ void structure::run(bool logging, bool now_logging)
         time = time_end;
         // Считаем переход
         // std::cout << "\n"<< chooseNextState(now_consts) << "\n";
-        print_exists(folding->exists);
-        folding = std::make_shared<foldings>(*(folding->perehody[chooseNextState(now_consts)]->structure));
+        folding = std::make_shared<foldings>(*(folding->perehody[chooseNextState(folding->now_consts)]->structure));
         if(logging || now_logging)
         make_logging(folding, time, LiveTime);
         GlobalCount++;

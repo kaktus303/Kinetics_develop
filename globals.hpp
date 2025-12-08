@@ -6,6 +6,19 @@
 #include <string>
 #include <map>
 #include "folding.hpp"
+#include <unordered_map>
+struct VectorBoolHash {
+    std::size_t operator()(const std::vector<bool>& v) const {
+        std::size_t h = 0;
+        for (bool b : v) {
+            h ^= std::hash<bool>()(b) + 0x9e3779b9 + (h << 6) + (h >> 2);
+        }
+        return h;
+    }
+};
 extern std::map<std::vector<int>, std::shared_ptr<loop>> loops_list; // объявление (не создаёт переменную)
 extern std::vector<std::shared_ptr<foldings>> foldings_list;
 extern std::string main_sequence;
+extern std::unordered_map<std::vector<bool>, int, VectorBoolHash> map;
+
+int get_index(std::shared_ptr<foldings> f);
