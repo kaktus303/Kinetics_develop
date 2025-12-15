@@ -42,6 +42,7 @@ clean:
 	del output.txt
 	del trajectory.txt
 	del logging.txt
+	del heliset.txt
 
 rebuild: clean all
 

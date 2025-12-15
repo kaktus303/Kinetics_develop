@@ -10,7 +10,7 @@ namespace GlobalConstants
     inline constexpr double k_gr = 40;                   // chain growth rate constant (c^-1)
     inline constexpr double k0 = 1.e+6;                  // pair formation rate constant (c^-1)
     inline constexpr double Teta = 5;                    // process termination time (c)
-    inline constexpr int M = 100;                       // number of runs
+    inline constexpr int M = 4;                       // number of runs
     inline constexpr double threshold_dis = 1.e+4;       // threshold for folding groups
     inline constexpr double threshold_form = 1.e+4;      // threshold for folding groups
     inline constexpr double group_perehod = 1.e-2;       // threshold for group transitions
@@ -27,7 +27,7 @@ namespace GlobalConstants
     inline constexpr double helix_energy_var = 0; // stacking energy variation (0-40%)
     inline constexpr double loops_energy_var = 0; // loop energy variation
     // helix set parameters
-    inline constexpr int minhelix = 3;                // minimal helix size
+    inline constexpr int minhelix = 2;                // minimal helix size
     inline constexpr int minpartialhelix = 1;         // minimal helix fragment size
     inline constexpr double helix_threshold = 700000; // helix cutoff threshold
     inline constexpr bool if_GU_val = true;           // allow terminal GU pairs

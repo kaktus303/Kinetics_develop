@@ -102,6 +102,38 @@ void print_in_file(std::string s)
         out.close();
     }
 }
+std::string helix_dot_brackets(std::shared_ptr<helix> h)
+{
+    std::string s;
+        for (int i = 0; i < main_sequence.length(); ++i)
+    {
+        if (h->A <= i && h->B >= i)
+        {
+           s+= "(";
+        }
+        else if (h->C <= i && h->D >= i)
+        {
+            s+= ")";
+        }
+        else
+        {
+            s+= ".";
+        }
+    }
+    return s;
+
+}
+void print_heliset_into_file(std::shared_ptr<heliset> heliset1)
+{
+    std::ofstream out("heliset.txt");
+    for (int i = 0; i < heliset1->helices.size(); ++i)
+    {
+        out << "Helix № " << i << "\n" << heliset1->helices[i]->A << "::" <<  heliset1->helices[i]->B << "  --  " << heliset1->helices[i]->C << "::" <<  heliset1->helices[i]->D << "\n" <<  "Energy = " <<  heliset1->helices[i]->energy << "\n" << helix_dot_brackets(heliset1->helices[i]) << "\n";
+    }
+    out << std::endl;
+        out.close();
+    
+}
 void make_logging_main(int n, std::chrono::seconds time, double hsize, double fsize, int count)
 {
     std::ofstream file("logging.txt", std::ios::app); // открываем в режиме добавления
@@ -119,14 +151,26 @@ void into_log_global_time(std::chrono::seconds time)
 
     file.close(); // закрываем файл
 }
+void to_lower_case(std::string &s)
+{
+    // std::transform применяет tolower() к каждому символу строки s
+    // и записывает результат обратно в ту же строку s.
+    // Важно использовать std::tolower, преобразованный к unsigned char,
+    // чтобы избежать неопределенного поведения для символов вне диапазона ASCII.
+    std::transform(s.begin(), s.end(), s.begin(),
+                   [](unsigned char c)
+                   { return std::tolower(c); });
+}
 int main()
 {
     // std::map<std::vector<int>, std::shared_ptr<loop>> loops_list;
     // main_sequence = "ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucggugguucaguccacucaggccuacca";
-    main_sequence = "ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucggugguucaguccacucaggccuacca";
-        std::string sequence = main_sequence;
+    main_sequence = "GGGAAAGGGAAACCCAAAGGGAAACCCAAACCC";
+    to_lower_case(main_sequence);
+    std::string sequence = main_sequence;
     auto heliset1 = std::make_shared<heliset>(sequence); // создаём heliset в динамической памяти
     // std::cout << "Heliset size = " << heliset1->helices.size() << "\n";
+    print_heliset_into_file(heliset1);
     std::vector<bool> exists(heliset1->helices.size(), false);
     exists[1] = true;
     foldings f = foldings(exists, heliset1);
