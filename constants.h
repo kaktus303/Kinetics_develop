@@ -30,7 +30,7 @@ namespace GlobalConstants
     inline constexpr int minhelix = 2;                // minimal helix size
     inline constexpr int minpartialhelix = 1;         // minimal helix fragment size
     inline constexpr double helix_threshold = 700000; // helix cutoff threshold
-    inline constexpr bool if_GU_val = true;           // allow terminal GU pairs
+    inline constexpr bool if_GU_val = false;           // allow terminal GU pairs
     inline constexpr int minloop = 1;
     inline constexpr int min_energy = 1;
     inline constexpr int min_stack = 1;   // min paired nucleotides in structure

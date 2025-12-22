@@ -153,6 +153,7 @@ void loop::internal_energy(int loop_length)
     now_energy += lenght_energy(loop_length);
     now_energy += heliset1->get(input_helix)->mismatchpartin();
     now_energy += heliset1->get(out_index)->mismatchpartout();
+    energy = -now_energy * 100;
 }
 
 void loop::energy_calculation()

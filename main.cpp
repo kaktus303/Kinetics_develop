@@ -165,7 +165,7 @@ int main()
 {
     // std::map<std::vector<int>, std::shared_ptr<loop>> loops_list;
     // main_sequence = "ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucggugguucaguccacucaggccuacca";
-    main_sequence = "GGGAAAGGGAAACCCAAAGGGAAACCCAAACCC";
+    main_sequence = "ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucggugguucaguccacucaggccuacca";
     to_lower_case(main_sequence);
     std::string sequence = main_sequence;
     auto heliset1 = std::make_shared<heliset>(sequence); // создаём heliset в динамической памяти
