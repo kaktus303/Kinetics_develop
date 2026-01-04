@@ -161,11 +161,27 @@ void to_lower_case(std::string &s)
                    [](unsigned char c)
                    { return std::tolower(c); });
 }
-int main()
+int main(int argc, char* argv[])
 {
     // std::map<std::vector<int>, std::shared_ptr<loop>> loops_list;
     // main_sequence = "ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucggugguucaguccacucaggccuacca";
     main_sequence = "ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucggugguucaguccacucaggccuacca";
+    int M = 100;
+    for (int i = 1; i < argc; ++i) {
+        std::string arg = argv[i];
+
+        if (arg == "-m" && i + 1 < argc) {
+            try {
+                M = std::stoi(argv[++i]);
+            } catch (const std::exception& e) {
+                std::cerr << "Ошибка: после -m должно быть число." << std::endl;
+            }
+        } 
+        else if (arg == "-seq" && i + 1 < argc) {
+            main_sequence = argv[++i];
+        }
+    }
+    
     to_lower_case(main_sequence);
     std::string sequence = main_sequence;
     auto heliset1 = std::make_shared<heliset>(sequence); // создаём heliset в динамической памяти

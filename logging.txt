@@ -1,0 +1,143 @@
+
+======================================================
+Number of run = 0
+======================================================
+Number of runs =   4
+Teta = 5
+Time of first run = 0
+Heliset size = 100
+Number of foldings = 396
+Number of permutation = 31009
+
+======================================================
+Number of run = 1
+======================================================
+Number of runs =   4
+Teta = 5
+Time of first run = 0
+Heliset size = 100
+Number of foldings = 509
+Number of permutation = 50955
+
+======================================================
+Number of run = 2
+======================================================
+Number of runs =   4
+Teta = 5
+Time of first run = 0
+Heliset size = 100
+Number of foldings = 569
+Number of permutation = 30541
+
+======================================================
+Number of run = 3
+======================================================
+Number of runs =   4
+Teta = 5
+Time of first run = 0
+Heliset size = 100
+Number of foldings = 671
+Number of permutation = 165221
+
+******************Global time  = 1********************
+======================================================
+Number of run = 0
+======================================================
+Number of runs =   4
+Teta = 5
+Time of first run = 0
+Heliset size = 3
+Number of foldings = 4
+Number of permutation = 1632
+
+======================================================
+Number of run = 1
+======================================================
+Number of runs =   4
+Teta = 5
+Time of first run = 0
+Heliset size = 3
+Number of foldings = 4
+Number of permutation = 1648
+
+======================================================
+Number of run = 2
+======================================================
+Number of runs =   4
+Teta = 5
+Time of first run = 0
+Heliset size = 3
+Number of foldings = 4
+Number of permutation = 1574
+
+======================================================
+Number of run = 3
+======================================================
+Number of runs =   4
+Teta = 5
+Time of first run = 0
+Heliset size = 3
+Number of foldings = 4
+Number of permutation = 1656
+
+======================================================
+Number of run = 4
+======================================================
+Number of runs =   4
+Teta = 5
+Time of first run = 0
+Heliset size = 3
+Number of foldings = 4
+Number of permutation = 1670
+
+======================================================
+Number of run = 5
+======================================================
+Number of runs =   4
+Teta = 5
+Time of first run = 0
+Heliset size = 3
+Number of foldings = 4
+Number of permutation = 1740
+
+======================================================
+Number of run = 6
+======================================================
+Number of runs =   4
+Teta = 5
+Time of first run = 0
+Heliset size = 3
+Number of foldings = 4
+Number of permutation = 1640
+
+======================================================
+Number of run = 7
+======================================================
+Number of runs =   4
+Teta = 5
+Time of first run = 0
+Heliset size = 3
+Number of foldings = 4
+Number of permutation = 1692
+
+======================================================
+Number of run = 8
+======================================================
+Number of runs =   4
+Teta = 5
+Time of first run = 0
+Heliset size = 3
+Number of foldings = 4
+Number of permutation = 1743
+
+======================================================
+Number of run = 9
+======================================================
+Number of runs =   4
+Teta = 5
+Time of first run = 0
+Heliset size = 3
+Number of foldings = 4
+Number of permutation = 1746
+
+******************Global time  = 0********************

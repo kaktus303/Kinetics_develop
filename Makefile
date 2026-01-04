@@ -37,12 +37,12 @@ $(TARGET): $(OBJ)
 
 # ======= Служебные цели =======
 clean:
-	del  $(OBJ) $(TARGET)
-	del  $(TARGET).exe
-	del output.txt
-	del trajectory.txt
-	del logging.txt
-	del heliset.txt
+	rm  $(OBJ) $(TARGET)
+	# rm  $(TARGET)
+	rm output.txt
+	rm logging.txt
+	rm heliset.txt
+	rm trajectory.txt
 
 rebuild: clean all
 
