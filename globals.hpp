@@ -20,5 +20,8 @@ extern std::map<std::vector<int>, std::shared_ptr<loop>> loops_list; // объя
 extern std::vector<std::shared_ptr<foldings>> foldings_list;
 extern std::string main_sequence;
 extern std::unordered_map<std::vector<bool>, int, VectorBoolHash> map;
+extern double Teta;
+extern int M;
+extern int graph_step;
 
 int get_index(std::shared_ptr<foldings> f);

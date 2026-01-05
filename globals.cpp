@@ -1,11 +1,13 @@
 // globals.cpp
-#pragma once
 #include "globals.hpp"
 // Здесь создаём сам объект
 std::map<std::vector<int>, std::shared_ptr<loop>> loops_list;
 std::vector<std::shared_ptr<foldings>> foldings_list;
 std::unordered_map<std::vector<bool>, int, VectorBoolHash> map;
 std::string main_sequence;
+double Teta;
+int M;
+int graph_step;
 int get_index(std::shared_ptr<foldings> f) {
         auto it = map.find(f->exists);
 

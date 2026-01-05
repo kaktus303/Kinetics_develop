@@ -37,13 +37,17 @@ $(TARGET): $(OBJ)
 
 # ======= Служебные цели =======
 clean:
-	rm  $(OBJ) $(TARGET)
-	# rm  $(TARGET)
-	rm output.txt
-	rm logging.txt
-	rm heliset.txt
-	rm trajectory.txt
+	-rm  $(OBJ) $(TARGET)
+	-rm  $(TARGET)
+	-rm output.txt
+	-rm logging.txt
+	-rm heliset.txt
+	-rm trajectory.txt
+	-rm run_info.txt
 
+clean_work:
+	-rm  $(OBJ) $(TARGET)
+	
 rebuild: clean all
 
 # ======= Отладка =======

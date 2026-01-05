@@ -13,6 +13,22 @@
 #include <fstream>
 #include <chrono>
 using namespace GlobalConstants;
+void clear_files()
+{
+   std::ofstream file;
+
+    file.open("output.txt", std::ios::trunc);
+    file.close();
+
+    file.open("logging.txt", std::ios::trunc);
+    file.close();
+
+    file.open("trajectory.txt", std::ios::trunc);
+    file.close();
+
+    file.open("run_info.txt", std::ios::trunc);
+    file.close();
+}
 std::string reverseString(std::string text)
 {
     std::string result_string;
@@ -73,6 +89,7 @@ void print_vector(std::vector<bool> v)
         std::cout << v[i] << "\n";
     }
 }
+// Вывод
 void print_in_file(std::string s)
 {
     std::ofstream out("output.txt");
@@ -91,7 +108,7 @@ void print_in_file(std::string s)
             out << foldings_list[i]->bracket_dots(s.length()) << "\n";
             out << "Folding Energy = " << foldings_list[i]->folding_energy << "\n";
             out << "Loops Energy = " << foldings_list[i]->loops_energy << "\n";
-            out << "Time Graph : ";
+            out << "Time Graph : \n";
             for (int j = 0; j < foldings_list[i]->time_graph.size(); ++j)
             {
                 out << foldings_list[i]->time_graph[j] << " ";
@@ -105,36 +122,37 @@ void print_in_file(std::string s)
 std::string helix_dot_brackets(std::shared_ptr<helix> h)
 {
     std::string s;
-        for (int i = 0; i < main_sequence.length(); ++i)
+    for (int i = 0; i < main_sequence.length(); ++i)
     {
         if (h->A <= i && h->B >= i)
         {
-           s+= "(";
+            s += "(";
         }
         else if (h->C <= i && h->D >= i)
         {
-            s+= ")";
+            s += ")";
         }
         else
         {
-            s+= ".";
+            s += ".";
         }
     }
     return s;
-
 }
 void print_heliset_into_file(std::shared_ptr<heliset> heliset1)
 {
     std::ofstream out("heliset.txt");
     for (int i = 0; i < heliset1->helices.size(); ++i)
     {
-        out << "Helix № " << i << "\n" << heliset1->helices[i]->A << "::" <<  heliset1->helices[i]->B << "  --  " << heliset1->helices[i]->C << "::" <<  heliset1->helices[i]->D << "\n" <<  "Energy = " <<  heliset1->helices[i]->energy << "\n" << helix_dot_brackets(heliset1->helices[i]) << "\n";
+        out << "Helix № " << i << "\n"
+            << heliset1->helices[i]->A << "::" << heliset1->helices[i]->B << "  --  " << heliset1->helices[i]->C << "::" << heliset1->helices[i]->D << "\n"
+            << "Energy = " << heliset1->helices[i]->energy << "\n"
+            << helix_dot_brackets(heliset1->helices[i]) << "\n";
     }
     out << std::endl;
-        out.close();
-    
+    out.close();
 }
-void make_logging_main(int n, std::chrono::seconds time, double hsize, double fsize, int count)
+void make_logging_main(int n, std::chrono::seconds time, double hsize, double fsize, int count, int M)
 {
     std::ofstream file("logging.txt", std::ios::app); // открываем в режиме добавления
 
@@ -161,27 +179,62 @@ void to_lower_case(std::string &s)
                    [](unsigned char c)
                    { return std::tolower(c); });
 }
-int main(int argc, char* argv[])
+int main(int argc, char *argv[])
 {
     // std::map<std::vector<int>, std::shared_ptr<loop>> loops_list;
     // main_sequence = "ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucggugguucaguccacucaggccuacca";
+    clear_files();
     main_sequence = "ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucggugguucaguccacucaggccuacca";
-    int M = 100;
-    for (int i = 1; i < argc; ++i) {
+    M = 100;
+    Teta = 5;
+    graph_step = 100;
+    for (int i = 1; i < argc; ++i)
+    {
         std::string arg = argv[i];
 
-        if (arg == "-m" && i + 1 < argc) {
-            try {
+        if (arg == "-m" && i + 1 < argc)
+        {
+            try
+            {
                 M = std::stoi(argv[++i]);
-            } catch (const std::exception& e) {
+            }
+            catch (const std::exception &e)
+            {
                 std::cerr << "Ошибка: после -m должно быть число." << std::endl;
             }
-        } 
-        else if (arg == "-seq" && i + 1 < argc) {
+        }
+        else if (arg == "-step" && i + 1 < argc)
+        {
+            try
+            {
+                graph_step = std::stoi(argv[++i]);
+            }
+            catch (const std::exception &e)
+            {
+                std::cerr << "Ошибка: после -m должно быть число." << std::endl;
+            }
+        }
+        else if (arg == "-t" && i + 1 < argc)
+        {
+            try
+            {
+                Teta = std::stoi(argv[++i]);
+            }
+            catch (const std::exception &e)
+            {
+                std::cerr << "Ошибка: после -m должно быть число." << std::endl;
+            }
+        }
+        else if (arg == "-seq" && i + 1 < argc)
+        {
             main_sequence = argv[++i];
         }
     }
-    
+    std::ofstream file("run_info.txt", std::ios::app); // открываем в режиме добавления
+
+    file << "Seq = " << main_sequence << "\nM = " << M << "\nTime = " << Teta;
+
+    file.close(); // закрываем файл
     to_lower_case(main_sequence);
     std::string sequence = main_sequence;
     auto heliset1 = std::make_shared<heliset>(sequence); // создаём heliset в динамической памяти
@@ -222,7 +275,7 @@ int main(int argc, char* argv[])
             s.run(false, false);
             auto end = std::chrono::high_resolution_clock::now();
             auto duration = std::chrono::duration_cast<std::chrono::seconds>(end - start);
-            make_logging_main(i, duration, heliset1->helices.size(), foldings_list.size(), s.GlobalCount);
+            make_logging_main(i, duration, heliset1->helices.size(), foldings_list.size(), s.GlobalCount, M);
         }
         else
         {
@@ -230,7 +283,7 @@ int main(int argc, char* argv[])
             s.run(false, false);
             auto end = std::chrono::high_resolution_clock::now();
             auto duration = std::chrono::duration_cast<std::chrono::seconds>(end - start);
-            make_logging_main(i, duration, heliset1->helices.size(), foldings_list.size(), s.GlobalCount);
+            make_logging_main(i, duration, heliset1->helices.size(), foldings_list.size(), s.GlobalCount, M);
         }
         std::cout << "run #" << i << "\n";
     }
@@ -245,7 +298,7 @@ int main(int argc, char* argv[])
         [](const std::shared_ptr<foldings> &a,
            const std::shared_ptr<foldings> &b)
         {
-            return a->folding_energy < b->folding_energy; // сортировка по возрастанию
+            return a->time_graph[a->time_graph.size()-1] > b->time_graph[b->time_graph.size()-1]; // сортировка по возрастанию
         });
     print_in_file(sequence);
 

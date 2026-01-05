@@ -9,13 +9,12 @@ namespace GlobalConstants
     inline constexpr double RTN = R_gas * (CELSI + KELVIN) / 1000.;
     inline constexpr double k_gr = 40;                   // chain growth rate constant (c^-1)
     inline constexpr double k0 = 1.e+6;                  // pair formation rate constant (c^-1)
-    inline constexpr double Teta = 5;                    // process termination time (c)
-    inline constexpr int M = 4;                       // number of runs
+    // inline constexpr double Teta = 5;                    // process termination time (c)            // number of runs
     inline constexpr double threshold_dis = 1.e+4;       // threshold for folding groups
     inline constexpr double threshold_form = 1.e+4;      // threshold for folding groups
     inline constexpr double group_perehod = 1.e-2;       // threshold for group transitions
-    inline constexpr int graph_step = 10;                // time step size for graphs 1 and 2
-    inline constexpr int graph_seq = 5;                  // number of time slices for graph 3
+    // inline constexpr int graph_step = 10;                // time step size for graphs 1 and 2
+    // inline constexpr int graph_seq = 5;                  // number of time slices for graph 3
     inline constexpr double grown_time = 0;              // time when full sequence grew
     inline constexpr bool print_graph = true;            // whether to print graphs
     inline constexpr bool print_only_helix_index = true; // print helices in full form

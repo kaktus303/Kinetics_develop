@@ -20,7 +20,7 @@ void loop::sort()
 
 foldings::foldings(const std::vector<bool> exists1, std::shared_ptr<heliset> in_heliset)
     : heliset1(in_heliset),
-      time_graph(GlobalConstants::graph_step, 0.0)
+      time_graph(graph_step, 0.0)
 {
     heliset_size = heliset1->helices.size();
     perehody.resize(heliset_size);

@@ -6,6 +6,7 @@
 #include <map>
 #include <cmath>
 #include "heliset.hpp"
+#include "globals.hpp"
 using namespace GlobalConstants;
 // Предварительные объявления классов
 
