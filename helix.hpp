@@ -43,7 +43,7 @@ public:
     // === Последовательности ===
     std::string Left;  ///< левая цепь
     std::string Right; ///< правая цепь (реверсированная)
-
+    std::vector<double> time_graph;
     // === Энергетические параметры ===
     double energy = 0.0;       ///< энергия шпильки, кал/моль
     double k_break = 0.0;      ///< константа разрушения, c⁻¹
@@ -98,6 +98,9 @@ public:
     bool operator<(const helix &other) const;
     double mismatchpartin();
     double mismatchpartout();
+    void add_to_graph(double CurrTime, double LiveTime);
+    void normalize_graph();
+
     /// @brief Вывод информации о спирали в текстовом виде
     std::string to_string() const;
 };

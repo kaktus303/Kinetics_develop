@@ -117,6 +117,13 @@ void structure::run(bool logging, bool now_logging)
 
         double time_start = time;
         double time_end = time + LiveTime;
+        for(int i = 0; i < heliset1->heliset_size; ++i)
+        {
+            if(folding->exists[i])
+            {
+                heliset1->helices[i]->add_to_graph(time_start, LiveTime);
+            }
+        }
         if (time + LiveTime > Teta)
             time_end = Teta;
         foldings_list[index]->add_to_graph(time_start, LiveTime);

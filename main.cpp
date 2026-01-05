@@ -15,7 +15,7 @@
 using namespace GlobalConstants;
 void clear_files()
 {
-   std::ofstream file;
+    std::ofstream file;
 
     file.open("output.txt", std::ios::trunc);
     file.close();
@@ -169,6 +169,26 @@ void into_log_global_time(std::chrono::seconds time)
 
     file.close(); // закрываем файл
 }
+void print_heliset(std::shared_ptr<heliset> heliset1)
+{
+    std::ofstream out("heliset_result.txt");
+    for (int i = 0; i < heliset1->helices.size(); ++i)
+    {
+        heliset1->helices[i]->normalize_graph();
+        out << "Helix № " << i << "\n"
+            << heliset1->helices[i]->A << "::" << heliset1->helices[i]->B << "  --  " << heliset1->helices[i]->C << "::" << heliset1->helices[i]->D << "\n"
+            << "Energy = " << heliset1->helices[i]->energy << "\n"
+            << helix_dot_brackets(heliset1->helices[i]) << "\n";
+        out << "Time Graph : \n";
+        for (int j = 0; j < heliset1->helices[i]->time_graph.size(); ++j)
+        {
+            out <<heliset1->helices[i]->time_graph[j] << " ";
+        }
+        out << "\n";
+    }
+    out << std::endl;
+    out.close();
+}
 void to_lower_case(std::string &s)
 {
     // std::transform применяет tolower() к каждому символу строки s
@@ -298,10 +318,10 @@ int main(int argc, char *argv[])
         [](const std::shared_ptr<foldings> &a,
            const std::shared_ptr<foldings> &b)
         {
-            return a->time_graph[a->time_graph.size()-1] > b->time_graph[b->time_graph.size()-1]; // сортировка по возрастанию
+            return a->time_graph[a->time_graph.size() - 1] > b->time_graph[b->time_graph.size() - 1]; // сортировка по возрастанию
         });
     print_in_file(sequence);
-
+    print_heliset(heliset1);
     // std::cout << "\n";
     // std::cout << "\n";
     // std::cout << heliset1->get(foldings_list[1]->folding[0]->input_helix)->C << "\n";

@@ -44,6 +44,7 @@ clean:
 	-rm heliset.txt
 	-rm trajectory.txt
 	-rm run_info.txt
+	-rm heliset_result.txt
 
 clean_work:
 	-rm  $(OBJ) $(TARGET)

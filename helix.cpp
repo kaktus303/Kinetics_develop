@@ -26,7 +26,7 @@
 
 // Конструктор без скользящей петли
 helix::helix(int A_par, int B_par, int C_par, int D_par, const std::string &seq)
-    : A(A_par), B(B_par), C(C_par), D(D_par)
+    : A(A_par), B(B_par), C(C_par), D(D_par), time_graph(graph_step, 0.0)
 {
     // Подстроки в Java: seq.substring(A, B+1)
     Left = seq.substr(A, B - A + 1);
@@ -110,4 +110,37 @@ double helix::mismatchpartin()
 {
     // std::cout << "'''" << MismatchGain[main_sequence[B]][main_sequence[D]][main_sequence[B + 1]][main_sequence[D - 1]] << "'''";
     return -MismatchGain[seqcode(main_sequence[B])][seqcode(main_sequence[D])][seqcode(main_sequence[B + 1])][seqcode(main_sequence[D + 1])];
+}
+void helix::add_to_graph(double CurrTime, double LiveTime)
+{
+    double time_start = CurrTime;
+    double time_end = std::min(CurrTime + LiveTime, Teta);
+
+    int n_start = static_cast<int>((graph_step * time_start) / Teta);
+    int n_end = static_cast<int>((graph_step * time_end) / Teta);
+
+    if (n_start >= graph_step)
+        return;
+
+    for (int i = n_start; i <= n_end && i < graph_step; ++i)
+    {
+        double next_time = ((i + 1) < graph_step)
+                               ? ((i + 1) * Teta) / graph_step
+                               : Teta;
+
+        double delta = std::min(next_time, time_end) - time_start;
+        if (delta <= 0)
+            break;
+
+        time_graph[i] += delta;
+        time_start = next_time;
+    }
+}
+void helix::normalize_graph()
+{
+    double dt = Teta / graph_step;
+    for (double &v : time_graph)
+    {
+        v /= (M * dt);
+    }
 }
