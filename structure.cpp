@@ -1,9 +1,7 @@
-#pragma once
 #include "structure.hpp"
 #include "globals.hpp"
 #include <iostream>
 #include <fstream>
-
 
 // ======================== Класс structure ==========================
 
@@ -35,10 +33,9 @@ int structure::chooseNextState(const std::vector<double> &probabilities)
         return -1;
     }
     // Генератор случайных чисел
-    static std::random_device rd;
-    static std::mt19937 gen(rd());
-
+    // static thread_local std::mt19937 gen(std::random_device{}());
     // Вычисляем сумму всех вероятностей (для нормализации, если нужно)
+    static std::mt19937 gen(std::random_device{}());
 
     // Генерируем случайное число от 0 до sum
     std::uniform_real_distribution<> dis(0.0, 1.0);
@@ -61,8 +58,8 @@ int structure::chooseNextState(const std::vector<double> &probabilities)
 // ======================== Метод run ==========================
 double structure::get_Livetime(double lambda)
 {
-    static std::random_device rd;  // Источник энтропии
-    static std::mt19937 gen(rd()); // Генератор случайных чисел
+    //static thread_local std::mt19937 gen(std::random_device{}());
+    static std::mt19937 gen(std::random_device{}());
 
     std::exponential_distribution<double> dist(lambda); // Экспоненциальное распределение
     return dist(gen);                                   // Генерация случайного числа
@@ -71,7 +68,7 @@ void make_logging(std::shared_ptr<foldings> folding, double time, double now_tim
 {
     std::ofstream file("trajectory.txt", std::ios::app); // открываем в режиме добавления
 
-    file << "Now time = " << "  " << now_time << "   "  << "time = " << time <<  "   " << folding->bracket_dots(main_sequence.length()) << "\n";
+    file << "Now time = " << "  " << now_time << "   " << "time = " << time << "   " << folding->bracket_dots(main_sequence.length()) << "\n";
 
     file.close(); // закрываем файл
 }
@@ -87,10 +84,10 @@ void structure::run(bool logging, bool now_logging)
 
     // 2️⃣ Создаём новую структуру foldings
     folding = std::make_shared<foldings>(exists, heliset1);
-    if(logging || now_logging)
-    std::ofstream file("trajectory.txt", std::ios::trunc);
-    // ======================================
-    // 🔁 Основной цикл по времени
+    // if(logging || now_logging)
+    // std::ofstream file("trajectory.txt", std::ios::trunc);
+    //  ======================================
+    //  🔁 Основной цикл по времени
     while (time < Teta)
     {
 
@@ -117,24 +114,26 @@ void structure::run(bool logging, bool now_logging)
 
         double time_start = time;
         double time_end = time + LiveTime;
-        for(int i = 0; i < heliset1->heliset_size; ++i)
+        for (int i = 0; i < heliset1->heliset_size; ++i)
         {
-            if(folding->exists[i])
+            if (folding->exists[i])
             {
+                // #pragma omp atomic
                 heliset1->helices[i]->add_to_graph(time_start, LiveTime);
             }
         }
         if (time + LiveTime > Teta)
             time_end = Teta;
+        // #pragma omp atomic
         foldings_list[index]->add_to_graph(time_start, LiveTime);
         time = time_end;
         // Считаем переход
         // std::cout << "\n"<< chooseNextState(now_consts) << "\n";
         folding = std::make_shared<foldings>(*(folding->perehody[chooseNextState(folding->now_consts)]->structure));
-        if(logging || now_logging)
-        make_logging(folding, time, LiveTime);
+        if (logging || now_logging)
+            make_logging(folding, time, LiveTime);
         GlobalCount++;
     }
 
-    cout << "This is the end Teta = " << Teta << "Gloabalcount = " << GlobalCount << endl;
+    // cout << "This is the end Teta = " << Teta << "Gloabalcount = " << GlobalCount << endl;
 }

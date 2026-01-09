@@ -61,7 +61,7 @@ def main():
         sys.exit(1)
 
     y_values = get_folding_data(args.k)
-    
+    # y_values.insert(0, 0.0)
     # Создаем ось X: равномерно распределенные точки от 0 до max_time
     num_points = len(y_values)
     x_values = [i * (max_time / (num_points - 1)) for i in range(num_points)]

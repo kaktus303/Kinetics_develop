@@ -1,4 +1,3 @@
-#pragma once
 #include <memory>
 #include "folding.hpp"
 #include "perehod.hpp"

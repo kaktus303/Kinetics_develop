@@ -20,8 +20,8 @@ SRC := 	   globals.cpp \
 		slid_helix.cpp \
 	   generate_perehod.cpp \
 	   perehod.cpp \
- 	   structure.cpp
- 	   
+ 	   structure.cpp \
+ 	   approxim.cpp
 
 OBJ := $(SRC:.cpp=.o)
 TARGET := rna_simulator
@@ -30,7 +30,7 @@ TARGET := rna_simulator
 all: $(TARGET)
 
 $(TARGET): $(OBJ)
-	$(CXX) $(CXXFLAGS) $(INCLUDES) -o $@ $^
+	$(CXX) $(CXXFLAGS) $(INCLUDES) -o $@ $^ -fopenmp
 
 %.o: %.cpp
 	$(CXX) $(CXXFLAGS) $(INCLUDES) -c $< -o $@

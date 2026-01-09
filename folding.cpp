@@ -285,4 +285,5 @@ void foldings::normalize_graph()
     {
         v /= (M * dt);
     }
+    time_graph.insert(time_graph.begin(), 0.0);
 }

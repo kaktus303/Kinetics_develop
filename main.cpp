@@ -12,6 +12,8 @@
 #include "structure.hpp"
 #include <fstream>
 #include <chrono>
+#include "approxim.hpp"
+//  #include <omp.h>
 using namespace GlobalConstants;
 void clear_files()
 {
@@ -152,7 +154,7 @@ void print_heliset_into_file(std::shared_ptr<heliset> heliset1)
     out << std::endl;
     out.close();
 }
-void make_logging_main(int n, std::chrono::seconds time, double hsize, double fsize, int count, int M)
+void make_logging_main(int n, std::chrono::milliseconds time, double hsize, double fsize, int count, int M)
 {
     std::ofstream file("logging.txt", std::ios::app); // открываем в режиме добавления
 
@@ -182,7 +184,7 @@ void print_heliset(std::shared_ptr<heliset> heliset1)
         out << "Time Graph : \n";
         for (int j = 0; j < heliset1->helices[i]->time_graph.size(); ++j)
         {
-            out <<heliset1->helices[i]->time_graph[j] << " ";
+            out << heliset1->helices[i]->time_graph[j] << " ";
         }
         out << "\n";
     }
@@ -204,10 +206,14 @@ int main(int argc, char *argv[])
     // std::map<std::vector<int>, std::shared_ptr<loop>> loops_list;
     // main_sequence = "ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucggugguucaguccacucaggccuacca";
     clear_files();
+    // omp_set_num_threads(8);
     main_sequence = "ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucggugguucaguccacucaggccuacca";
     M = 100;
     Teta = 5;
     graph_step = 100;
+    bool logs = false;
+    bool traj = false;
+    bool see = false;
     for (int i = 1; i < argc; ++i)
     {
         std::string arg = argv[i];
@@ -249,6 +255,18 @@ int main(int argc, char *argv[])
         {
             main_sequence = argv[++i];
         }
+        else if (arg == "-logs")
+        {
+            logs = true;
+        }
+        else if (arg == "-traj")
+        {
+            traj = true;
+        }
+        else if (arg == "-see")
+        {
+            see = true;
+        }
     }
     std::ofstream file("run_info.txt", std::ios::app); // открываем в режиме добавления
 
@@ -264,54 +282,54 @@ int main(int argc, char *argv[])
     exists[1] = true;
     foldings f = foldings(exists, heliset1);
     f.loops_add();
-    // printf("Hello World!");
-
-    // print_Helix(h, "AAAAAA");
     std::cout << "\n";
-    // print_folding(f, sequence);
-    // std::cout << "\n****" << f.loops_energy<<"*****";
-    // printMatrix(heliset1->Compatible);
     std::cout << "\n";
     f.generate_perehods();
     print_folding(f, sequence);
-    // std::cout << "\n****" << f.loops_energy << "*****";
     std::cout << f.perehody.size() << "\n";
-    // for (int i = 0; i < f.perehody.size(); ++i)
-    // {
-    //     if (!f.perehody[i])
-    //     {
-    //         std::cout << "perehody[" << i << "] is nullptr\n";
-    //         continue;
-    //     }
-    //     print_perehod(*f.perehody[i], sequence);
-    // }
-    structure s = structure(heliset1, sequence.length(), "test");
+
     auto global_start = std::chrono::high_resolution_clock::now();
+// #pragma omp parallel for schedule(static)
     for (int i = 0; i < M; ++i)
     {
-        if (i == 0)
+        structure s = structure(heliset1, sequence.length(), "test");
+
+        if (logs)
         {
-            auto start = std::chrono::high_resolution_clock::now();
-            s.run(false, false);
-            auto end = std::chrono::high_resolution_clock::now();
-            auto duration = std::chrono::duration_cast<std::chrono::seconds>(end - start);
-            make_logging_main(i, duration, heliset1->helices.size(), foldings_list.size(), s.GlobalCount, M);
+            if (i == 0)
+            {
+                auto start = std::chrono::high_resolution_clock::now();
+                s.run(traj, traj);
+                auto end = std::chrono::high_resolution_clock::now();
+                auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+                make_logging_main(i, duration, heliset1->helices.size(), foldings_list.size(), s.GlobalCount, M);
+            }
+            else
+            {
+                auto start = std::chrono::high_resolution_clock::now();
+                s.run(false, false);
+                auto end = std::chrono::high_resolution_clock::now();
+                auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+                make_logging_main(i, duration, heliset1->helices.size(), foldings_list.size(), s.GlobalCount, M);
+            }
         }
         else
         {
-            auto start = std::chrono::high_resolution_clock::now();
-            s.run(false, false);
-            auto end = std::chrono::high_resolution_clock::now();
-            auto duration = std::chrono::duration_cast<std::chrono::seconds>(end - start);
-            make_logging_main(i, duration, heliset1->helices.size(), foldings_list.size(), s.GlobalCount, M);
+            if (i == 0)
+            {
+                s.run(traj, traj);
+            }
+            else
+            {
+                s.run(false, false);
+            }
         }
-        std::cout << "run #" << i << "\n";
+        if (see)
+            std::cout << "run #" << i << "\n";
     }
     auto global_end = std::chrono::high_resolution_clock::now();
     auto global_duration = std::chrono::duration_cast<std::chrono::seconds>(global_end - global_start);
     into_log_global_time(global_duration);
-    // std::cout << "||||" << foldings_list.size() << "\n"
-    //           << "||||";
     std::sort(
         foldings_list.begin(),
         foldings_list.end(),
@@ -322,9 +340,12 @@ int main(int argc, char *argv[])
         });
     print_in_file(sequence);
     print_heliset(heliset1);
-    // std::cout << "\n";
-    // std::cout << "\n";
-    // std::cout << heliset1->get(foldings_list[1]->folding[0]->input_helix)->C << "\n";
-    // print_vector(exists);
+    //Делаем массив Points по информации из Foldings 0
+    std::vector<Point> points;
+    for(int i = 0;i< graph_step;++i)
+    {
+        points.push_back(Point((Teta/graph_step) * i, foldings_list[0]->time_graph[i]));
+    }
+    approxim(points);
     return 0;
 }
