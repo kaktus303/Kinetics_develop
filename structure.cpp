@@ -78,16 +78,11 @@ void structure::run(bool logging, bool now_logging)
     using namespace std;
 
     time = 0.0;
-    // 1️⃣ Начинаем с того, что нет ни одной спирали
+
     for (int i = 0; i < heliset_size; ++i)
         exists[i] = false;
-
-    // 2️⃣ Создаём новую структуру foldings
     folding = std::make_shared<foldings>(exists, heliset1);
-    // if(logging || now_logging)
-    // std::ofstream file("trajectory.txt", std::ios::trunc);
-    //  ======================================
-    //  🔁 Основной цикл по времени
+    
     while (time < Teta)
     {
 
@@ -97,19 +92,7 @@ void structure::run(bool logging, bool now_logging)
         index = get_index(folding);
 
         folding = foldings_list[index];
-        // total_rate = 0.0;
-        // std::vector<double> now_consts(folding->perehody.size());
-        // for (int i = 0; i < folding->perehody.size(); ++i)
-        // {
-        //     now_consts[i] = folding->perehody[i]->constant;
-        //     total_rate += folding->perehody[i]->constant;
-        // }
-        // for (int i = 0; i < folding->perehody.size(); ++i)
-        // {
-        //     now_consts[i] /= total_rate;
-        // }
-        // std::cout << "folding->perehody.size() = " << folding->perehody.size() << "\n folding_list = " << foldings_list.size();
-
+        
         double LiveTime = get_Livetime(folding->total_rate);
 
         double time_start = time;
@@ -127,11 +110,9 @@ void structure::run(bool logging, bool now_logging)
         // #pragma omp atomic
         foldings_list[index]->add_to_graph(time_start, LiveTime);
         time = time_end;
-        // Считаем переход
-        // std::cout << "\n"<< chooseNextState(now_consts) << "\n";
         folding = std::make_shared<foldings>(*(folding->perehody[chooseNextState(folding->now_consts)]->structure));
-        if (logging || now_logging)
-            make_logging(folding, time, LiveTime);
+        //if (logging || now_logging)
+            //make_logging(folding, time, LiveTime);
         GlobalCount++;
     }
 

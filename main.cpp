@@ -276,10 +276,10 @@ int main(int argc, char *argv[])
     to_lower_case(main_sequence);
     std::string sequence = main_sequence;
     auto heliset1 = std::make_shared<heliset>(sequence); // создаём heliset в динамической памяти
-    // std::cout << "Heliset size = " << heliset1->helices.size() << "\n";
+    std::cout << "Heliset size = " << heliset1->helices.size() << "\n";
     print_heliset_into_file(heliset1);
     std::vector<bool> exists(heliset1->helices.size(), false);
-    exists[1] = true;
+    exists[0] = true;
     foldings f = foldings(exists, heliset1);
     f.loops_add();
     std::cout << "\n";

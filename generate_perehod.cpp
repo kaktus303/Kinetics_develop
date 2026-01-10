@@ -6,6 +6,7 @@
 
 void foldings::generate_perehods()
 {
+    //std::cout << "go go go\n";
     // Очистим старые переходы
     perehody.clear();
 

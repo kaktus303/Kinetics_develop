@@ -2,48 +2,49 @@ import sys
 import argparse
 import matplotlib.pyplot as plt
 import re
+import numpy as np  # Добавили numpy для вычислений
 
 def parse_args():
-    parser = argparse.ArgumentParser(description="Анализ результатов симуляции РНК")
-    # nargs='?' делает аргумент необязательным, default=0 задает значение по умолчанию
-    parser.add_argument("k", type=int, nargs='?', default=0, help="Номер фолдинга (K), по умолчанию 0")
+    parser = argparse.ArgumentParser(
+        description="Анализ результатов симуляции РНК")
+    parser.add_argument("k", type=int, nargs='?', default=0,
+                        help="Номер фолдинга (K), по умолчанию 0")
     return parser.parse_args()
 
 def get_run_info():
-    time_val = None
-    m_val = None
+    time_val = m_val = l_val = k_val = None
     try:
         with open("run_info.txt", "r") as f:
             content = f.read()
-            # Ищем time = x и M = y с помощью регулярных выражений
-            time_match = re.search(r"Time\s*=\s*([\d.]+)", content)
-            m_match = re.search(r"M\s*=\s*([\d.]+)", content)
+            # Ищем параметры
+            time_match = re.search(r"Time\s*=\s*([\d.]+)", content, re.IGNORECASE)
+            m_match = re.search(r"M\s*=\s*([\d.]+)", content, re.IGNORECASE)
+            l_match = re.search(r"L\s*=\s*([\d.]+)", content, re.IGNORECASE)
+            k_match = re.search(r"K\s*=\s*([-?[\d.]+)", content, re.IGNORECASE) 
             
-            if time_match:
-                time_val = float(time_match.group(1))
-            if m_match:
-                m_val = float(m_match.group(1))
+            if time_match: time_val = float(time_match.group(1))
+            if m_match: m_val = float(m_match.group(1))
+            if l_match: l_val = float(l_match.group(1))
+            if k_match: k_val = float(k_match.group(1))
     except FileNotFoundError:
         print("Ошибка: файл run_info.txt не найден.")
         sys.exit(1)
-        
-    return time_val, m_val
+
+    return time_val, m_val, l_val, k_val
 
 def get_folding_data(k):
     try:
         with open("output.txt", "r") as f:
             lines = f.readlines()
-            
+
         target = f"FOLDING № {k}"
         for i, line in enumerate(lines):
             if target in line:
-                # Берем строку, которая находится на 5 строк ниже (индекс i + 5)
                 data_line = lines[i + 5].strip()
-                # Преобразуем строку с числами в список float
                 values = [float(val) for val in data_line.split()]
                 return values
-        
-        print(f"Ошибка: 'Foldings № {k}' не найден в output.txt")
+
+        print(f"Ошибка: 'FOLDING № {k}' не найден в output.txt")
         sys.exit(1)
     except FileNotFoundError:
         print("Ошибка: файл output.txt не найден.")
@@ -54,25 +55,42 @@ def get_folding_data(k):
 
 def main():
     args = parse_args()
-    max_time, m_val = get_run_info()
-    
+    # Теперь получаем все 4 параметра
+    max_time, m_val, l_val, k_val = get_run_info()
+
     if max_time is None:
-        print("Ошибка: не удалось найти значение time в run_info.txt")
+        print("Ошибка: не удалось найти необходимые значения в run_info.txt")
         sys.exit(1)
 
     y_values = get_folding_data(args.k)
-    # y_values.insert(0, 0.0)
-    # Создаем ось X: равномерно распределенные точки от 0 до max_time
     num_points = len(y_values)
-    x_values = [i * (max_time / (num_points - 1)) for i in range(num_points)]
+    
+    # Создаем массив X (t)
+    x_values = np.linspace(0, max_time, num_points)
 
-    # Построение графика
+    # Построение графиков
     plt.figure(figsize=(10, 6))
-    plt.plot(x_values, y_values, marker='o', linestyle='-', markersize=4)
-    plt.title(f"График функции для Foldings № {args.k} (M = {m_val})")
+    
+    # 1. График данных из файла
+    plt.plot(x_values, y_values, marker='o', linestyle='-', markersize=4, 
+             label=f"Данные Folding № {args.k}", alpha=0.7)
+    
+    # 2. График теоретической функции y = L * (1 - e^(k*t))
+    # Проверяем, удалось ли найти L и k
+    if l_val is not None and k_val is not None:
+        # В вашей формуле l_val(1 - e^(k_val * t)), обычно k отрицательный для насыщения
+        # Если k_val в файле положительный, проверьте знак в формуле (часто используют -k*t)
+        y_theoretical = l_val * (1 - np.exp(k_val * x_values))
+        plt.plot(x_values, y_theoretical, linestyle='--', color='red', linewidth=2,
+                 label=f"Теория: L(1 - e^(kt))")
+    else:
+        print("Предупреждение: L или k не найдены в run_info.txt, теор. график не построен.")
+
+    plt.title(f"Анализ результатов (M = {m_val}, L = {l_val}, k = {k_val})")
     plt.xlabel("Время (t)")
     plt.ylabel("Значение функции")
     plt.grid(True)
+    plt.legend()
     plt.show()
 
 if __name__ == "__main__":
