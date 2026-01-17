@@ -110,7 +110,15 @@ void print_in_file(std::string s)
             out << foldings_list[i]->bracket_dots(s.length()) << "\n";
             out << "Folding Energy = " << foldings_list[i]->folding_energy << "\n";
             out << "Loops Energy = " << foldings_list[i]->loops_energy << "\n";
-            out << "Time Graph : \n";
+            out << "Helises:\n";
+            for (int j = 0; j < foldings_list[i]->exists.size(); ++j)
+            {
+                if (foldings_list[i]->exists[j] == 1)
+                {
+                    out << j << ", ";
+                }
+            }
+            out << "\nTime Graph : \n";
             for (int j = 0; j < foldings_list[i]->time_graph.size(); ++j)
             {
                 out << foldings_list[i]->time_graph[j] << " ";
@@ -289,7 +297,7 @@ int main(int argc, char *argv[])
     std::cout << f.perehody.size() << "\n";
 
     auto global_start = std::chrono::high_resolution_clock::now();
-// #pragma omp parallel for schedule(static)
+    // #pragma omp parallel for schedule(static)
     for (int i = 0; i < M; ++i)
     {
         structure s = structure(heliset1, sequence.length(), "test");
@@ -340,12 +348,37 @@ int main(int argc, char *argv[])
         });
     print_in_file(sequence);
     print_heliset(heliset1);
-    //Делаем массив Points по информации из Foldings 0
+    // Делаем массив Points по информации из Foldings 0
     std::vector<Point> points;
-    for(int i = 0;i< graph_step;++i)
+    for (int i = 0; i < graph_step; ++i)
     {
-        points.push_back(Point((Teta/graph_step) * i, foldings_list[0]->time_graph[i]));
+        points.push_back(Point((Teta / graph_step) * i, foldings_list[0]->time_graph[i]));
     }
-    approxim(points);
+    approxim(points, 0);
+    // double opt_folding_energy = exp(-(foldings_list[0]->folding_energy) / RT);
+    // double sum = 0.0;
+    // for(int i = 0; i < foldings_list.size(); ++i)
+    // {
+    //     sum += exp(-(foldings_list[i]->folding_energy) / RT);
+    // }
+    // std::cout << "\n*******" << opt_folding_energy/sum << "********\n";
+    double sum = 0.0;
+    double G_min = foldings_list[0]->folding_energy;
+    for (auto f : foldings_list)
+    {
+        if (f->folding_energy < G_min)
+            G_min = f->folding_energy;
+    }
+    for (int i = 0; i < foldings_list.size() && i < 100; ++i)
+    {
+        // Теперь в экспоненте всегда будет либо 0, либо отрицательное число
+        // exp(0) = 1.0, а exp(-отрицательное) < 1.0. Больших чисел больше нет!
+        sum += exp(-(foldings_list[i]->folding_energy - G_min) / RT);
+    }
+
+    // 3. Считаем вероятность для первой структуры (или любой другой)
+    double p = exp(-(foldings_list[6]->folding_energy - G_min) / RT) / sum;
+
+    std::cout << "\n******* Prob: " << p << " ********\n";
     return 0;
 }

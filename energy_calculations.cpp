@@ -205,6 +205,7 @@ void loop::energy_calculation()
     // 3️⃣ Мультипетля
     default:
     {
+        std::cout << "|||found multiloop|||\n";
         loop_length = 0;
         this->sort(); // сортируем выходные спирали
 

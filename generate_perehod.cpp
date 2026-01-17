@@ -11,7 +11,8 @@ void foldings::generate_perehods()
     perehody.clear();
 
     std::vector<bool> new_exists;
-
+    now_consts.clear();
+    total_rate = 0.0;
     // 2️⃣ Генерация новых спиралей
     for (int i = 0; i < heliset_size; ++i)
     {
@@ -37,7 +38,7 @@ void foldings::generate_perehods()
             auto next_state = std::make_shared<foldings>(new_exists, heliset1);
 
             // Константа перехода (энергия образования)
-            double k =  7.0 * k0 * (heliset1->get(i)->length() - 1) *
+            double k = k0 * (heliset1->get(i)->length() - 1) *
                        exp((loops_energy - next_state->loops_energy) / RT);
 
             // std::cout << "Created helix " << i << " formation, energy: " << k << "\n";
@@ -58,7 +59,7 @@ void foldings::generate_perehods()
             next_state->exists[i] = false;
 
             // Константа расплетания — абсолютная величина энергии
-            double k = 7.0 * k0 * (heliset1->get(i)->length() - 1) *
+            double k = k0 * (heliset1->get(i)->length() - 1) *
                        exp((heliset1->get(i)->energy) / RT);
 
             perehody.push_back(std::make_shared<perehod>(next_state, k));

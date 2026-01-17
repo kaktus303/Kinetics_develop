@@ -11,4 +11,4 @@ public:
 
     Point(double x, double y);
 };
-int approxim(std::vector<Point> data);
+int approxim(std::vector<Point> data, int number);

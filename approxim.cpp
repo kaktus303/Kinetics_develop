@@ -11,7 +11,7 @@ double model(double t, double k, double L)
     return L * (1.0 - std::exp(k * t));
 }
 
-int approxim(std::vector<Point> data)
+int approxim(std::vector<Point> data, int number)
 {
     // 1. Входные данные (сеточная функция)
     // 2. Начальное приближение
