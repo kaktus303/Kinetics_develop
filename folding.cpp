@@ -91,7 +91,7 @@ void foldings::loops_add()
             {
                 // Если нет — создаём новую петлю
                 loop_ptr = std::make_shared<loop>(k, upper, heliset1);
-                loop_ptr->output_helix.clear(); // аналог output_helix = null;
+                // loop_ptr->output_helix.clear(); // аналог output_helix = null;
                 loops_list[key] = loop_ptr;
                 folding.push_back(loop_ptr);
             }
@@ -240,7 +240,7 @@ std::vector<int> foldings::upper_helix(int k)
             if ((sh_i->A > l) && (sh_i->D < r))
             {
                 upper.push_back(i);
-                r = sh_i->B; // обновляем правую границу
+                r = sh_i->D; // обновляем правую границу
             }
         }
     }

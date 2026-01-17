@@ -1,4 +1,5 @@
 #include "approxim.hpp"
+#include "globals.hpp"
 #include <fstream>
 Point::Point(double x, double y)
 {
@@ -10,8 +11,49 @@ double model(double t, double k, double L)
 {
     return L * (1.0 - std::exp(k * t));
 }
+double get_stacionar(int n)
+{
+    //double sum = 0.0;
+    // double G_min = foldings_list[0]->folding_energy;
+    // for (auto f : foldings_list)
+    // {
+    //     if (f->folding_energy < G_min)
+    //         G_min = f->folding_energy;
+    // }
+    // for (int i = 0; i < foldings_list.size(); ++i)
+    // {
+    //     // Теперь в экспоненте всегда будет либо 0, либо отрицательное число
+    //     // exp(0) = 1.0, а exp(-отрицательное) < 1.0. Больших чисел больше нет!
+    //     sum += exp(-(foldings_list[i]->folding_energy - G_min) / RT);
+    // }
 
-int approxim(std::vector<Point> data, int number)
+    // // 3. Считаем вероятность для первой структуры (или любой другой)
+    // double p = exp(-(foldings_list[n]->folding_energy - G_min) / RT) / sum;
+
+    double opt_folding_energy = exp(-(foldings_list[n]->folding_energy) / RT);
+    double sum = 0.0;
+    for(int i = 0; i < foldings_list.size(); ++i)
+    {
+        sum += exp(-(foldings_list[i]->folding_energy) / RT);
+    }
+    std::cout << "\n*******" << opt_folding_energy/sum << "********\n";
+    return opt_folding_energy/sum;
+}
+double get_Bolzman_factor(double n)
+{
+    return exp(-(foldings_list[n]->folding_energy)/RT);
+}
+double get_approxim(int n)
+{
+    std::vector<Point> points;
+    for (int i = 0; i < graph_step; ++i)
+    {
+        points.push_back(Point((Teta / graph_step) * i, foldings_list[n]->time_graph[i]));
+    }
+    return approxim(points, 0);
+}
+
+double approxim(std::vector<Point> data, int number)
 {
     // 1. Входные данные (сеточная функция)
     // 2. Начальное приближение
@@ -108,5 +150,5 @@ int approxim(std::vector<Point> data, int number)
     //               << " P_model: " << model(pt.t, k, L) << "\n";
     // }
 
-    return 0;
+    return L;
 }
