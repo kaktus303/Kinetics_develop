@@ -7,11 +7,6 @@
 #include "heliset.hpp"
 #include "globals.hpp"
 using namespace GlobalConstants;
-// Предварительные объявления классов
-
-// Внешние глобальные переменные
-
-// Конструктор
 heliset::heliset(const std::string s)
 {
 
@@ -250,48 +245,48 @@ heliset::heliset(const std::string s)
     sort();
     heliset_size = helices.size();
 
-    // Поиск скользящих спиралей
-    slid_heliset_process.push_back(nullptr);
+    // // Поиск скользящих спиралей
+    // slid_heliset_process.push_back(nullptr);
 
-    for (int i = 0; i < heliset_size; i++)
-    {
-        auto helix1 = helices[i];
-        int A1 = helix1->A, B1 = helix1->B, C1 = helix1->C, D1 = helix1->D;
+    // for (int i = 0; i < heliset_size; i++)
+    // {
+    //     auto helix1 = helices[i];
+    //     int A1 = helix1->A, B1 = helix1->B, C1 = helix1->C, D1 = helix1->D;
 
-        for (int j = 0; j < heliset_size; j++)
-        {
-            auto helix2 = helices[j];
-            int A2 = helix2->A, B2 = helix2->B, C2 = helix2->C, D2 = helix2->D;
+    //     for (int j = 0; j < heliset_size; j++)
+    //     {
+    //         auto helix2 = helices[j];
+    //         int A2 = helix2->A, B2 = helix2->B, C2 = helix2->C, D2 = helix2->D;
 
-            // Логика поиска скользящих спиралей
-            if ((A2 - A1 < D1 - D2) &&
-                (D1 >= C2) && (C2 > C1) &&
-                (C2 - C1 >= minpartialhelix) &&
-                (D2 - D1 >= minpartialhelix))
-            {
-                // Добавляем скользящую спираль
-                // slid_heliset_process.push_back(std::make_shared<slid_helix>(i, j, helix1, helix2, false));
-                continue;
-            }
+    //         // Логика поиска скользящих спиралей
+    //         if ((A2 - A1 < D1 - D2) &&
+    //             (D1 >= C2) && (C2 > C1) &&
+    //             (C2 - C1 >= minpartialhelix) &&
+    //             (D2 - D1 >= minpartialhelix))
+    //         {
+    //             // Добавляем скользящую спираль
+    //             // slid_heliset_process.push_back(std::make_shared<slid_helix>(i, j, helix1, helix2, false));
+    //             continue;
+    //         }
 
-            if ((A2 - A1 > D1 - D2) &&
-                (B1 > B2) && (B2 >= A1) &&
-                (B1 - B2 >= minpartialhelix) &&
-                (A1 - A2 >= minpartialhelix))
-            {
-                // slid_heliset_process.push_back(std::make_shared<slid_helix>(i, j, helix1, helix2, false));
-                continue;
-            }
+    //         if ((A2 - A1 > D1 - D2) &&
+    //             (B1 > B2) && (B2 >= A1) &&
+    //             (B1 - B2 >= minpartialhelix) &&
+    //             (A1 - A2 >= minpartialhelix))
+    //         {
+    //             // slid_heliset_process.push_back(std::make_shared<slid_helix>(i, j, helix1, helix2, false));
+    //             continue;
+    //         }
 
-            if ((A2 > C1) && (A2 <= D1) && (B2 > D1) &&
-                (A2 - C1 >= minpartialhelix) &&
-                (B2 - D1 >= minpartialhelix))
-            {
-                // slid_heliset_process.push_back(std::make_shared<slid_helix>(i, j, helix1, helix2, true));
-                continue;
-            }
-        }
-    }
+    //         if ((A2 > C1) && (A2 <= D1) && (B2 > D1) &&
+    //             (A2 - C1 >= minpartialhelix) &&
+    //             (B2 - D1 >= minpartialhelix))
+    //         {
+    //             // slid_heliset_process.push_back(std::make_shared<slid_helix>(i, j, helix1, helix2, true));
+    //             continue;
+    //         }
+    //     }
+    // }
 
     // Инициализация матрицы совместимости
     Compatible.resize(heliset_size, std::vector<int>(heliset_size, 0));

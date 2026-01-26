@@ -16,7 +16,6 @@
 // Компараторы (аналог Comparator_* из Java)
 // ======================================================
 
-
 // ======================================================
 // Класс structure — основная модель формирования РНК
 // ======================================================
@@ -51,34 +50,13 @@ public:
     bool verbose = true;
 
 public:
-    // ======================================================
-    // Конструктор
-    // ======================================================
     structure(std::shared_ptr<heliset> in_heliset,
               int length,
               const std::string &ID_val);
 
-    // ======================================================
-    // Основной цикл симуляции
-    // ======================================================
     void run(bool logging, bool now_logging);
 
 private:
-    // ======================================================
-    // Один шаг симуляции (монте-карло)
-    // ======================================================
-    double step(double current_time, foldings f);
-
-    // ======================================================
-    // Обновление графа структуры
-    // ======================================================
-    void update_graph3(double LiveTime, const std::vector<int> &exist_helises);
-    int chooseNextState(const std::vector<double>& probabilities);
+    int chooseNextState(const std::vector<double> &probabilities);
     double get_Livetime(double K);
-};
-struct PerehodResult
-{
-    double k;                               // константа для ExpRandom
-    std::shared_ptr<foldings> next_perehod; // структура следующего перехода (или nullptr)
-    int curr_pos;                           // текущая длина цепи
 };

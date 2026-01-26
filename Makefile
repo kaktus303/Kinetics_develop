@@ -17,7 +17,7 @@ SRC := 	   globals.cpp \
 	   heliset.cpp \
 	   energy_calculations.cpp \
 	   folding.cpp \
-		slid_helix.cpp \
+	   slid_helix.cpp \
 	   generate_perehod.cpp \
 	   perehod.cpp \
  	   structure.cpp \

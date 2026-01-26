@@ -247,7 +247,7 @@ void loop::energy_calculation()
             loop_length += sh->cross;
         }
 
-        loop_length += output_count; // добавляем количество выходных спиралей
+        loop_length += output_count; 
         internal_energy(loop_length);
         break;
     }
@@ -263,18 +263,18 @@ void foldings::energy_calculation()
 
     double helises_energy = 0.0;
 
-    // === 1️⃣ Считаем энергию петель ===
+    // === Считаем энергию петель ===
     for (size_t i = 0; i < folding.size(); ++i)
     {
         std::shared_ptr<loop> loop2 = folding[i];
         loops_energy += loop2->energy;
 
-        // === 2️⃣ Считаем энергию спиралей ===
+        // === Считаем энергию спиралей ===
         std::shared_ptr<helix> helix1 = heliset1->get(loop2->input_helix);
         helises_energy += helix1->energy;
     }
 
-    // === 3️⃣ Вычитаем энергию пересечений (скользящих спиралей) ===
+    // === Вычитаем энергию пересечений (скользящих спиралей) ===
     std::vector<int> exists_helises = index_exists_true(); // индексы существующих спиралей
 
     for (size_t i = 0; i < exists_helises.size(); ++i)
@@ -285,14 +285,14 @@ void foldings::energy_calculation()
             int J = exists_helises[j];
 
             // если спирали I и J образуют скользящую спираль
-            if (heliset1->Compatible[I][J] > 0)
-            {
-                int slid_index = heliset1->Compatible[I][J];
-                std::shared_ptr<slid_helix> sh = heliset1->slid_heliset_array[slid_index];
+            // if (heliset1->Compatible[I][J] > 0)
+            // {
+            //     int slid_index = heliset1->Compatible[I][J];
+            //     std::shared_ptr<slid_helix> sh = heliset1->slid_heliset_array[slid_index];
 
-                // уменьшаем энергию спиралей, исключая перекрытие
-                helises_energy -= sh->energy_cross;
-            }
+            //     // уменьшаем энергию спиралей, исключая перекрытие
+            //     helises_energy -= sh->energy_cross;
+            // }
         }
     }
 

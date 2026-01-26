@@ -6,8 +6,8 @@
 
 void foldings::generate_perehods()
 {
-    //std::cout << "go go go\n";
-    // Очистим старые переходы
+    // std::cout << "go go go\n";
+    //  Очистим старые переходы
     perehody.clear();
 
     std::vector<bool> new_exists;
@@ -29,7 +29,8 @@ void foldings::generate_perehods()
                 }
             }
 
-            if (!allow) continue;
+            if (!allow)
+                continue;
 
             // Создаём новую конфигурацию с добавленной спиралью
             new_exists = exists;
@@ -55,8 +56,10 @@ void foldings::generate_perehods()
         {
             // std::cout << "Destroying helix " << i << "\n";
 
-            auto next_state = std::make_shared<foldings>(*this);
-            next_state->exists[i] = false;
+            new_exists = exists;
+            new_exists[i] = false;
+
+            auto next_state = std::make_shared<foldings>(new_exists, heliset1);
 
             // Константа расплетания — абсолютная величина энергии
             double k = k0 * (heliset1->get(i)->length() - 1) *
@@ -65,15 +68,15 @@ void foldings::generate_perehods()
             perehody.push_back(std::make_shared<perehod>(next_state, k));
         }
     }
-     for (int i = 0; i < this->perehody.size(); ++i)
-        {
-            now_consts.push_back(this->perehody[i]->constant);
-            total_rate += this->perehody[i]->constant;
-        }
-        for (int i = 0; i < this->perehody.size(); ++i)
-        {
-            now_consts[i] /= total_rate;
-        }
+    for (int i = 0; i < this->perehody.size(); ++i)
+    {
+        now_consts.push_back(this->perehody[i]->constant);
+        total_rate += this->perehody[i]->constant;
+    }
+    for (int i = 0; i < this->perehody.size(); ++i)
+    {
+        now_consts[i] /= total_rate;
+    }
 
-   //  std::cout << "Total transitions generated: " << perehody.size() << "\n";
+    //  std::cout << "Total transitions generated: " << perehody.size() << "\n";
 }

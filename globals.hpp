@@ -16,7 +16,7 @@ struct VectorBoolHash {
         return h;
     }
 };
-extern std::map<std::vector<int>, std::shared_ptr<loop>> loops_list; // объявление (не создаёт переменную)
+extern std::map<std::vector<int>, std::shared_ptr<loop>> loops_list;
 extern std::vector<std::shared_ptr<foldings>> foldings_list;
 extern std::string main_sequence;
 extern std::unordered_map<std::vector<bool>, int, VectorBoolHash> map;

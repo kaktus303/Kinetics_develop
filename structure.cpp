@@ -34,7 +34,6 @@ int structure::chooseNextState(const std::vector<double> &probabilities)
     }
     // Генератор случайных чисел
     // static thread_local std::mt19937 gen(std::random_device{}());
-    // Вычисляем сумму всех вероятностей (для нормализации, если нужно)
     static std::mt19937 gen(std::random_device{}());
 
     // Генерируем случайное число от 0 до sum
@@ -55,22 +54,21 @@ int structure::chooseNextState(const std::vector<double> &probabilities)
     // На случай округлений возвращаем последнее состояние
     return probabilities.size() - 1;
 }
-// ======================== Метод run ==========================
 double structure::get_Livetime(double lambda)
 {
     //static thread_local std::mt19937 gen(std::random_device{}());
     static std::mt19937 gen(std::random_device{}());
 
-    std::exponential_distribution<double> dist(lambda); // Экспоненциальное распределение
-    return dist(gen);                                   // Генерация случайного числа
+    std::exponential_distribution<double> dist(lambda); 
+    return dist(gen);                                  
 }
 void make_logging(std::shared_ptr<foldings> folding, double time, double now_time)
 {
-    std::ofstream file("trajectory.txt", std::ios::app); // открываем в режиме добавления
+    std::ofstream file("trajectory.txt", std::ios::app); 
 
     file << "Now time = " << "  " << now_time << "   " << "time = " << time << "   " << folding->bracket_dots(main_sequence.length()) << "\n";
 
-    file.close(); // закрываем файл
+    file.close(); 
 }
 void structure::run(bool logging, bool now_logging)
 {
