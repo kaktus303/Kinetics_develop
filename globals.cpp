@@ -15,6 +15,7 @@ int get_index(std::shared_ptr<foldings> f, int cur_length) {
             return it->second;   // уже существует
         }
         f->generate_perehods(cur_length);
+        f->checked = true;
         int idx = foldings_list.size();
         foldings_list.push_back(f);
         map[f->exists] = idx;

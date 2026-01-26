@@ -2,7 +2,13 @@
 #include "globals.hpp"
 #include <iostream>
 #include <fstream>
-
+void get_foldings_false()
+{
+    for(int i = 0; i < foldings_list.size(); ++i)
+    {
+        foldings_list[i]->checked = false;
+    }
+}
 structure::structure(std::shared_ptr<heliset> in_heliset, int length,
                      const std::string &ID_val)
     : ID(ID_val)
@@ -72,6 +78,7 @@ void structure::run(bool logging, bool now_logging)
     GlobalCount = 0.0;
     time = 0.0;
     int cur_length = 0;
+    int cur_length_old = 0;
 
     for (int i = 0; i < heliset_size; ++i)
         exists[i] = false;
@@ -79,18 +86,22 @@ void structure::run(bool logging, bool now_logging)
 
     while (time < Teta)
     {
-        cur_length = (int)k0 * time;
+        cur_length = (int) (k_gr * time);
+        // if(cur_length > main_sequence.length())
+        //     cur_length = main_sequence.length();
+        //std::cout << "\ncurrent length = " << cur_length;
         int index = 0;
         double total_rate = 0.0;
 
         index = get_index(folding, cur_length);
         folding = foldings_list[index];
-        if (cur_length < main_sequence.length())
+        if(cur_length != cur_length_old) get_foldings_false();
+        if (cur_length <= main_sequence.length()  && folding->checked == false)
         {
             folding->generate_perehods(cur_length);
         }
         if (folding->perehody.size() == 0)
-            LiveTime = 1.0 / k0;
+            LiveTime = 1.0 / k_gr;
         else
             LiveTime = get_Livetime(folding->total_rate);
 
@@ -114,6 +125,7 @@ void structure::run(bool logging, bool now_logging)
         // if (logging || now_logging)
         // make_logging(folding, time, LiveTime);
         GlobalCount++;
+        cur_length_old = cur_length;
     }
 
     // cout << "This is the end Teta = " << Teta << "Gloabalcount = " << GlobalCount << endl;

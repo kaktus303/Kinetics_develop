@@ -101,10 +101,12 @@ bool helix::check_helix(int curr_pos)
 {
     if (this->B < curr_pos && this->D < curr_pos && this->A < curr_pos && this->C < curr_pos)
     {
+        //std::cout << "True";
         return true;
     }
     else
     {
+        //std::cout << "False";
         return false;
     }
 }
