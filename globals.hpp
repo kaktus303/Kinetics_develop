@@ -24,4 +24,4 @@ extern double Teta;
 extern int M;
 extern int graph_step;
 
-int get_index(std::shared_ptr<foldings> f);
+int get_index(std::shared_ptr<foldings> f, int cur_lenght);

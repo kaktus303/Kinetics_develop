@@ -1,0 +1,5 @@
+Seq = ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucggugguucaguccacucaggccuacca
+M = 1000
+Time = 5
+L = 0.389337
+K = -13.5681

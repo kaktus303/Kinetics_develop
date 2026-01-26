@@ -23,8 +23,7 @@ public:
 
 };
 
-//==================================================
-// Класс RNA folding
+
 class foldings
 {
 public:
@@ -59,7 +58,7 @@ public:
     std::string bracket_dots(int sequence_length);
     std::vector<int> index_exists_true();
     std::vector<int> upper_helix(int k);
-    void generate_perehods();
+    void generate_perehods(int cur_pos);
     void print_folding(foldings f, std::string seq);
     void add_to_graph(double CurrTime, double LiveTime);
     void normalize_graph();

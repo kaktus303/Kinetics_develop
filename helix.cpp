@@ -8,7 +8,6 @@
 #include "helix.hpp"
 #include "globals.hpp"
 
-
 // Конструктор без скользящей петли
 helix::helix(int A_par, int B_par, int C_par, int D_par, const std::string &seq)
     : A(A_par), B(B_par), C(C_par), D(D_par), time_graph(graph_step, 0.0)
@@ -19,9 +18,8 @@ helix::helix(int A_par, int B_par, int C_par, int D_par, const std::string &seq)
     std::string temp = seq.substr(C, D - C + 1);
     Right.assign(temp.rbegin(), temp.rend());
     energy = energy_calculation(Right, Left);
-    //k_break_calculation();
+    // k_break_calculation();
 }
-
 
 // void helix::energy_calculation_slid(const std::string &slid_loop)
 // {
@@ -97,5 +95,16 @@ void helix::normalize_graph()
     for (double &v : time_graph)
     {
         v /= (M * dt);
+    }
+}
+bool helix::check_helix(int curr_pos)
+{
+    if (this->B < curr_pos && this->D < curr_pos && this->A < curr_pos && this->C < curr_pos)
+    {
+        return true;
+    }
+    else
+    {
+        return false;
     }
 }

@@ -3,10 +3,6 @@
 #include <iostream>
 #include <fstream>
 
-// ======================== Класс structure ==========================
-
-// ======================== Конструктор ==========================
-
 structure::structure(std::shared_ptr<heliset> in_heliset, int length,
                      const std::string &ID_val)
     : ID(ID_val)
@@ -16,7 +12,7 @@ structure::structure(std::shared_ptr<heliset> in_heliset, int length,
     heliset_size = in_heliset->heliset_size;
     exists.assign(heliset_size, false);
 
-    graph_3.assign(100, std::vector<double>(length, 0.0)); // rna1.graph_seq = 100 (пример)
+    graph_3.assign(100, std::vector<double>(length, 0.0));
 
     helix_rs2.resize(heliset_size);
     for (int i = 0; i < heliset_size; i++)
@@ -56,42 +52,47 @@ int structure::chooseNextState(const std::vector<double> &probabilities)
 }
 double structure::get_Livetime(double lambda)
 {
-    //static thread_local std::mt19937 gen(std::random_device{}());
+    // static thread_local std::mt19937 gen(std::random_device{}());
     static std::mt19937 gen(std::random_device{}());
 
-    std::exponential_distribution<double> dist(lambda); 
-    return dist(gen);                                  
+    std::exponential_distribution<double> dist(lambda);
+    return dist(gen);
 }
 void make_logging(std::shared_ptr<foldings> folding, double time, double now_time)
 {
-    std::ofstream file("trajectory.txt", std::ios::app); 
+    std::ofstream file("trajectory.txt", std::ios::app);
 
     file << "Now time = " << "  " << now_time << "   " << "time = " << time << "   " << folding->bracket_dots(main_sequence.length()) << "\n";
 
-    file.close(); 
+    file.close();
 }
 void structure::run(bool logging, bool now_logging)
 {
+    double LiveTime;
     GlobalCount = 0.0;
-    using namespace std;
-
     time = 0.0;
+    int cur_length = 0;
 
     for (int i = 0; i < heliset_size; ++i)
         exists[i] = false;
     folding = std::make_shared<foldings>(exists, heliset1);
-    
+
     while (time < Teta)
     {
-
+        cur_length = (int)k0 * time;
         int index = 0;
         double total_rate = 0.0;
 
-        index = get_index(folding);
-
+        index = get_index(folding, cur_length);
         folding = foldings_list[index];
-        
-        double LiveTime = get_Livetime(folding->total_rate);
+        if (cur_length < main_sequence.length())
+        {
+            folding->generate_perehods(cur_length);
+        }
+        if (folding->perehody.size() == 0)
+            LiveTime = 1.0 / k0;
+        else
+            LiveTime = get_Livetime(folding->total_rate);
 
         double time_start = time;
         double time_end = time + LiveTime;
@@ -108,9 +109,10 @@ void structure::run(bool logging, bool now_logging)
         // #pragma omp atomic
         foldings_list[index]->add_to_graph(time_start, LiveTime);
         time = time_end;
-        folding = std::make_shared<foldings>(*(folding->perehody[chooseNextState(folding->now_consts)]->structure));
-        //if (logging || now_logging)
-            //make_logging(folding, time, LiveTime);
+        if (folding->perehody.size() != 0)
+            folding = std::make_shared<foldings>(*(folding->perehody[chooseNextState(folding->now_consts)]->structure));
+        // if (logging || now_logging)
+        // make_logging(folding, time, LiveTime);
         GlobalCount++;
     }
 

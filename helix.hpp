@@ -27,7 +27,7 @@ public:
  
     helix(int A_par, int B_par, int C_par, int D_par, const std::string &seq);
 
-    double energy_calculation(std::string Left, std::string Right);
+    double energy_calculation(std::string Left, std::string Right); // подсчет энергии
 
     void energy_calculation_slid(const std::string &slid_loop);
 
@@ -35,11 +35,11 @@ public:
     int length() const;
 
     bool operator<(const helix &other) const;
-    double mismatchpartin();
-    double mismatchpartout();
-    void add_to_graph(double CurrTime, double LiveTime);
-    void normalize_graph();
-
+    double mismatchpartin(); // функкции для рассчета энергии
+    double mismatchpartout(); 
+    void add_to_graph(double CurrTime, double LiveTime); // создание графика времени
+    void normalize_graph(); // вспомогательная функция для графика времени
+    bool check_helix(int curr_pos);
 
     std::string to_string() const;
 };

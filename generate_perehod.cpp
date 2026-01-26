@@ -4,7 +4,7 @@
 #include <iostream>
 #include <cmath>
 
-void foldings::generate_perehods()
+void foldings::generate_perehods(int cur_pos)
 {
     // std::cout << "go go go\n";
     //  Очистим старые переходы
@@ -13,10 +13,10 @@ void foldings::generate_perehods()
     std::vector<bool> new_exists;
     now_consts.clear();
     total_rate = 0.0;
-    // 2️⃣ Генерация новых спиралей
+    //  Генерация новых спиралей
     for (int i = 0; i < heliset_size; ++i)
     {
-        if (!exists[i])
+        if (!exists[i] && heliset1->get(i)->check_helix(cur_pos))
         {
             // Проверяем совместимость с уже существующими спиралями
             bool allow = true;
@@ -49,7 +49,7 @@ void foldings::generate_perehods()
         }
     }
 
-    // 3️⃣ Разрушение существующих спиралей
+    //  Разрушение существующих спиралей
     for (int i = 0; i < heliset_size; ++i)
     {
         if (exists[i])
