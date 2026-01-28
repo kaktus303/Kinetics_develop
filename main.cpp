@@ -292,7 +292,7 @@ int main(int argc, char *argv[])
     f.loops_add();
     std::cout << "\n";
     std::cout << "\n";
-    f.generate_perehods(main_sequence.length());
+    f.generate_perehods();
     print_folding(f, sequence);
     std::cout << f.perehody.size() << "\n";
 

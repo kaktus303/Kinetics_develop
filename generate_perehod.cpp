@@ -4,7 +4,7 @@
 #include <iostream>
 #include <cmath>
 
-void foldings::generate_perehods(int cur_pos)
+void foldings::generate_perehods()
 {
     // std::cout << "go go go\n";
     //  Очистим старые переходы
@@ -16,7 +16,7 @@ void foldings::generate_perehods(int cur_pos)
     //  Генерация новых спиралей
     for (int i = 0; i < heliset_size; ++i)
     {
-        if (!exists[i] && heliset1->get(i)->check_helix(cur_pos))
+        if (!exists[i])
         {
             // Проверяем совместимость с уже существующими спиралями
             bool allow = true;
@@ -68,15 +68,28 @@ void foldings::generate_perehods(int cur_pos)
             perehody.push_back(std::make_shared<perehod>(next_state, k));
         }
     }
-    for (int i = 0; i < this->perehody.size(); ++i)
+
+    //  std::cout << "Total transitions generated: " << perehody.size() << "\n";
+}
+void foldings::make_now_perehods(std::vector<int> not_now_helices)
+{
+    now_perehody.clear();
+    now_consts.clear();
+    total_rate = 0.0;
+    for (int i = 0; i < perehody.size(); ++i)
     {
-        now_consts.push_back(this->perehody[i]->constant);
-        total_rate += this->perehody[i]->constant;
+        if (perehody[i]->structure->can_be_now(not_now_helices))
+        {
+            now_perehody.push_back(perehody[i]);
+        }
     }
-    for (int i = 0; i < this->perehody.size(); ++i)
+    for (int i = 0; i < this->now_perehody.size(); ++i)
+    {
+        now_consts.push_back(this->now_perehody[i]->constant);
+        total_rate += this->now_perehody[i]->constant;
+    }
+    for (int i = 0; i < this->now_perehody.size(); ++i)
     {
         now_consts[i] /= total_rate;
     }
-
-    //  std::cout << "Total transitions generated: " << perehody.size() << "\n";
 }

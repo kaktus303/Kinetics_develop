@@ -28,6 +28,7 @@ class foldings
 {
 public:
     std::vector<std::shared_ptr<perehod>> perehody;
+    std::vector<std::shared_ptr<perehod>> now_perehody;
     std::vector<double> outside_const;
     bool checked = false;
     void *owner_group = nullptr;
@@ -58,9 +59,10 @@ public:
     std::string bracket_dots(int sequence_length);
     std::vector<int> index_exists_true();
     std::vector<int> upper_helix(int k);
-    void generate_perehods(int cur_pos);
+    void generate_perehods();
     void print_folding(foldings f, std::string seq);
     void add_to_graph(double CurrTime, double LiveTime);
     void normalize_graph();
-
+    void make_now_perehods(std::vector<int> not_now_helices);
+    bool can_be_now(std::vector<int> not_now_helices);
 };

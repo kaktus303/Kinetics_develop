@@ -44,7 +44,8 @@ foldings::foldings(const foldings &f)
       time_graph(f.time_graph),
       perehody(f.perehody),
       total_rate(f.total_rate),
-      now_consts(f.now_consts)
+      now_consts(f.now_consts),
+      now_perehody(f.now_perehody)
 {
 }
 
@@ -286,4 +287,12 @@ void foldings::normalize_graph()
         v /= (M * dt);
     }
     time_graph.insert(time_graph.begin(), 0.0);
+}
+bool foldings::can_be_now(std::vector<int> not_now_helices)
+{
+    for (int i = 0; i < not_now_helices.size(); ++i)
+    {
+        if(exists[not_now_helices[i]] == 1) return false;
+    }
+    return true;
 }

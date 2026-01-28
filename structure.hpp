@@ -51,4 +51,6 @@ public:
 private:
     int chooseNextState(const std::vector<double> &probabilities);
     double get_Livetime(double K);
+    void get_foldings_false();
+    std::vector<int> get_not_now_helices(int cur_lenght);
 };

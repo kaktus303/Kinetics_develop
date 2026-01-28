@@ -8,13 +8,14 @@ std::string main_sequence;
 double Teta;
 int M;
 int graph_step;
-int get_index(std::shared_ptr<foldings> f, int cur_length) {
+int get_index(std::shared_ptr<foldings> f, std::vector<int> not_now_helices) {
         auto it = map.find(f->exists);
 
         if (it != map.end()) {
             return it->second;   // уже существует
         }
-        f->generate_perehods(cur_length);
+        f->generate_perehods();
+        f->make_now_perehods(not_now_helices);
         f->checked = true;
         int idx = foldings_list.size();
         foldings_list.push_back(f);
