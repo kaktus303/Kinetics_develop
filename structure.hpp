@@ -46,7 +46,7 @@ public:
               int length,
               const std::string &ID_val);
 
-    void run(bool logging, bool now_logging);
+    void run(bool logging, bool now_logging, bool end_flag);
 
 private:
     int chooseNextState(const std::vector<double> &probabilities);

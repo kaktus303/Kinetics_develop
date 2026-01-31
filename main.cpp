@@ -307,7 +307,7 @@ int main(int argc, char *argv[])
             if (i == 0)
             {
                 auto start = std::chrono::high_resolution_clock::now();
-                s.run(traj, traj);
+                s.run(traj, traj, true);
                 auto end = std::chrono::high_resolution_clock::now();
                 auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
                 make_logging_main(i, duration, heliset1->helices.size(), foldings_list.size(), s.GlobalCount, M);
@@ -315,7 +315,7 @@ int main(int argc, char *argv[])
             else
             {
                 auto start = std::chrono::high_resolution_clock::now();
-                s.run(false, false);
+                s.run(false, false, false);
                 auto end = std::chrono::high_resolution_clock::now();
                 auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
                 make_logging_main(i, duration, heliset1->helices.size(), foldings_list.size(), s.GlobalCount, M);
@@ -325,11 +325,11 @@ int main(int argc, char *argv[])
         {
             if (i == 0)
             {
-                s.run(traj, traj);
+                s.run(traj, traj, true);
             }
             else
             {
-                s.run(false, false);
+                s.run(false, false, false);
             }
         }
         if (see)

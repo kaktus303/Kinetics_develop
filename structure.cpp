@@ -91,10 +91,19 @@ void make_logging(std::shared_ptr<foldings> folding, double time, double now_tim
 
     file.close();
 }
-void structure::run(bool logging, bool now_logging)
+void print_lim_if_file(double end_time)
+{
+    std::ofstream file("run_info.txt", std::ios::app); // открываем в режиме добавления
+
+    file << "\nsequence formation end = " << end_time;
+
+    file.close(); // закрываем файл
+}
+void structure::run(bool logging, bool now_logging, bool end_flag)
 {
     double LiveTime;
-    GlobalCount = 0.0;
+    GlobalCount = 0.0; 
+    //bool end_flag = true;
     time = 0.0;
     int cur_length = 0;
     int cur_length_old = -1;
@@ -115,6 +124,11 @@ void structure::run(bool logging, bool now_logging)
         {
             // get_foldings_false();
             not_now_helices = get_not_now_helices(cur_length);
+            if (cur_length == main_sequence.length() && end_flag == true)
+            {
+                print_lim_if_file(time);
+                end_flag = false;
+            }
             renew_foldings_list(not_now_helices);
         }
 
