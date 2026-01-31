@@ -1,4 +1,0 @@
-Seq = ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucggugguucaguccacucaggccuacca
-M = 1000
-Time = 5
-sequence formation end = 1.25014
