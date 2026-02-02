@@ -201,12 +201,16 @@ void loop::energy_calculation()
         break;
     }
 
-    ////////////////////////////////
-    // 3️⃣ Мультипетля
+        ////////////////////////////////
+        // 3️⃣ Мультипетля
+        ////////////////////////
+    // 3️⃣ Мультипетля (по модели Jaeger 1989)
     default:
     {
-        // std::cout << "|||found multiloop|||\n";
-        loop_length = 0;
+        // 1. Подсчитываем общую длину одноцепочечных регионов
+        int single_strand_length = 0;
+        int num_branches = output_helix.size() + 1; // +1 для входной спирали
+
         this->sort(); // сортируем выходные спирали
 
         int in_index = input_helix;
@@ -214,41 +218,78 @@ void loop::energy_calculation()
         int in_C = in_helix->C;
         int output_count = static_cast<int>(output_helix.size());
 
-        for (int i = 0; i < output_count; ++i)
+        // Длина между входной спиралью и первой выходной
+        if (output_count > 0)
         {
-            int out_index = output_helix[i];
-            std::shared_ptr<helix> out_helix = heliset1->get(out_index);
+            int first_out_index = output_helix[0];
+            std::shared_ptr<helix> first_out_helix = heliset1->get(first_out_index);
+            single_strand_length += (first_out_helix->A - in_helix->B - 1);
+        }
 
-            int out_A = out_helix->A;
-            int out_D = out_helix->D;
+        // Длины между выходными спиралями
+        for (int i = 0; i < output_count - 1; ++i)
+        {
+            int out_index1 = output_helix[i];
+            int out_index2 = output_helix[i + 1];
+            std::shared_ptr<helix> out_helix1 = heliset1->get(out_index1);
+            std::shared_ptr<helix> out_helix2 = heliset1->get(out_index2);
+            single_strand_length += (out_helix2->A - out_helix1->D - 1);
+        }
 
-            if (out_A > in_B)
-                loop_length += (out_A - in_B - 1);
+        // Длина между последней выходной спиралью и входной
+        if (output_count > 0)
+        {
+            int last_out_index = output_helix[output_count - 1];
+            std::shared_ptr<helix> last_out_helix = heliset1->get(last_out_index);
+            single_strand_length += (in_helix->C - last_out_helix->D - 1);
+        }
 
-            // Проверяем на скользящую спираль
-            int slid_index = heliset1->Compatible[in_index][out_index];
+        // 2. Учитываем скользящие спирали (если есть)
+        // Проверяем все пары спиралей на скольжение
+        std::vector<int> all_helixes;
+        all_helixes.push_back(input_helix);
+        all_helixes.insert(all_helixes.end(), output_helix.begin(), output_helix.end());
+
+        for (size_t i = 0; i < all_helixes.size(); ++i)
+        {
+            int next_idx = (i + 1) % all_helixes.size();
+            int slid_index = heliset1->Compatible[all_helixes[i]][all_helixes[next_idx]];
             if (slid_index > 0)
             {
                 std::shared_ptr<slid_helix> sh = heliset1->slid_heliset_array[slid_index];
-                loop_length += sh->cross;
+                single_strand_length += sh->cross;
             }
-
-            in_B = out_D;
-            in_index = out_index;
         }
 
-        if ((in_C - in_B - 1) >= 0)
-            loop_length += (in_C - in_B - 1);
+        // 3. Расчет энергии по модели Jaeger 1989
+        // Используем те же параметры, что и в GA:
+        // E = 500 * (-46 - 4 * single_strand_length - num_branches)
+        // Энергия в 0.1 ккал/моль (как в GA)
 
-        int slid_index = heliset1->Compatible[in_index][input_helix];
-        if (slid_index > 0)
+        double multi_loop_energy = 500.0 * (-46.0 - 4.0 * single_strand_length - num_branches);
+
+        // 4. Добавляем энергии терминальных mismatches для каждой спирали
+        double mismatch_energy = 0.0;
+
+        // Для входной спирали
+        mismatch_energy += heliset1->get(input_helix)->mismatchpartin() * 100; // в 0.1 ккал/моль
+
+        // Для каждой выходной спирали
+        for (int out_idx : output_helix)
         {
-            std::shared_ptr<slid_helix> sh = heliset1->slid_heliset_array[slid_index];
-            loop_length += sh->cross;
+            mismatch_energy += heliset1->get(out_idx)->mismatchpartout() * 100;
         }
 
-        loop_length += output_count; 
-        internal_energy(loop_length);
+        // 5. Итоговая энергия мультипетли
+        energy = (multi_loop_energy + mismatch_energy)/100;
+
+        // Для отладки (можно удалить):
+        // std::cout << "Multiloop: ss_len=" << single_strand_length
+        //           << ", branches=" << num_branches
+        //           << ", E_multi=" << multi_loop_energy
+        //           << ", E_mismatch=" << mismatch_energy
+        //           << ", E_total=" << energy << std::endl;
+
         break;
     }
     }
