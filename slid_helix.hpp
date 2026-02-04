@@ -4,7 +4,7 @@
 #include <algorithm>
 #include "helix.hpp"
 using namespace GlobalConstants;
-
+class helix;
 class slid_helix
 {
 public:

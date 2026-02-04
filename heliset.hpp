@@ -4,8 +4,8 @@
 #include <memory>
 #include <algorithm>
 #include "helix.hpp"
-#include "slid_helix.hpp"
 
+class helix;
 class heliset
 {
 public:
@@ -13,8 +13,8 @@ public:
     std::vector<std::vector<int>> bind_pairs;
     int heliset_size = 0;
 
-    std::vector<std::shared_ptr<slid_helix>> slid_heliset_process;
-    std::vector<std::shared_ptr<slid_helix>> slid_heliset_array;
+    // std::vector<std::shared_ptr<slid_helix>> slid_heliset_process;
+    // std::vector<std::shared_ptr<slid_helix>> slid_heliset_array;
     std::vector<std::shared_ptr<helix>> helices;
 
     heliset(const std::string s);

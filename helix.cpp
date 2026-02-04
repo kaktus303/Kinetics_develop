@@ -110,3 +110,11 @@ bool helix::check_helix(int curr_pos)
         return false;
     }
 }
+void helix::get_pairs()
+{
+    int helix_length = B - A + 1;
+    for(int i = 0; i < helix_length; ++i)
+    {
+        pairs.push_back(Kinetics::pair(A + i, D - i));
+    }
+}

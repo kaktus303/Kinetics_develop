@@ -5,6 +5,8 @@
 #include <sstream>
 #include <iostream>
 #include "constants.h"
+#include "pair.hpp"
+
 using namespace GlobalConstants;
 
 class helix
@@ -23,6 +25,7 @@ public:
     // === Энергетические параметры ===
     double energy = 0.0;       ///< энергия шпильки, кал/моль
     double k_break = 0.0;      ///< константа разрушения, c⁻¹
+    std::vector<Kinetics::pair> pairs;
     std::vector<double> graph; ///< графическая информация (энергия vs длина, опционально)
  
     helix(int A_par, int B_par, int C_par, int D_par, const std::string &seq);
@@ -40,6 +43,6 @@ public:
     void add_to_graph(double CurrTime, double LiveTime); // создание графика времени
     void normalize_graph(); // вспомогательная функция для графика времени
     bool check_helix(int curr_pos);
-
+    void get_pairs();
     std::string to_string() const;
 };

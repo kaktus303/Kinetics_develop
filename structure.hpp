@@ -8,6 +8,7 @@
 #include <random>
 #include <cstdio>
 #include "helix.hpp"
+#include "pair.hpp"
 #include "heliset.hpp"
 #include "folding.hpp"
 #include <iostream>

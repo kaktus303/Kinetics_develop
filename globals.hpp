@@ -7,6 +7,8 @@
 #include <map>
 #include "folding.hpp"
 #include <unordered_map>
+class loop;
+class foldings;
 struct VectorBoolHash {
     std::size_t operator()(const std::vector<bool>& v) const {
         std::size_t h = 0;

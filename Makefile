@@ -12,16 +12,17 @@ CXX := g++
 #        slid_helix.cpp \
 #        structure.cpp
 SRC := 	   globals.cpp \
+	   pair.cpp \
 		main.cpp \
        helix.cpp \
 	   heliset.cpp \
 	   energy_calculations.cpp \
 	   folding.cpp \
-	   slid_helix.cpp \
 	   generate_perehod.cpp \
 	   perehod.cpp \
  	   structure.cpp \
- 	   approxim.cpp
+ 	   approxim.cpp \
+
 
 OBJ := $(SRC:.cpp=.o)
 TARGET := rna_simulator

@@ -175,31 +175,31 @@ std::string foldings::bracket_dots(int sequence_length)
     // 4️⃣ Если есть скользящие петли (slid_helix)
     std::ostringstream slid_helises_stream;
 
-    if (!slid_index.empty())
-    {
-        // убираем дубликаты индексов
-        std::sort(slid_index.begin(), slid_index.end());
-        slid_index.erase(std::unique(slid_index.begin(), slid_index.end()), slid_index.end());
+    // if (!slid_index.empty())
+    // {
+    //     // убираем дубликаты индексов
+    //     std::sort(slid_index.begin(), slid_index.end());
+    //     slid_index.erase(std::unique(slid_index.begin(), slid_index.end()), slid_index.end());
 
-        for (int idx : slid_index)
-        {
-            std::shared_ptr<slid_helix> helix1 = heliset1->slid_heliset_array[idx];
-            if (!helix1)
-                continue;
+    //     for (int idx : slid_index)
+    //     {
+    //          std::shared_ptr<slid_helix> helix1 = heliset1->slid_heliset_array[idx];
+    //         if (!helix1)
+    //             continue;
 
-            slid_helises_stream << helix1->toString(); // добавляем строковое описание
+    //         slid_helises_stream << helix1->toString(); // добавляем строковое описание
 
-            // Левая и правая пары плеч
-            for (int j = helix1->A1; j <= helix1->B1 && j < sequence_length; ++j)
-                output_folding[j] = '(';
-            for (int j = helix1->C1; j <= helix1->D1 && j < sequence_length; ++j)
-                output_folding[j] = ')';
-            for (int j = helix1->A2; j <= helix1->B2 && j < sequence_length; ++j)
-                output_folding[j] = '(';
-            for (int j = helix1->C2; j <= helix1->D2 && j < sequence_length; ++j)
-                output_folding[j] = ')';
-        }
-    }
+    //         // Левая и правая пары плеч
+    //         for (int j = helix1->A1; j <= helix1->B1 && j < sequence_length; ++j)
+    //             output_folding[j] = '(';
+    //         for (int j = helix1->C1; j <= helix1->D1 && j < sequence_length; ++j)
+    //             output_folding[j] = ')';
+    //         for (int j = helix1->A2; j <= helix1->B2 && j < sequence_length; ++j)
+    //             output_folding[j] = '(';
+    //         for (int j = helix1->C2; j <= helix1->D2 && j < sequence_length; ++j)
+    //             output_folding[j] = ')';
+    //     }
+    // }
 
     // 5️⃣ Формируем финальную строку
     std::string result(output_folding.begin(), output_folding.end());
@@ -295,4 +295,17 @@ bool foldings::can_be_now(std::vector<int> not_now_helices)
         if(exists[not_now_helices[i]] == 1) return false;
     }
     return true;
+}
+void foldings::get_pairs()
+{
+    for(int i = 0; i < exists.size(); ++i)
+    {
+        if(exists[i])
+        {
+            for(int j = 0; j < heliset1->get(i)->pairs.size();++j)
+            {
+                pairs.push_back(heliset1->get(i)->pairs[j]);
+            }
+        }
+    }
 }

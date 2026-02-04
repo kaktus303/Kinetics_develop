@@ -106,7 +106,7 @@ void print_in_file(std::string s)
         for (int i = 0; i < foldings_list.size(); ++i)
         {
             foldings_list[i]->normalize_graph();
-            out << "FOLDING № " << i << "\n";
+            out << "======================================================FOLDING № " << i << "======================================================\n";
             out << foldings_list[i]->bracket_dots(s.length()) << "\n";
             out << "Folding Energy = " << foldings_list[i]->folding_energy << "\n";
             out << "Loops Energy = " << foldings_list[i]->loops_energy << "\n";
@@ -117,6 +117,11 @@ void print_in_file(std::string s)
                 {
                     out << j << ", ";
                 }
+            }
+            out << "\n";
+            for (int j = 0; j < foldings_list[i]->pairs.size(); ++j)
+            {
+                out << foldings_list[i]->pairs[j].A << " : " << foldings_list[i]->pairs[j].B << ", ";
             }
             out << "\nTime Graph : \n";
             for (int j = 0; j < foldings_list[i]->time_graph.size(); ++j)
@@ -185,7 +190,7 @@ void print_heliset(std::shared_ptr<heliset> heliset1)
     for (int i = 0; i < heliset1->helices.size(); ++i)
     {
         heliset1->helices[i]->normalize_graph();
-        out << "Helix № " << i << "\n"
+        out << "======================================================Helix № " << i << "======================================================\n"
             << heliset1->helices[i]->A << "::" << heliset1->helices[i]->B << "  --  " << heliset1->helices[i]->C << "::" << heliset1->helices[i]->D << "\n"
             << "Energy = " << heliset1->helices[i]->energy << "\n"
             << helix_dot_brackets(heliset1->helices[i]) << "\n";
@@ -338,6 +343,10 @@ int main(int argc, char *argv[])
     auto global_end = std::chrono::high_resolution_clock::now();
     auto global_duration = std::chrono::duration_cast<std::chrono::seconds>(global_end - global_start);
     into_log_global_time(global_duration);
+    for (int i = 0; i < foldings_list.size(); ++i)
+    {
+        foldings_list[i]->get_pairs();
+    }
     std::sort(
         foldings_list.begin(),
         foldings_list.end(),
@@ -349,7 +358,7 @@ int main(int argc, char *argv[])
     print_in_file(sequence);
     print_heliset(heliset1);
 
-    std::cout << get_stacionar(0)/get_stacionar(1) << " ====  " << get_Bolzman_factor(0)/get_Bolzman_factor(1) << "\n";
+    std::cout << get_stacionar(0) / get_stacionar(1) << " ====  " << get_Bolzman_factor(0) / get_Bolzman_factor(1) << "\n";
     get_approxim(0);
     return 0;
 }

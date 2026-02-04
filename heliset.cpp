@@ -319,6 +319,10 @@ heliset::heliset(const std::string s)
             }
         }
     }
+    for(int i = 0; i < helices.size(); ++i)
+    {
+        helices[i]->get_pairs();
+    }
 }
 
 // Вспомогательные методы

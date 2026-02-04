@@ -1,0 +1,6 @@
+Seq = GGGAAACCC
+M = 1000
+Time = 3
+sequence formation end = 0.15
+L = 0.900803
+K = -6.20582

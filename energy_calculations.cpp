@@ -5,7 +5,6 @@
 #include "globals.hpp"
 #include <cctype>
 using namespace GlobalConstants;
-using namespace std;
 // namespace std;
 
 double helix::energy_calculation(const std::string Left, const std::string Right)
@@ -191,11 +190,11 @@ void loop::energy_calculation()
 
         // Проверяем, не образуют ли они скользящую спираль
         int slid_index = heliset1->Compatible[input_helix][out_index];
-        if (slid_index > 0)
-        {
-            std::shared_ptr<slid_helix> sh = heliset1->slid_heliset_array[slid_index];
-            loop_length += sh->cross;
-        }
+        // if (slid_index > 0)
+        // {
+        //     std::shared_ptr<slid_helix> sh = heliset1->slid_heliset_array[slid_index];
+        //     loop_length += sh->cross;
+        // }
 
         internal_energy(loop_length);
         break;
@@ -227,11 +226,11 @@ void loop::energy_calculation()
 
             // Проверяем на скользящую спираль
             int slid_index = heliset1->Compatible[in_index][out_index];
-            if (slid_index > 0)
-            {
-                std::shared_ptr<slid_helix> sh = heliset1->slid_heliset_array[slid_index];
-                loop_length += sh->cross;
-            }
+            // if (slid_index > 0)
+            // {
+            //     std::shared_ptr<slid_helix> sh = heliset1->slid_heliset_array[slid_index];
+            //     loop_length += sh->cross;
+            // }
 
             in_B = out_D;
             in_index = out_index;
@@ -241,11 +240,11 @@ void loop::energy_calculation()
             loop_length += (in_C - in_B - 1);
 
         int slid_index = heliset1->Compatible[in_index][input_helix];
-        if (slid_index > 0)
-        {
-            std::shared_ptr<slid_helix> sh = heliset1->slid_heliset_array[slid_index];
-            loop_length += sh->cross;
-        }
+        // if (slid_index > 0)
+        // {
+        //     std::shared_ptr<slid_helix> sh = heliset1->slid_heliset_array[slid_index];
+        //     loop_length += sh->cross;
+        // }
 
         loop_length += output_count; 
         internal_energy(loop_length);

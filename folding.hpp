@@ -2,11 +2,15 @@
 #include <vector>
 #include <memory>
 #include <string>
+#include "pair.hpp"
 #include "heliset.hpp"
 #include "perehod.hpp"
 #include "constants.h"
+
 using namespace GlobalConstants;
 class perehod;
+class pair;
+class heliset;
 class loop
 {
 public:
@@ -45,6 +49,7 @@ public:
     double livetime = 0.0;
     std::vector<double> time_graph;
     std::vector<double> now_consts;
+    std::vector<Kinetics::pair> pairs;
 
     // Конструкторы
     foldings(std::vector<bool> exists1, std::shared_ptr<heliset> in_heliset);
@@ -65,4 +70,5 @@ public:
     void normalize_graph();
     void make_now_perehods(std::vector<int> not_now_helices);
     bool can_be_now(std::vector<int> not_now_helices);
+    void get_pairs();
 };
