@@ -114,7 +114,8 @@ void structure::run(bool logging, bool now_logging, bool end_flag)
 
     while (time < Teta)
     {
-        cur_length = (int)(k_gr * time);
+        if(k_gr > 0) cur_length = (int)(k_gr * time);
+        else cur_length = main_sequence.length();
         // if(cur_length > main_sequence.length())
         //     cur_length = main_sequence.length();
         // std::cout << "\ncurrent length = " << cur_length;
@@ -146,6 +147,7 @@ void structure::run(bool logging, bool now_logging, bool end_flag)
 
         double time_start = time;
         double time_end = time + LiveTime;
+        folding->livetime += LiveTime;
         for (int i = 0; i < heliset1->heliset_size; ++i)
         {
             if (folding->exists[i])

@@ -110,6 +110,7 @@ void print_in_file(std::string s)
             out << foldings_list[i]->bracket_dots(s.length()) << "\n";
             out << "Folding Energy = " << foldings_list[i]->folding_energy << "\n";
             out << "Loops Energy = " << foldings_list[i]->loops_energy << "\n";
+            out << "Metric = " << foldings_list[i]->metric << "\n";
             out << "Helises:\n";
             for (int j = 0; j < foldings_list[i]->exists.size(); ++j)
             {
@@ -118,11 +119,12 @@ void print_in_file(std::string s)
                     out << j << ", ";
                 }
             }
-            out << "\n";
+            out << "\nPairs :";
             for (int j = 0; j < foldings_list[i]->pairs.size(); ++j)
             {
                 out << foldings_list[i]->pairs[j].A << " : " << foldings_list[i]->pairs[j].B << ", ";
             }
+            out << "\nLivetime = " << foldings_list[i]->livetime;
             out << "\nTime Graph : \n";
             for (int j = 0; j < foldings_list[i]->time_graph.size(); ++j)
             {
@@ -224,6 +226,7 @@ int main(int argc, char *argv[])
     M = 100;
     Teta = 5;
     graph_step = 100;
+    k_gr = 60;
     bool logs = false;
     bool traj = false;
     bool see = false;
@@ -279,6 +282,17 @@ int main(int argc, char *argv[])
         else if (arg == "-see")
         {
             see = true;
+        }
+        else if (arg == "-kgr" && i + 1 < argc)
+        {
+            try
+            {
+                k_gr = std::stoi(argv[++i]);
+            }
+            catch (const std::exception &e)
+            {
+                std::cerr << "Ошибка: после -m должно быть число." << std::endl;
+            }
         }
     }
     std::ofstream file("run_info.txt", std::ios::app); // открываем в режиме добавления
@@ -346,7 +360,9 @@ int main(int argc, char *argv[])
     for (int i = 0; i < foldings_list.size(); ++i)
     {
         foldings_list[i]->get_pairs();
+        foldings_list[i]->livetime /= M;
     }
+
     std::sort(
         foldings_list.begin(),
         foldings_list.end(),
@@ -355,9 +371,43 @@ int main(int argc, char *argv[])
         {
             return a->time_graph[a->time_graph.size() - 1] > b->time_graph[b->time_graph.size() - 1]; // сортировка по возрастанию
         });
+    double sum = 0.0;
+    for (int i = 0; i < foldings_list.size(); ++i)
+    {
+        double nucl = 0;
+        for (int k = 0; k < foldings_list[0]->pairs.size(); ++k)
+        {
+            for (int j = 0; j < foldings_list[i]->pairs.size(); ++j)
+            {
+                if ((foldings_list[0]->pairs[k].A == foldings_list[i]->pairs[j].A && foldings_list[0]->pairs[k].B == foldings_list[i]->pairs[j].B) ||
+                    (foldings_list[0]->pairs[k].A == foldings_list[i]->pairs[j].B && foldings_list[0]->pairs[k].B == foldings_list[i]->pairs[j].A))
+                {
+                    nucl += 1;
+                    break;
+                }
+            }
+        }
+        foldings_list[i]->metric = nucl / foldings_list[0]->pairs.size();
+    }
+    double sum1 = 0.0;
+    for (int i = 0; i < foldings_list.size(); ++i)
+    {
+        sum1 += foldings_list[i]->metric;
+    }
+    sum1 /= foldings_list.size();
+    double weighted_metric_sum = 0.0;
+    for (auto &f : foldings_list)
+    {
+        weighted_metric_sum += (f->metric * f->livetime);
+    }
+    double final_metric = weighted_metric_sum / Teta; // Teta — общее время симуляции
     print_in_file(sequence);
     print_heliset(heliset1);
+    std::ofstream file1("run_info.txt", std::ios::app); // открываем в режиме добавления
 
+    file1 << "\nMetric = " << final_metric;
+
+    file1.close(); // закрываем файл
     std::cout << get_stacionar(0) / get_stacionar(1) << " ====  " << get_Bolzman_factor(0) / get_Bolzman_factor(1) << "\n";
     get_approxim(0);
     return 0;

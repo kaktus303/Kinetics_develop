@@ -59,7 +59,7 @@ def get_data(k, use_hel_mode):
                 if use_hel_mode:
                     data_line = lines[i + 5].strip()
                 else:
-                    data_line = lines[i + 8].strip()
+                    data_line = lines[i + 10].strip()
                 values = [float(val) for val in data_line.split()]
                 return values
 

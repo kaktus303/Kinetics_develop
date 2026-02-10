@@ -25,5 +25,5 @@ extern std::unordered_map<std::vector<bool>, int, VectorBoolHash> map;
 extern double Teta;
 extern int M;
 extern int graph_step;
-
+extern int k_gr;
 int get_index(std::shared_ptr<foldings> f, std::vector<int> not_now_helices);

@@ -8,6 +8,7 @@ std::string main_sequence;
 double Teta;
 int M;
 int graph_step;
+int k_gr;
 int get_index(std::shared_ptr<foldings> f, std::vector<int> not_now_helices) {
         auto it = map.find(f->exists);
 

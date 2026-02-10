@@ -36,7 +36,7 @@ public:
     std::vector<double> outside_const;
     bool checked = false;
     void *owner_group = nullptr;
-
+    double livetime = 0.0;
     std::vector<int8_t> down_loop;
     std::vector<int8_t> up_loop;
     std::shared_ptr<heliset> heliset1;
@@ -46,11 +46,10 @@ public:
     double folding_energy = 0.0;
     double loops_energy = 0.0;
     std::vector<bool> exists;
-    double livetime = 0.0;
     std::vector<double> time_graph;
     std::vector<double> now_consts;
     std::vector<Kinetics::pair> pairs;
-
+    double metric;
     // Конструкторы
     foldings(std::vector<bool> exists1, std::shared_ptr<heliset> in_heliset);
     foldings(const foldings &f);
