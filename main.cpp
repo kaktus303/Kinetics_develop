@@ -371,7 +371,6 @@ int main(int argc, char *argv[])
         {
             return a->time_graph[a->time_graph.size() - 1] > b->time_graph[b->time_graph.size() - 1]; // сортировка по возрастанию
         });
-    double sum = 0.0;
     for (int i = 0; i < foldings_list.size(); ++i)
     {
         double nucl = 0;
@@ -389,23 +388,36 @@ int main(int argc, char *argv[])
         }
         foldings_list[i]->metric = nucl / foldings_list[0]->pairs.size();
     }
-    double sum1 = 0.0;
-    for (int i = 0; i < foldings_list.size(); ++i)
-    {
-        sum1 += foldings_list[i]->metric;
-    }
-    sum1 /= foldings_list.size();
+
+    // sum1 /= foldings_list.size();
     double weighted_metric_sum = 0.0;
     for (auto &f : foldings_list)
     {
         weighted_metric_sum += (f->metric * f->livetime);
     }
+    std::vector<double> metric_graph;
+
     double final_metric = weighted_metric_sum / Teta; // Teta — общее время симуляции
     print_in_file(sequence);
     print_heliset(heliset1);
-    std::ofstream file1("run_info.txt", std::ios::app); // открываем в режиме добавления
 
-    file1 << "\nMetric = " << final_metric;
+    std::ofstream file1("run_info.txt", std::ios::app); // открываем в режиме добавления
+    double sum = 0.0;
+    for (int j = 0; j < foldings_list[0]->time_graph.size(); ++j)
+    {
+        sum = 0.0;
+        for (int i = 0; i < foldings_list.size(); ++i)
+        {
+            sum += foldings_list[i]->metric * foldings_list[i]->time_graph[j];
+        }
+        metric_graph.push_back(sum);
+    }
+
+    file1 << "\nMetric =";
+    for(int i = 0; i < metric_graph.size(); ++i)
+    {
+        file1 << " " << metric_graph[i];
+    }
 
     file1.close(); // закрываем файл
     std::cout << get_stacionar(0) / get_stacionar(1) << " ====  " << get_Bolzman_factor(0) / get_Bolzman_factor(1) << "\n";
