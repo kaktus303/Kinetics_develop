@@ -4,8 +4,16 @@
 #include <memory>
 #include <algorithm>
 #include "helix.hpp"
-
+#include "pair.hpp"
 class helix;
+class pairset
+{
+    public:
+    std::vector<Kinetics::pair> pairs;
+    std::vector<std::vector<int>> Compatible;
+
+    pairset(const std::string sequence);
+};
 class heliset
 {
 public:
