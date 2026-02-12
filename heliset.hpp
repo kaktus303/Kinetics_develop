@@ -12,7 +12,7 @@ class pairset
     std::vector<Kinetics::pair> pairs;
     std::vector<std::vector<int>> Compatible;
 
-    pairset(const std::string sequence);
+    pairset();
 };
 class heliset
 {

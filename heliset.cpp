@@ -7,6 +7,49 @@
 #include "heliset.hpp"
 #include "globals.hpp"
 using namespace GlobalConstants;
+pairset::pairset()
+{
+    for (int i = 0; i < main_sequence.length(); ++i)
+    {
+        for (int j = i + 1; j < main_sequence.length(); ++j)
+        {
+            if ((main_sequence[i] == 'c' && main_sequence[j] == 'g') ||
+                (main_sequence[i] == 'g' && main_sequence[j] == 'c') ||
+                (main_sequence[i] == 'a' && main_sequence[j] == 'u') ||
+                (main_sequence[i] == 'u' && main_sequence[j] == 'a') ||
+                (main_sequence[i] == 'g' && main_sequence[j] == 'u') ||
+                (main_sequence[i] == 'u' && main_sequence[j] == 'g'))
+                pairs.push_back(Kinetics::pair(i, j));
+        }
+    }
+    for (int i = 0; i < pairs.size(); ++i)
+    {
+        for (int j = i; j < pairs.size(); ++j)
+        {
+            if (i == j)
+                Compatible[i][j] = 0;
+            else if (pairs[i].A == pairs[j].A ||
+                     pairs[i].B == pairs[j].B ||
+                     pairs[i].B == pairs[j].A ||
+                     pairs[i].A == pairs[j].B)
+            {
+                Compatible[i][j] = 0;
+                Compatible[j][i] = 0;
+            }
+            else if ((pairs[i].A < pairs[j].A && pairs[i].B < pairs[j].B) ||
+                     (pairs[i].A > pairs[j].A && pairs[i].B > pairs[j].B))
+            {
+                Compatible[i][j] = 0;
+                Compatible[j][i] = 0;
+            }
+            else
+            {
+                Compatible[i][j] = 1;
+                Compatible[j][i] = 1;
+            }
+        }
+    }
+}
 heliset::heliset(const std::string s)
 {
 
@@ -192,7 +235,7 @@ heliset::heliset(const std::string s)
         }
     }
 
-    //Обработка шпилек без петли или с маленькой петлей
+    // Обработка шпилек без петли или с маленькой петлей
     for (size_t i = 0; i < helices.size(); i++)
     {
         auto sh = helices[i];
@@ -319,7 +362,7 @@ heliset::heliset(const std::string s)
             }
         }
     }
-    for(int i = 0; i < helices.size(); ++i)
+    for (int i = 0; i < helices.size(); ++i)
     {
         helices[i]->get_pairs();
     }
