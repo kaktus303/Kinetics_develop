@@ -19,7 +19,7 @@ pairset::pairset()
                 (main_sequence[i] == 'u' && main_sequence[j] == 'a') ||
                 (main_sequence[i] == 'g' && main_sequence[j] == 'u') ||
                 (main_sequence[i] == 'u' && main_sequence[j] == 'g'))
-                pairs.push_back(Kinetics::pair(i, j));
+                pairs.push_back(std::make_shared<Kinetics::pair>(i, j));
         }
     }
     for (int i = 0; i < pairs.size(); ++i)
@@ -28,16 +28,16 @@ pairset::pairset()
         {
             if (i == j)
                 Compatible[i][j] = 0;
-            else if (pairs[i].A == pairs[j].A ||
-                     pairs[i].B == pairs[j].B ||
-                     pairs[i].B == pairs[j].A ||
-                     pairs[i].A == pairs[j].B)
+            else if (pairs[i]->A == pairs[j]->A ||
+                     pairs[i]->B == pairs[j]->B ||
+                     pairs[i]->B == pairs[j]->A ||
+                     pairs[i]->A == pairs[j]->B)
             {
                 Compatible[i][j] = 0;
                 Compatible[j][i] = 0;
             }
-            else if ((pairs[i].A < pairs[j].A && pairs[i].B < pairs[j].B) ||
-                     (pairs[i].A > pairs[j].A && pairs[i].B > pairs[j].B))
+            else if ((pairs[i]->A < pairs[j]->A && pairs[i]->B < pairs[j]->B) ||
+                     (pairs[i]->A > pairs[j]->A && pairs[i]->B > pairs[j]->B))
             {
                 Compatible[i][j] = 0;
                 Compatible[j][i] = 0;
@@ -49,6 +49,10 @@ pairset::pairset()
             }
         }
     }
+}
+std::shared_ptr<Kinetics::pair> pairset::get(int i)
+{
+    return pairs[i];
 }
 heliset::heliset(const std::string s)
 {
@@ -366,12 +370,89 @@ heliset::heliset(const std::string s)
     {
         helices[i]->get_pairs();
     }
+    heliset_size = helices.size();
 }
+heliset::heliset(const std::string s, int f) {
+    std::string seq = s;
+    int sl = s.length();
+    std::vector<std::vector<int>> match(sl, std::vector<int>(sl, 0));
 
+    // 1. Заполнение матрицы match
+    for (int i = 0; i < sl; i++) {
+        for (int j = 0; j < sl; j++) {
+            if (i >= j) continue; // Нас интересует только верхний треугольник
+            char chi = s[i], chj = s[j];
+            if (((chi == 'a') && (chj == 'u')) || ((chi == 'u') && (chj == 'a')) ||
+                ((chi == 'c') && (chj == 'g')) || ((chi == 'g') && (chj == 'c'))) {
+                match[i][j] = 2;
+            } else if (((chi == 'u') && (chj == 'g')) || ((chi == 'g') && (chj == 'u'))) {
+                match[i][j] = (GlobalConstants::if_GU_val) ? 2 : 1;
+            }
+        }
+    }
+
+    // 2. Честный перебор всех возможных начал спиралей
+    for (int i = 0; i < sl; i++) {
+        for (int j = i + GlobalConstants::minloop + 1; j < sl; j++) {
+            
+            // Проверяем, может ли здесь начаться стек (хотя бы одна пара)
+            if (match[i][j] >= 1) {
+                int L = 0;
+                // Считаем МАКСИМАЛЬНУЮ длину стека от этой точки (i, j) внутрь
+                while (i + L < sl && j - L >= 0 && 
+                       (i + L) < (j - L) && // Не пересекаем центр
+                       match[i + L][j - L] >= 1) {
+                    L++;
+                }
+
+                // Если нашли потенциальный стек длиной >= minhelix
+                if (L >= GlobalConstants::minhelix) {
+                    // Генерируем ВСЕ под-спирали внутри этого стека
+                    for (int len = GlobalConstants::minhelix; len <= L; ++len) {
+                        for (int shift = 0; shift <= L - len; ++shift) {
+                            int A = i + shift;
+                            int B = A + len - 1;
+                            int D = j - shift;
+                            int C = D - len + 1;
+
+                            // Физическая петля — это нуклеотиды МЕЖДУ B и C
+                            if ((C - B - 1) >= GlobalConstants::minloop) {
+                                add_helix(A, B, C, D, seq);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 3. Очистка от дубликатов (обязательно, так как под-спирали могут пересекаться)
+    std::sort(helices.begin(), helices.end(), [](const std::shared_ptr<helix>& a, const std::shared_ptr<helix>& b) {
+        if (a->A != b->A) return a->A < b->A;
+        if (a->B != b->B) return a->B < b->B;
+        if (a->C != b->C) return a->C < b->C;
+        return a->D < b->D;
+    });
+
+    helices.erase(std::unique(helices.begin(), helices.end(), [](const std::shared_ptr<helix>& a, const std::shared_ptr<helix>& b) {
+        return a->A == b->A && a->B == b->B && a->C == b->C && a->D == b->D;
+    }), helices.end());
+
+    heliset_size = helices.size();
+
+    // 4. Инициализация матрицы совместимости
+    Compatible.assign(heliset_size, std::vector<int>(heliset_size, 0));
+    for (int i = 0; i < heliset_size; i++) {
+        for (int j = i + 1; j < heliset_size; j++) {
+            Compatible[i][j] = Compatible[j][i] = isCompatible(helices[i], helices[j]);
+        }
+    }
+}
 // Вспомогательные методы
 void heliset::add_helix(int A, int B, int C, int D, const std::string &seq)
 {
     helices.push_back(std::make_shared<helix>(A, B, C, D, seq));
+    heliset_size = helices.size();
 }
 
 std::string heliset::reverse(const std::string &s)

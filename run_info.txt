@@ -1,0 +1,4 @@
+Seq = ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucggugguucaguccacucaggccuacca
+M = 10
+Time = 3
+sequence formation end = 0

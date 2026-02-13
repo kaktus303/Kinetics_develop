@@ -45,12 +45,28 @@ foldings::foldings(const foldings &f)
       perehody(f.perehody),
       total_rate(f.total_rate),
       now_consts(f.now_consts),
-      now_perehody(f.now_perehody)
+      now_perehody(f.now_perehody),
+      exists_pairs(f.exists_pairs)
 {
 }
 
 //-----------------------
+foldings::foldings(std::vector<bool> exists1, std::shared_ptr<heliset> in_heliset, std::shared_ptr<pairset> in_pairset)
+    : heliset1(in_heliset),
+      time_graph(graph_step, 0.0),
+      pairset1(in_pairset)
+{
+    heliset_size = heliset1->helices.size();
+    perehody.resize(heliset_size);
+    outside_const.resize(heliset_size);
+    exists_pairs = exists1;
+    exists = reconstruct_helices_from_bool(pairset1);
+    down_loop.resize(heliset_size);
+    up_loop.resize(heliset_size);
+    loops_add();
 
+    livetime = 0.0;
+}
 void foldings::loops_add()
 {
     // 1️⃣ Очищаем список петель
@@ -292,20 +308,97 @@ bool foldings::can_be_now(std::vector<int> not_now_helices)
 {
     for (int i = 0; i < not_now_helices.size(); ++i)
     {
-        if(exists[not_now_helices[i]] == 1) return false;
+        if (exists[not_now_helices[i]] == 1)
+            return false;
     }
     return true;
 }
 void foldings::get_pairs()
 {
-    for(int i = 0; i < exists.size(); ++i)
+    for (int i = 0; i < exists.size(); ++i)
     {
-        if(exists[i])
+        if (exists[i])
         {
-            for(int j = 0; j < heliset1->get(i)->pairs.size();++j)
+            for (int j = 0; j < heliset1->get(i)->pairs.size(); ++j)
             {
                 pairs.push_back(heliset1->get(i)->pairs[j]);
             }
         }
     }
+}
+std::vector<bool> foldings::reconstruct_helices_from_bool(std::shared_ptr<pairset> ps)
+{
+    std::vector<std::shared_ptr<Kinetics::pair>> active_pairs;
+    std::vector<bool> result(heliset1->heliset_size, 0);
+    // 1. Собираем все реально существующие пары
+    for (int i = 0; i < exists_pairs.size(); ++i)
+    {
+        if (exists_pairs[i])
+        {
+            active_pairs.push_back(ps->get(i));
+        }
+    }
+
+    if (active_pairs.empty())
+        return result;
+
+    // 2. Сортируем пары (важно для корректного поиска стеков)
+    std::sort(active_pairs.begin(), active_pairs.end(), [](const auto &a, const auto &b)
+              { return a->A < b->A; });
+    std::vector<std::shared_ptr<helix>> dynamic_helices;
+
+    // 3. Группируем смежные пары в спирали (Stacking)
+    int startA = active_pairs[0]->A;
+    int startD = active_pairs[0]->B;
+    int lastA = startA;
+    int lastB = startD;
+
+    for (size_t i = 1; i <= active_pairs.size(); ++i)
+    {
+        // Проверяем непрерывность: i увеличивается, j уменьшается
+        if (i < active_pairs.size() &&
+            active_pairs[i]->A == lastA + 1 &&
+            active_pairs[i]->B == lastB - 1)
+        {
+
+            lastA = active_pairs[i]->A;
+            lastB = active_pairs[i]->B;
+        }
+        else
+        {
+            // Создаем временный объект спирали для расчетов петель и энергии
+            // Используем вашу старую структуру: A, B (левая ветвь), C, D (правая ветвь)
+            dynamic_helices.push_back(std::make_shared<helix>(startA, lastA, lastB, startD, main_sequence));
+
+            if (i < active_pairs.size())
+            {
+                startA = active_pairs[i]->A;
+                startD = active_pairs[i]->B;
+                lastA = startA;
+                lastB = startD;
+            }
+        }
+    }
+    for (int i = 0; i < dynamic_helices.size(); ++i)
+    {
+        bool flag = false;
+        for (int j = 0; j < heliset1->heliset_size; ++j)
+        {
+            if (dynamic_helices[i]->A == heliset1->get(j)->A &&
+                dynamic_helices[i]->B == heliset1->get(j)->B &&
+                dynamic_helices[i]->C == heliset1->get(j)->C &&
+                dynamic_helices[i]->D == heliset1->get(j)->D)
+            {
+                result[j] = 1;
+                flag = true;
+                break;
+            }
+        }
+        if (flag == false)
+        {
+            heliset1->add_helix(dynamic_helices[i]->A, dynamic_helices[i]->B, dynamic_helices[i]->C, dynamic_helices[i]->D, main_sequence);
+            result.push_back(1);
+        }
+    }
+    return result;
 }

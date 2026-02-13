@@ -223,6 +223,7 @@ int main(int argc, char *argv[])
     clear_files();
     // omp_set_num_threads(8);
     main_sequence = "ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucggugguucaguccacucaggccuacca";
+
     M = 100;
     Teta = 5;
     graph_step = 100;
@@ -303,8 +304,9 @@ int main(int argc, char *argv[])
     to_lower_case(main_sequence);
     std::string sequence = main_sequence;
     auto heliset1 = std::make_shared<heliset>(sequence); // создаём heliset в динамической памяти
-    std::cout << "Heliset size = " << heliset1->helices.size() << "\n";
-    print_heliset_into_file(heliset1);
+    auto hell = std::make_shared<heliset>(sequence, 0);
+    std::cout << "Heliset size = " << hell->helices.size() << "\n";
+    print_heliset_into_file(hell);
     std::vector<bool> exists(heliset1->helices.size(), false);
     exists[0] = true;
     foldings f = foldings(exists, heliset1);

@@ -26,7 +26,7 @@ namespace GlobalConstants
     inline constexpr double helix_energy_var = 0; // stacking energy variation (0-40%)
     inline constexpr double loops_energy_var = 0; // loop energy variation
     // helix set parameters
-    inline constexpr int minhelix = 3;                // minimal helix size
+    inline constexpr int minhelix = 1;                // minimal helix size
     inline constexpr int minpartialhelix = 1;         // minimal helix fragment size
     inline constexpr double helix_threshold = 700000; // helix cutoff threshold
     inline constexpr bool if_GU_val = false;           // allow terminal GU pairs

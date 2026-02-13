@@ -18,7 +18,6 @@ public:
     std::vector<int> output_helix; // выходящие спирали
     double energy;
     std::shared_ptr<heliset> heliset1;
-
     loop(int in, const std::vector<int> &out, std::shared_ptr<heliset> input_heliset);
     void energy_calculation();
     void hairpin_energy(int loop_length);
@@ -40,18 +39,23 @@ public:
     std::vector<int8_t> down_loop;
     std::vector<int8_t> up_loop;
     std::shared_ptr<heliset> heliset1;
+    std::shared_ptr<pairset> pairset1;
     int heliset_size = 0;
     double total_rate = 0.0;
     std::vector<std::shared_ptr<loop>> folding; // структура РНК
     double folding_energy = 0.0;
     double loops_energy = 0.0;
     std::vector<bool> exists;
+    std::vector<bool> exists_pairs;
     std::vector<double> time_graph;
     std::vector<double> now_consts;
     std::vector<Kinetics::pair> pairs;
     double metric;
+    //std::vector<bool> exists;
+
     // Конструкторы
     foldings(std::vector<bool> exists1, std::shared_ptr<heliset> in_heliset);
+    foldings(std::vector<bool> exists1, std::shared_ptr<heliset> in_heliset, std::shared_ptr<pairset> in_pairset);    
     foldings(const foldings &f);
     foldings() = default;
     // Методы
@@ -70,4 +74,5 @@ public:
     void make_now_perehods(std::vector<int> not_now_helices);
     bool can_be_now(std::vector<int> not_now_helices);
     void get_pairs();
+    std::vector<bool> reconstruct_helices_from_bool(std::shared_ptr<pairset> ps);
 };

@@ -9,10 +9,11 @@ class helix;
 class pairset
 {
     public:
-    std::vector<Kinetics::pair> pairs;
+    std::vector<std::shared_ptr<Kinetics::pair>> pairs;
     std::vector<std::vector<int>> Compatible;
 
     pairset();
+    std::shared_ptr<Kinetics::pair> get(int i);
 };
 class heliset
 {
@@ -24,7 +25,7 @@ public:
     // std::vector<std::shared_ptr<slid_helix>> slid_heliset_process;
     // std::vector<std::shared_ptr<slid_helix>> slid_heliset_array;
     std::vector<std::shared_ptr<helix>> helices;
-
+    heliset(const std::string s, int f);
     heliset(const std::string s);
 
     void add_helix(int A, int B, int C, int D, const std::string &seq);
