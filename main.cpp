@@ -169,6 +169,24 @@ void print_heliset_into_file(std::shared_ptr<heliset> heliset1)
     out << std::endl;
     out.close();
 }
+void print_pairset_into_file(std::shared_ptr<pairset> pairset1)
+{
+    std::ofstream out("pairset.txt");
+    for (int i = 0; i < pairset1->pairs.size(); ++i)
+    {
+        out << "Pair № " << i << "\n"
+            << pairset1->get(i)->A << "::" << pairset1->get(i)->B << "\n";
+        for(int j = 0; j < main_sequence.length(); ++j)
+        {
+            if(j == pairset1->get(i)->A) out << "(";
+            else if(j == pairset1->get(i)->B) out << ")";
+            else out << ".";
+        }
+        out << "\n";
+    }
+    out << std::endl;
+    out.close();
+}
 void make_logging_main(int n, std::chrono::milliseconds time, double hsize, double fsize, int count, int M)
 {
     std::ofstream file("logging.txt", std::ios::app); // открываем в режиме добавления
@@ -305,17 +323,26 @@ int main(int argc, char *argv[])
     std::string sequence = main_sequence;
     auto heliset1 = std::make_shared<heliset>(sequence); // создаём heliset в динамической памяти
     auto hell = std::make_shared<heliset>(sequence, 0);
+    auto pairset1 = std::make_shared<pairset>();
+    
     std::cout << "Heliset size = " << hell->helices.size() << "\n";
     print_heliset_into_file(hell);
-    std::vector<bool> exists(heliset1->helices.size(), false);
-    exists[0] = true;
-    foldings f = foldings(exists, heliset1);
-    f.loops_add();
-    std::cout << "\n";
-    std::cout << "\n";
-    f.generate_perehods();
+    std::cout << "Pairset size = " << pairset1->pairs.size() << "\n";
+    print_pairset_into_file(pairset1);
+    std::vector<bool> exists(pairset1->pairs.size(), false);
+    exists[2] = true;
+    exists[4] = true;
+    exists[6] = true;
+    foldings f = foldings(exists, hell, pairset1);
+    print_vector(f.exists);
+    f.reconstruct_helices_from_bool(pairset1);
     print_folding(f, sequence);
-    std::cout << f.perehody.size() << "\n";
+    // f.loops_add();
+    std::cout << "\n";
+    std::cout << "\n";
+    // f.generate_perehods();
+    // print_folding(f, sequence);
+    // std::cout << f.perehody.size() << "\n";
 
     auto global_start = std::chrono::high_resolution_clock::now();
     // #pragma omp parallel for schedule(static)
