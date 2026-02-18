@@ -330,9 +330,9 @@ int main(int argc, char *argv[])
     std::cout << "Pairset size = " << pairset1->pairs.size() << "\n";
     print_pairset_into_file(pairset1);
     std::vector<bool> exists(pairset1->pairs.size(), false);
-    exists[2] = true;
-    exists[4] = true;
-    exists[6] = true;
+    //exists[2] = true;
+    exists[5] = true;
+    //exists[6] = true;
     foldings f = foldings(exists, hell, pairset1);
     print_vector(f.exists);
     f.reconstruct_helices_from_bool(pairset1);
@@ -348,6 +348,7 @@ int main(int argc, char *argv[])
     // #pragma omp parallel for schedule(static)
     for (int i = 0; i < M; ++i)
     {
+        //std::cout << "Начали моделирование\n";
         structure s = structure(heliset1, sequence.length(), "test");
 
         if (logs)
@@ -355,6 +356,7 @@ int main(int argc, char *argv[])
             if (i == 0)
             {
                 auto start = std::chrono::high_resolution_clock::now();
+                std::cout << "Start for run";
                 s.run(traj, traj, true);
                 auto end = std::chrono::high_resolution_clock::now();
                 auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);

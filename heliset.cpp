@@ -22,33 +22,46 @@ pairset::pairset()
                 pairs.push_back(std::make_shared<Kinetics::pair>(i, j));
         }
     }
-    // for (int i = 0; i < pairs.size(); ++i)
-    // {
-    //     for (int j = i; j < pairs.size(); ++j)
-    //     {
-    //         if (i == j)
-    //             Compatible[i][j] = 0;
-    //         else if (pairs[i]->A == pairs[j]->A ||
-    //                  pairs[i]->B == pairs[j]->B ||
-    //                  pairs[i]->B == pairs[j]->A ||
-    //                  pairs[i]->A == pairs[j]->B)
-    //         {
-    //             Compatible[i][j] = 0;
-    //             Compatible[j][i] = 0;
-    //         }
-    //         else if ((pairs[i]->A < pairs[j]->A && pairs[i]->B < pairs[j]->B) ||
-    //                  (pairs[i]->A > pairs[j]->A && pairs[i]->B > pairs[j]->B))
-    //         {
-    //             Compatible[i][j] = 0;
-    //             Compatible[j][i] = 0;
-    //         }
-    //         else
-    //         {
-    //             Compatible[i][j] = 1;
-    //             Compatible[j][i] = 1;
-    //         }
-    //     }
-    // }
+    pairset_size = pairs.size();
+    Compatible.resize(pairs.size(), std::vector<int>(pairs.size(), 0));
+    for (int i = 0; i < pairs.size(); ++i)
+    {
+        for (int j = i; j < pairs.size(); ++j)
+        {
+            if (i == j)
+                Compatible[i][j] = 0;
+            else if (pairs[i]->A == pairs[j]->A ||
+                     pairs[i]->B == pairs[j]->B ||
+                     pairs[i]->B == pairs[j]->A ||
+                     pairs[i]->A == pairs[j]->B)
+            {
+                Compatible[i][j] = 0;
+                Compatible[j][i] = 0;
+            }
+            else if ((pairs[i]->A < pairs[j]->A && pairs[i]->B < pairs[j]->B) ||
+                     (pairs[i]->A > pairs[j]->A && pairs[i]->B > pairs[j]->B))
+            {
+                Compatible[i][j] = 0;
+                Compatible[j][i] = 0;
+            }
+            else
+            {
+                Compatible[i][j] = 1;
+                Compatible[j][i] = 1;
+            }
+        }
+    }
+    potentialy_neibors.resize(pairs.size());
+    for(int i = 0; i < pairset_size; ++i)
+    {
+        for(int j = 0; j < pairset_size;++j)
+        {
+            if((pairs[i]->A == pairs[j]->A + 1) && (pairs[i]->B == pairs[j]->B-1) ||
+            (pairs[i]->A == pairs[j]->A - 1) && (pairs[i]->B == pairs[j]->B+1))
+            potentialy_neibors[i].push_back(j);
+        }
+    }
+
 }
 std::shared_ptr<Kinetics::pair> pairset::get(int i)
 {

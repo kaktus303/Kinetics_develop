@@ -22,6 +22,7 @@ public:
 
     // --- Основные поля ---
     std::shared_ptr<heliset> heliset1;
+    std::shared_ptr<pairset> pairset1;
     int heliset_size = 0;
     std::vector<bool> exists;
     std::vector<int> helix_rs2;
@@ -54,4 +55,5 @@ private:
     double get_Livetime(double K);
     void get_foldings_false();
     std::vector<int> get_not_now_helices(int cur_lenght);
+    std::vector<int> get_not_now_pairs(int cur_lenght);
 };

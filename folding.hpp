@@ -96,4 +96,5 @@ public:
     void get_pairs();
     std::vector<bool> reconstruct_helices_from_bool(std::shared_ptr<pairset> ps);
     std::vector<loop> detect_all_loops(std::shared_ptr<pairset> ps);
+    void generate_perehods_with_pairs();
 };

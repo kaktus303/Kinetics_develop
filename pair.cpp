@@ -9,4 +9,9 @@ pair::pair(int A1, int B1) : A(A1),
     if (A >= B)
         std::cout << "Ошибка в образовании пары";
 }
+bool pair::check_pair(int cur_length)
+{
+return A <= cur_length && B <= cur_length;
+
+}
 }

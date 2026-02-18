@@ -11,8 +11,9 @@ class pairset
     public:
     std::vector<std::shared_ptr<Kinetics::pair>> pairs;
     std::vector<std::vector<int>> Compatible;
-
+    int pairset_size;
     pairset();
+    std::vector<std::vector<int>> potentialy_neibors;
     std::shared_ptr<Kinetics::pair> get(int i);
 };
 class heliset

@@ -22,6 +22,6 @@ public:
 
     pair(int A1, int B1);
     // void energy_calculation();
-
+    bool check_pair(int cur_lenght);
 };
 }

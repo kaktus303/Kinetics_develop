@@ -67,6 +67,17 @@ std::vector<int> structure::get_not_now_helices(int cur_lenght)
     }
     return result;
 }
+std::vector<int> structure::get_not_now_pairs(int cur_lenght)
+{
+    std::vector<int> result;
+    for (int i = 0; i < pairset1->pairset_size; ++i)
+    {
+        if (pairset1->get(i)->check_pair(cur_lenght) == false)
+            result.push_back(i);
+    }
+    return result;
+}
+
 void renew_foldings_list(std::vector<int> not_now_helices)
 {
     for (int i = 0; i < foldings_list.size(); ++i)
