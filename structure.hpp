@@ -50,10 +50,11 @@ public:
 
     void run(bool logging, bool now_logging, bool end_flag);
 
-private:
+
     int chooseNextState(const std::vector<double> &probabilities);
     double get_Livetime(double K);
     void get_foldings_false();
     std::vector<int> get_not_now_helices(int cur_lenght);
     std::vector<int> get_not_now_pairs(int cur_lenght);
+    void run_with_pairs(bool logging, bool now_logging, bool end_flag);
 };

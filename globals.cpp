@@ -24,3 +24,19 @@ int get_index(std::shared_ptr<foldings> f, std::vector<int> not_now_helices) {
 
         return idx;
     }
+int get_index_with_pairs(std::shared_ptr<foldings> f, std::vector<int> not_now_pairs) {
+        auto it = map.find(f->exists);
+
+        if (it != map.end()) {
+            return it->second;   // уже существует
+        }
+        f->generate_perehods();
+        f->make_now_perehods_with_pairs(not_now_pairs);
+        f->checked = true;
+        int idx = foldings_list.size();
+        foldings_list.push_back(f);
+        map[f->exists] = idx;
+
+        return idx;
+    }
+

@@ -176,11 +176,14 @@ void print_pairset_into_file(std::shared_ptr<pairset> pairset1)
     {
         out << "Pair № " << i << "\n"
             << pairset1->get(i)->A << "::" << pairset1->get(i)->B << "\n";
-        for(int j = 0; j < main_sequence.length(); ++j)
+        for (int j = 0; j < main_sequence.length(); ++j)
         {
-            if(j == pairset1->get(i)->A) out << "(";
-            else if(j == pairset1->get(i)->B) out << ")";
-            else out << ".";
+            if (j == pairset1->get(i)->A)
+                out << "(";
+            else if (j == pairset1->get(i)->B)
+                out << ")";
+            else
+                out << ".";
         }
         out << "\n";
     }
@@ -324,75 +327,94 @@ int main(int argc, char *argv[])
     auto heliset1 = std::make_shared<heliset>(sequence); // создаём heliset в динамической памяти
     auto hell = std::make_shared<heliset>(sequence, 0);
     auto pairset1 = std::make_shared<pairset>();
-    
+
     std::cout << "Heliset size = " << hell->helices.size() << "\n";
     print_heliset_into_file(hell);
     std::cout << "Pairset size = " << pairset1->pairs.size() << "\n";
     print_pairset_into_file(pairset1);
     std::vector<bool> exists(pairset1->pairs.size(), false);
-    //exists[2] = true;
-    exists[5] = true;
-    //exists[6] = true;
+    // exists[2] = true;
+    // exists[4] = true;
+    exists[6] = true;
+
+    std::cout << "Neighbors - ";
+    for (int i = 0; i < pairset1->potentialy_neibors[4].size(); ++i)
+    {
+        std::cout << pairset1->potentialy_neibors[4][i] << " ";
+    }
+    std::cout << "\n";
     foldings f = foldings(exists, hell, pairset1);
-    print_vector(f.exists);
-    f.reconstruct_helices_from_bool(pairset1);
+    //print_vector(f.exists);
+    // f.reconstruct_helices_from_bool(pairset1);
     print_folding(f, sequence);
     // f.loops_add();
     std::cout << "\n";
     std::cout << "\n";
-    // f.generate_perehods();
-    // print_folding(f, sequence);
-    // std::cout << f.perehody.size() << "\n";
+    f.generate_perehods_with_pairs();
+    for (int i = 0; i < f.perehody.size(); ++i)
+    {
+        std::cout << f.perehody[i]->structure->bracket_dots(main_sequence.length())
+                  << "\n"
+                  << std::fixed << std::setprecision(2) << f.perehody[i]->constant << "\n";
+    }
+    std::cout << f.perehody.size() << "\n";
 
     auto global_start = std::chrono::high_resolution_clock::now();
-    // #pragma omp parallel for schedule(static)
     for (int i = 0; i < M; ++i)
     {
-        //std::cout << "Начали моделирование\n";
-        structure s = structure(heliset1, sequence.length(), "test");
-
-        if (logs)
-        {
-            if (i == 0)
-            {
-                auto start = std::chrono::high_resolution_clock::now();
-                std::cout << "Start for run";
-                s.run(traj, traj, true);
-                auto end = std::chrono::high_resolution_clock::now();
-                auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
-                make_logging_main(i, duration, heliset1->helices.size(), foldings_list.size(), s.GlobalCount, M);
-            }
-            else
-            {
-                auto start = std::chrono::high_resolution_clock::now();
-                s.run(false, false, false);
-                auto end = std::chrono::high_resolution_clock::now();
-                auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
-                make_logging_main(i, duration, heliset1->helices.size(), foldings_list.size(), s.GlobalCount, M);
-            }
-        }
-        else
-        {
-            if (i == 0)
-            {
-                s.run(traj, traj, true);
-            }
-            else
-            {
-                s.run(false, false, false);
-            }
-        }
+        structure s = structure(hell, sequence.length(), "test");
+        s.run(traj, traj, true);
         if (see)
             std::cout << "run #" << i << "\n";
     }
-    auto global_end = std::chrono::high_resolution_clock::now();
-    auto global_duration = std::chrono::duration_cast<std::chrono::seconds>(global_end - global_start);
-    into_log_global_time(global_duration);
-    for (int i = 0; i < foldings_list.size(); ++i)
-    {
-        foldings_list[i]->get_pairs();
-        foldings_list[i]->livetime /= M;
-    }
+    // #pragma omp parallel for schedule(static)
+    // for (int i = 0; i < M; ++i)
+    // {
+    //     //std::cout << "Начали моделирование\n";
+    //     structure s = structure(heliset1, sequence.length(), "test");
+
+    //     if (logs)
+    //     {
+    //         if (i == 0)
+    //         {
+    //             auto start = std::chrono::high_resolution_clock::now();
+    //             std::cout << "Start for run";
+    //             s.run(traj, traj, true);
+    //             auto end = std::chrono::high_resolution_clock::now();
+    //             auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+    //             make_logging_main(i, duration, heliset1->helices.size(), foldings_list.size(), s.GlobalCount, M);
+    //         }
+    //         else
+    //         {
+    //             auto start = std::chrono::high_resolution_clock::now();
+    //             s.run(false, false, false);
+    //             auto end = std::chrono::high_resolution_clock::now();
+    //             auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+    //             make_logging_main(i, duration, heliset1->helices.size(), foldings_list.size(), s.GlobalCount, M);
+    //         }
+    //     }
+    //     else
+    //     {
+    //         if (i == 0)
+    //         {
+    //             s.run(traj, traj, true);
+    //         }
+    //         else
+    //         {
+    //             s.run(false, false, false);
+    //         }
+    //     }
+    //     if (see)
+    //         std::cout << "run #" << i << "\n";
+    // }
+    // auto global_end = std::chrono::high_resolution_clock::now();
+    // auto global_duration = std::chrono::duration_cast<std::chrono::seconds>(global_end - global_start);
+    // into_log_global_time(global_duration);
+    // for (int i = 0; i < foldings_list.size(); ++i)
+    // {
+    //     foldings_list[i]->get_pairs();
+    //     foldings_list[i]->livetime /= M;
+    // }
 
     std::sort(
         foldings_list.begin(),
@@ -445,7 +467,7 @@ int main(int argc, char *argv[])
     }
 
     file1 << "\nMetric =";
-    for(int i = 0; i < metric_graph.size(); ++i)
+    for (int i = 0; i < metric_graph.size(); ++i)
     {
         file1 << " " << metric_graph[i];
     }

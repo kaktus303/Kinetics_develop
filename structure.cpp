@@ -85,6 +85,13 @@ void renew_foldings_list(std::vector<int> not_now_helices)
         foldings_list[i]->make_now_perehods(not_now_helices);
     }
 }
+void renew_foldings_list_with_pairs(std::vector<int> not_now_pairs)
+{
+    for (int i = 0; i < foldings_list.size(); ++i)
+    {
+        foldings_list[i]->make_now_perehods_with_pairs(not_now_pairs);
+    }
+}
 // Получаем время жизни структуры
 double structure::get_Livetime(double lambda)
 {
@@ -181,5 +188,77 @@ void structure::run(bool logging, bool now_logging, bool end_flag)
         // std::cout << "This is the end Time = " << time << " Gloabalcount = " << GlobalCount << "\n";
     }
 }
+void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
+{
+    double LiveTime;
+    GlobalCount = 0.0; 
+    //bool end_flag = true;
+    time = 0.0;
+    int cur_length = 0;
+    std::vector<bool> exists_pairs;
+    exists.assign(pairset1->pairset_size, false);
+    int cur_length_old = -1;
+    std::vector<int> not_now_pairs;
+    for (int i = 0; i < pairset1->pairset_size; ++i)
+        exists_pairs[i] = false;
+    folding = std::make_shared<foldings>(exists_pairs, heliset1, pairset1);
 
+    while (time < Teta)
+    {
+        if(k_gr > 0) cur_length = (int)(k_gr * time);
+        else cur_length = main_sequence.length();
+        // if(cur_length > main_sequence.length())
+        //     cur_length = main_sequence.length();
+        // std::cout << "\ncurrent length = " << cur_length;
+        int index = 0;
+        double total_rate = 0.0;
+        if (cur_length != cur_length_old && cur_length <= main_sequence.length())
+        {
+            // get_foldings_false();
+            not_now_pairs = get_not_now_pairs(cur_length);
+            if (cur_length == main_sequence.length() && end_flag == true)
+            {
+                print_lim_if_file(time);
+                end_flag = false;
+            }
+            renew_foldings_list_with_pairs(not_now_pairs);
+        }
+
+        index = get_index_with_pairs(folding, not_now_pairs);
+        folding = foldings_list[index];
+
+        // if (cur_length <= main_sequence.length() && folding->checked == false)
+        // {
+        //     folding->generate_perehods(cur_length);
+        // }
+        if (folding->now_perehody.size() == 0)
+            LiveTime = 1.0 / k_gr;
+        else
+            LiveTime = get_Livetime(folding->total_rate);
+
+        double time_start = time;
+        double time_end = time + LiveTime;
+        folding->livetime += LiveTime;
+        // for (int i = 0; i < heliset1->heliset_size; ++i)
+        // {
+        //     if (folding->exists[i])
+        //     {
+        //         // #pragma omp atomic
+        //         heliset1->helices[i]->add_to_graph(time_start, LiveTime);
+        //     }
+        // }
+        if (time + LiveTime > Teta)
+            time_end = Teta;
+        // #pragma omp atomic
+        foldings_list[index]->add_to_graph(time_start, LiveTime);
+        time = time_end;
+        if (folding->now_perehody.size() != 0)
+            folding = std::make_shared<foldings>(*(folding->now_perehody[chooseNextState(folding->now_consts)]->structure));
+        // if (logging || now_logging)
+        // make_logging(folding, time, LiveTime);
+        GlobalCount++;
+        cur_length_old = cur_length;
+        // std::cout << "This is the end Time = " << time << " Gloabalcount = " << GlobalCount << "\n";
+    }
+}
 // cout << "This is the end Teta = " << Teta << "Gloabalcount = " << GlobalCount << endl;

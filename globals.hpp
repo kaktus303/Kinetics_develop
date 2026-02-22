@@ -27,3 +27,4 @@ extern int M;
 extern int graph_step;
 extern int k_gr;
 int get_index(std::shared_ptr<foldings> f, std::vector<int> not_now_helices);
+int get_index_with_pairs(std::shared_ptr<foldings> f, std::vector<int> not_now_pairs);

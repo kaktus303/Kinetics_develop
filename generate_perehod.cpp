@@ -17,19 +17,15 @@ void foldings::generate_perehods_with_pairs()
     for (int i = 0; i < pairset1->pairset_size; ++i)
     {
         bool neibour = 0;
-        if (!exists[i])
+        if (!exists_pairs[i])
         {
             // Проверяем совместимость с уже существующими спиралями
             bool allow = true;
             for (int j = 0; j < pairset1->pairset_size; ++j)
             {
-                if (exists[j] && pairset1->Compatible[i][j] == 0)
+                if (exists_pairs[j] && pairset1->Compatible[i][j] == 0)
                 {
                     allow = false;
-                    for(int p = 0; p < pairset1->potentialy_neibors[i].size(); ++p)
-                    {
-                        if(pairset1->potentialy_neibors[j][p] == i) neibour = 1;
-                    }
                     break;
                 }
 
@@ -37,20 +33,27 @@ void foldings::generate_perehods_with_pairs()
 
             if (!allow)
                 continue;
-
+           for(int j = 0; j < pairset1->potentialy_neibors[i].size(); ++j)
+            {   
+                if(exists_pairs[pairset1->potentialy_neibors[i][j]] == 1)
+                {
+                    neibour = 1;
+                }
+            }
             // Создаём новую конфигурацию с добавленной спиралью
-            new_exists = exists;
+            new_exists = exists_pairs;
             new_exists[i] = true;
 
             auto next_state = std::make_shared<foldings>(new_exists, heliset1, pairset1);
             // Константа перехода (энергия образования)
             if(neibour == 1)
             {
+                std::cout << "Zashly v sosedey\n";
                 k = k0;
             }
             else
             {
-                k = k0 * (heliset1->get(i)->length() - 1) *
+                k = k0 *
                        exp((loops_energy - next_state->loops_energy) / RT);
             }        // std::cout << "Created helix " << i << " formation, energy: " << k << "\n";
 
@@ -60,39 +63,42 @@ void foldings::generate_perehods_with_pairs()
     }
 
     //  Разрушение существующих спиралей
-    for (int i = 0; i < heliset_size; ++i)
+    for (int i = 0; i < pairset1->pairset_size; ++i)
     {
-        bool neibour = 0;
-        if (exists[i])
+        int neibour = 0;
+        if (exists_pairs[i])
         {
             // std::cout << "Destroying helix " << i << "\n";
-            for(int j = 0; j < pairset1->potentialy_neibors[i].size(); ++j)
+             for(int j = 0; j < pairset1->potentialy_neibors[i].size(); ++j)
             {   
-                if(exists[pairset1->potentialy_neibors[i][j]] == 1)
+                if(exists_pairs[pairset1->potentialy_neibors[i][j]] == 1)
                 {
-                    neibour = 1;
+                    neibour += 1;
                 }
+            }   
+            if(neibour >= 2)
+            {
+                continue;
             }
-
-            new_exists = exists;
+            new_exists = exists_pairs;
             new_exists[i] = false;
 
-            auto next_state = std::make_shared<foldings>(new_exists, heliset1);
+            auto next_state = std::make_shared<foldings>(new_exists, heliset1, pairset1);
             if(neibour == 1)
             {
-                k = k0 * (heliset1->get(i)->length() - 1) *
+                k = k0 *
                        exp((heliset1->get(i)->energy) / RT); 
             }
             else 
             {
                 //=======Неверно доработай, Не указанно в файлах Титова=====
-                k = k0 * (heliset1->get(i)->length() - 1) *
+                k = k0  *
                        exp((heliset1->get(i)->energy) / RT);
             }
             // Константа расплетания — абсолютная величина энергии
-            k = k0 * (heliset1->get(i)->length() - 1) *
-                       exp((heliset1->get(i)->energy) / RT);
-
+            k = k0 *
+                       exp(((folding_energy-loops_energy) - (next_state->folding_energy - next_state->loops_energy)) / RT);
+            std::cout << "Konst =  " << (folding_energy-loops_energy) - (next_state->folding_energy - next_state->loops_energy) / RT << '\n';
             perehody.push_back(std::make_shared<perehod>(next_state, k));
         }
     }
@@ -174,6 +180,28 @@ void foldings::make_now_perehods(std::vector<int> not_now_helices)
     for (int i = 0; i < perehody.size(); ++i)
     {
         if (perehody[i]->structure->can_be_now(not_now_helices))
+        {
+            now_perehody.push_back(perehody[i]);
+        }
+    }
+    for (int i = 0; i < this->now_perehody.size(); ++i)
+    {
+        now_consts.push_back(this->now_perehody[i]->constant);
+        total_rate += this->now_perehody[i]->constant;
+    }
+    for (int i = 0; i < this->now_perehody.size(); ++i)
+    {
+        now_consts[i] /= total_rate;
+    }
+}
+void foldings::make_now_perehods_with_pairs(std::vector<int> not_now_pairs)
+{
+    now_perehody.clear();
+    now_consts.clear();
+    total_rate = 0.0;
+    for (int i = 0; i < perehody.size(); ++i)
+    {
+        if (perehody[i]->structure->can_be_now(not_now_pairs))
         {
             now_perehody.push_back(perehody[i]);
         }
