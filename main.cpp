@@ -282,7 +282,7 @@ int main(int argc, char *argv[])
         {
             try
             {
-                Teta = std::stoi(argv[++i]);
+                Teta = std::stod(argv[++i]);
             }
             catch (const std::exception &e)
             {
@@ -335,7 +335,7 @@ int main(int argc, char *argv[])
     std::vector<bool> exists(pairset1->pairs.size(), false);
     // exists[2] = true;
     // exists[4] = true;
-    exists[6] = true;
+    exists[5] = true;
 
     std::cout << "Neighbors - ";
     for (int i = 0; i < pairset1->potentialy_neibors[4].size(); ++i)
@@ -344,8 +344,8 @@ int main(int argc, char *argv[])
     }
     std::cout << "\n";
     foldings f = foldings(exists, hell, pairset1);
-    //print_vector(f.exists);
-    // f.reconstruct_helices_from_bool(pairset1);
+    // print_vector(f.exists);
+    //  f.reconstruct_helices_from_bool(pairset1);
     print_folding(f, sequence);
     // f.loops_add();
     std::cout << "\n";
@@ -362,8 +362,10 @@ int main(int argc, char *argv[])
     auto global_start = std::chrono::high_resolution_clock::now();
     for (int i = 0; i < M; ++i)
     {
-        structure s = structure(hell, sequence.length(), "test");
-        s.run(traj, traj, true);
+
+        structure s = structure(hell, sequence.length(), "test", pairset1);
+        //std::cout << "Running|||";
+        s.run_with_pairs(traj, traj, true);
         if (see)
             std::cout << "run #" << i << "\n";
     }

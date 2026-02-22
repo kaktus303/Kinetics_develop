@@ -8,17 +8,19 @@ void foldings::generate_perehods_with_pairs()
     // std::cout << "go go go\n";
     //  Очистим старые переходы
     perehody.clear();
-
     std::vector<bool> new_exists;
     double k;
     now_consts.clear();
     total_rate = 0.0;
     //  Генерация новых спиралей
+    //std::cout << "Start Generating " << pairset1->pairset_size << "\n";
     for (int i = 0; i < pairset1->pairset_size; ++i)
     {
+        //std::cout << "Check pair " << i << "\n";
         bool neibour = 0;
         if (!exists_pairs[i])
         {
+        
             // Проверяем совместимость с уже существующими спиралями
             bool allow = true;
             for (int j = 0; j < pairset1->pairset_size; ++j)
@@ -48,7 +50,7 @@ void foldings::generate_perehods_with_pairs()
             // Константа перехода (энергия образования)
             if(neibour == 1)
             {
-                std::cout << "Zashly v sosedey\n";
+                //std::cout << "Zashly v sosedey\n";
                 k = k0;
             }
             else
@@ -61,7 +63,7 @@ void foldings::generate_perehods_with_pairs()
             perehody.push_back(std::make_shared<perehod>(next_state, k));
         }
     }
-
+    //std::cout<< "Destroy heisec\n";
     //  Разрушение существующих спиралей
     for (int i = 0; i < pairset1->pairset_size; ++i)
     {
@@ -98,7 +100,7 @@ void foldings::generate_perehods_with_pairs()
             // Константа расплетания — абсолютная величина энергии
             k = k0 *
                        exp(((folding_energy-loops_energy) - (next_state->folding_energy - next_state->loops_energy)) / RT);
-            std::cout << "Konst =  " << (folding_energy-loops_energy) - (next_state->folding_energy - next_state->loops_energy) / RT << '\n';
+            //std::cout << "Konst =  " << (folding_energy-loops_energy) - (next_state->folding_energy - next_state->loops_energy) / RT << '\n';
             perehody.push_back(std::make_shared<perehod>(next_state, k));
         }
     }
@@ -201,7 +203,7 @@ void foldings::make_now_perehods_with_pairs(std::vector<int> not_now_pairs)
     total_rate = 0.0;
     for (int i = 0; i < perehody.size(); ++i)
     {
-        if (perehody[i]->structure->can_be_now(not_now_pairs))
+        if (perehody[i]->structure->can_be_now_pairs(not_now_pairs))
         {
             now_perehody.push_back(perehody[i]);
         }

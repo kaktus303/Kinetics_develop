@@ -3,11 +3,12 @@
 #include <iostream>
 #include <fstream>
 structure::structure(std::shared_ptr<heliset> in_heliset, int length,
-                     const std::string &ID_val)
+                     const std::string &ID_val, std::shared_ptr<pairset> in_pairset)
     : ID(ID_val)
 {
     RNA_length = length;
     heliset1 = in_heliset;
+    pairset1 = in_pairset;
     heliset_size = in_heliset->heliset_size;
     exists.assign(heliset_size, false);
 
@@ -120,8 +121,8 @@ void print_lim_if_file(double end_time)
 void structure::run(bool logging, bool now_logging, bool end_flag)
 {
     double LiveTime;
-    GlobalCount = 0.0; 
-    //bool end_flag = true;
+    GlobalCount = 0.0;
+    // bool end_flag = true;
     time = 0.0;
     int cur_length = 0;
     int cur_length_old = -1;
@@ -132,8 +133,10 @@ void structure::run(bool logging, bool now_logging, bool end_flag)
 
     while (time < Teta)
     {
-        if(k_gr > 0) cur_length = (int)(k_gr * time);
-        else cur_length = main_sequence.length();
+        if (k_gr > 0)
+            cur_length = (int)(k_gr * time);
+        else
+            cur_length = main_sequence.length();
         // if(cur_length > main_sequence.length())
         //     cur_length = main_sequence.length();
         // std::cout << "\ncurrent length = " << cur_length;
@@ -190,28 +193,36 @@ void structure::run(bool logging, bool now_logging, bool end_flag)
 }
 void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
 {
+
     double LiveTime;
-    GlobalCount = 0.0; 
-    //bool end_flag = true;
+    GlobalCount = 0.0;
+    // bool end_flag = true;
     time = 0.0;
     int cur_length = 0;
     std::vector<bool> exists_pairs;
-    exists.assign(pairset1->pairset_size, false);
+    // exists_pairs.assign(pairset1->pairset_size, false);
     int cur_length_old = -1;
+
     std::vector<int> not_now_pairs;
     for (int i = 0; i < pairset1->pairset_size; ++i)
-        exists_pairs[i] = false;
+        exists_pairs.push_back(false);
+
     folding = std::make_shared<foldings>(exists_pairs, heliset1, pairset1);
 
     while (time < Teta)
     {
-        if(k_gr > 0) cur_length = (int)(k_gr * time);
-        else cur_length = main_sequence.length();
+        //std::cout << "Now folding - " << folding->bracket_dots(main_sequence.length()) << "\n";
+        // std::cout << "Running&&&";
+        if (k_gr > 0)
+            cur_length = (int)(k_gr * time);
+        else
+            cur_length = main_sequence.length();
         // if(cur_length > main_sequence.length())
         //     cur_length = main_sequence.length();
         // std::cout << "\ncurrent length = " << cur_length;
         int index = 0;
         double total_rate = 0.0;
+
         if (cur_length != cur_length_old && cur_length <= main_sequence.length())
         {
             // get_foldings_false();
@@ -223,8 +234,9 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
             }
             renew_foldings_list_with_pairs(not_now_pairs);
         }
-
+        //std::cout << "NNP size = " << not_now_pairs.size() << '\n';
         index = get_index_with_pairs(folding, not_now_pairs);
+        //std::cout << "Running...\n";
         folding = foldings_list[index];
 
         // if (cur_length <= main_sequence.length() && folding->checked == false)
@@ -238,6 +250,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
 
         double time_start = time;
         double time_end = time + LiveTime;
+        //std::cout << "Livetime = " << LiveTime << "\n";
         folding->livetime += LiveTime;
         // for (int i = 0; i < heliset1->heliset_size; ++i)
         // {
@@ -252,13 +265,14 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
         // #pragma omp atomic
         foldings_list[index]->add_to_graph(time_start, LiveTime);
         time = time_end;
+        
         if (folding->now_perehody.size() != 0)
             folding = std::make_shared<foldings>(*(folding->now_perehody[chooseNextState(folding->now_consts)]->structure));
         // if (logging || now_logging)
         // make_logging(folding, time, LiveTime);
         GlobalCount++;
         cur_length_old = cur_length;
-        // std::cout << "This is the end Time = " << time << " Gloabalcount = " << GlobalCount << "\n";
+        //std::cout << "This is the end Time = " << time << " Gloabalcount = " << GlobalCount << "\n";
     }
 }
 // cout << "This is the end Teta = " << Teta << "Gloabalcount = " << GlobalCount << endl;

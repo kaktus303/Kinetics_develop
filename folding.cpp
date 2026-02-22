@@ -119,7 +119,8 @@ foldings::foldings(const foldings &f)
       total_rate(f.total_rate),
       now_consts(f.now_consts),
       now_perehody(f.now_perehody),
-      exists_pairs(f.exists_pairs)
+      exists_pairs(f.exists_pairs),
+      pairset1(f.pairset1)
 {
 }
 

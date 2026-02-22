@@ -46,7 +46,7 @@ public:
 public:
     structure(std::shared_ptr<heliset> in_heliset,
               int length,
-              const std::string &ID_val);
+              const std::string &ID_val, std::shared_ptr<pairset> in_pairset);
 
     void run(bool logging, bool now_logging, bool end_flag);
 

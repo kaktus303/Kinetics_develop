@@ -9,34 +9,39 @@ double Teta;
 int M;
 int graph_step;
 int k_gr;
-int get_index(std::shared_ptr<foldings> f, std::vector<int> not_now_helices) {
-        auto it = map.find(f->exists);
+int get_index(std::shared_ptr<foldings> f, std::vector<int> not_now_helices)
+{
+    auto it = map.find(f->exists);
 
-        if (it != map.end()) {
-            return it->second;   // уже существует
-        }
-        f->generate_perehods();
-        f->make_now_perehods(not_now_helices);
-        f->checked = true;
-        int idx = foldings_list.size();
-        foldings_list.push_back(f);
-        map[f->exists] = idx;
-
-        return idx;
+    if (it != map.end())
+    {
+        return it->second; // уже существует
     }
-int get_index_with_pairs(std::shared_ptr<foldings> f, std::vector<int> not_now_pairs) {
-        auto it = map.find(f->exists);
+    f->generate_perehods();
+    f->make_now_perehods(not_now_helices);
+    f->checked = true;
+    int idx = foldings_list.size();
+    foldings_list.push_back(f);
+    map[f->exists] = idx;
 
-        if (it != map.end()) {
-            return it->second;   // уже существует
-        }
-        f->generate_perehods();
-        f->make_now_perehods_with_pairs(not_now_pairs);
-        f->checked = true;
-        int idx = foldings_list.size();
-        foldings_list.push_back(f);
-        map[f->exists] = idx;
+    return idx;
+}
+int get_index_with_pairs(std::shared_ptr<foldings> f, std::vector<int> not_now_pairs)
+{
+    auto it = map.find(f->exists_pairs);
 
-        return idx;
+    if (it != map.end())
+    {
+        return it->second; // уже существует
     }
+    // std::cout << "Get perehody \n";
+    f->generate_perehods_with_pairs();
 
+    f->make_now_perehods_with_pairs(not_now_pairs);
+    f->checked = true;
+    int idx = foldings_list.size();
+    foldings_list.push_back(f);
+    map[f->exists_pairs] = idx;
+
+    return idx;
+}
