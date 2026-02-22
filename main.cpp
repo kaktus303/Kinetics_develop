@@ -426,22 +426,23 @@ int main(int argc, char *argv[])
         {
             return a->time_graph[a->time_graph.size() - 1] > b->time_graph[b->time_graph.size() - 1]; // сортировка по возрастанию
         });
+    int pairs0 = 0.0;
     for (int i = 0; i < foldings_list.size(); ++i)
     {
         double nucl = 0;
-        for (int k = 0; k < foldings_list[0]->pairs.size(); ++k)
+        for (int k = 0; k < foldings_list[0]->exists_pairs.size(); ++k)
         {
-            for (int j = 0; j < foldings_list[i]->pairs.size(); ++j)
-            {
-                if ((foldings_list[0]->pairs[k].A == foldings_list[i]->pairs[j].A && foldings_list[0]->pairs[k].B == foldings_list[i]->pairs[j].B) ||
-                    (foldings_list[0]->pairs[k].A == foldings_list[i]->pairs[j].B && foldings_list[0]->pairs[k].B == foldings_list[i]->pairs[j].A))
+                if (foldings_list[0]->exists_pairs[k] == 1 && foldings_list[i]->exists_pairs[k] == 1)
                 {
                     nucl += 1;
-                    break;
                 }
-            }
+                if(foldings_list[0]->exists_pairs[k] == 1)
+                {
+                    pairs0 += 1;
+                }
+            
         }
-        foldings_list[i]->metric = nucl / foldings_list[0]->pairs.size();
+        foldings_list[i]->metric = nucl / pairs0;
     }
 
     // sum1 /= foldings_list.size();

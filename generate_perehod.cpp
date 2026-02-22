@@ -88,18 +88,16 @@ void foldings::generate_perehods_with_pairs()
             auto next_state = std::make_shared<foldings>(new_exists, heliset1, pairset1);
             if(neibour == 1)
             {
-                k = k0 *
-                       exp((heliset1->get(i)->energy) / RT); 
+                 k = k0 *
+                       exp(((folding_energy-loops_energy) - (next_state->folding_energy - next_state->loops_energy)) / RT);
             }
             else 
             {
                 //=======Неверно доработай, Не указанно в файлах Титова=====
-                k = k0  *
-                       exp((heliset1->get(i)->energy) / RT);
+                k = k0;
             }
             // Константа расплетания — абсолютная величина энергии
-            k = k0 *
-                       exp(((folding_energy-loops_energy) - (next_state->folding_energy - next_state->loops_energy)) / RT);
+           
             //std::cout << "Konst =  " << (folding_energy-loops_energy) - (next_state->folding_energy - next_state->loops_energy) / RT << '\n';
             perehody.push_back(std::make_shared<perehod>(next_state, k));
         }
