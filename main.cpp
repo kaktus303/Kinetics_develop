@@ -324,7 +324,7 @@ int main(int argc, char *argv[])
     file.close(); // закрываем файл
     to_lower_case(main_sequence);
     std::string sequence = main_sequence;
-    auto heliset1 = std::make_shared<heliset>(sequence); // создаём heliset в динамической памяти
+    //auto heliset1 = std::make_shared<heliset>(sequence); // создаём heliset в динамической памяти
     auto hell = std::make_shared<heliset>(sequence, 0);
     auto pairset1 = std::make_shared<pairset>();
 
@@ -426,9 +426,10 @@ int main(int argc, char *argv[])
         {
             return a->time_graph[a->time_graph.size() - 1] > b->time_graph[b->time_graph.size() - 1]; // сортировка по возрастанию
         });
-    int pairs0 = 0.0;
+
     for (int i = 0; i < foldings_list.size(); ++i)
     {
+        int pairs0 = 0.0;
         double nucl = 0;
         for (int k = 0; k < foldings_list[0]->exists_pairs.size(); ++k)
         {
@@ -455,7 +456,7 @@ int main(int argc, char *argv[])
 
     double final_metric = weighted_metric_sum / Teta; // Teta — общее время симуляции
     print_in_file(sequence);
-    print_heliset(heliset1);
+    //print_heliset(heliset1);
 
     std::ofstream file1("run_info.txt", std::ios::app); // открываем в режиме добавления
     double sum = 0.0;

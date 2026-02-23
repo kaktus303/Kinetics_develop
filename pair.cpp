@@ -7,7 +7,7 @@ pair::pair(int A1, int B1) : A(A1),
     // first = main_sequence[A];
     // second = main_sequence[B];
     if (A >= B)
-        std::cout << "Ошибка в образовании пары";
+        std::cout << "Ошибка в образовании пары. А = " << A << " B = " << B << "\n";
 }
 bool pair::check_pair(int cur_length)
 {

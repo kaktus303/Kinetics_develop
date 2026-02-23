@@ -19,7 +19,10 @@ pairset::pairset()
                 (main_sequence[i] == 'u' && main_sequence[j] == 'a') ||
                 (main_sequence[i] == 'g' && main_sequence[j] == 'u') ||
                 (main_sequence[i] == 'u' && main_sequence[j] == 'g'))
+                {
                 pairs.push_back(std::make_shared<Kinetics::pair>(i, j));
+                //std::cout << i << ", " << j << "\n";
+                }
         }
     }
     pairset_size = pairs.size();

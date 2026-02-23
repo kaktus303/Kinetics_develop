@@ -20,7 +20,6 @@ void foldings::generate_perehods_with_pairs()
         bool neibour = 0;
         if (!exists_pairs[i])
         {
-        
             // Проверяем совместимость с уже существующими спиралями
             bool allow = true;
             for (int j = 0; j < pairset1->pairset_size; ++j)
@@ -89,11 +88,11 @@ void foldings::generate_perehods_with_pairs()
             if(neibour == 1)
             {
                  k = k0 *
-                       exp(((folding_energy-loops_energy) - (next_state->folding_energy - next_state->loops_energy)) / RT);
+                       exp((((folding_energy - loops_energy) - (next_state->folding_energy - next_state->loops_energy)) + (loops_energy - next_state->loops_energy)) / RT);
+                std::cout << "K = " << ((folding_energy - loops_energy) - (next_state->folding_energy - next_state->loops_energy)) << "\n";
             }
             else 
             {
-                //=======Неверно доработай, Не указанно в файлах Титова=====
                 k = k0;
             }
             // Константа расплетания — абсолютная величина энергии
