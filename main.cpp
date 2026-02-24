@@ -252,6 +252,7 @@ int main(int argc, char *argv[])
     bool logs = false;
     bool traj = false;
     bool see = false;
+    bool pairs = false;
     for (int i = 1; i < argc; ++i)
     {
         std::string arg = argv[i];
@@ -297,6 +298,10 @@ int main(int argc, char *argv[])
         {
             logs = true;
         }
+        else if (arg == "-pairs")
+        {
+            pairs = true;
+        }
         else if (arg == "-traj")
         {
             traj = true;
@@ -324,7 +329,7 @@ int main(int argc, char *argv[])
     file.close(); // закрываем файл
     to_lower_case(main_sequence);
     std::string sequence = main_sequence;
-    //auto heliset1 = std::make_shared<heliset>(sequence); // создаём heliset в динамической памяти
+    auto heliset1 = std::make_shared<heliset>(sequence); // создаём heliset в динамической памяти
     auto hell = std::make_shared<heliset>(sequence, 0);
     auto pairset1 = std::make_shared<pairset>();
 
@@ -362,10 +367,15 @@ int main(int argc, char *argv[])
     auto global_start = std::chrono::high_resolution_clock::now();
     for (int i = 0; i < M; ++i)
     {
-
+        if(pairs){
         structure s = structure(hell, sequence.length(), "test", pairset1);
-        //std::cout << "Running|||";
         s.run_with_pairs(traj, traj, true);
+        }
+        else
+        {
+        structure s = structure(heliset1, sequence.length(), "test", pairset1);
+        s.run(traj, traj, true);
+        }
         if (see)
             std::cout << "run #" << i << "\n";
     }

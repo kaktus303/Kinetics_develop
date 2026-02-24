@@ -13,12 +13,12 @@ pairset::pairset()
     {
         for (int j = i + 1; j < main_sequence.length(); ++j)
         {
-            if ((main_sequence[i] == 'c' && main_sequence[j] == 'g') ||
+            if (((main_sequence[i] == 'c' && main_sequence[j] == 'g') ||
                 (main_sequence[i] == 'g' && main_sequence[j] == 'c') ||
                 (main_sequence[i] == 'a' && main_sequence[j] == 'u') ||
                 (main_sequence[i] == 'u' && main_sequence[j] == 'a') ||
                 (main_sequence[i] == 'g' && main_sequence[j] == 'u') ||
-                (main_sequence[i] == 'u' && main_sequence[j] == 'g'))
+                (main_sequence[i] == 'u' && main_sequence[j] == 'g')) && (j - i) > minloop)
                 {
                 pairs.push_back(std::make_shared<Kinetics::pair>(i, j));
                 //std::cout << i << ", " << j << "\n";

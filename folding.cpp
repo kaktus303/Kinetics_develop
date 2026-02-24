@@ -470,7 +470,7 @@ std::vector<bool> foldings::reconstruct_helices_from_bool(std::shared_ptr<pairse
         }
         if (flag == false)
         {
-            std::cout << "Чет не то твориться";
+            std::cout << "Oh my god something wrong...";
             heliset1->add_helix(dynamic_helices[i]->A, dynamic_helices[i]->B, dynamic_helices[i]->C, dynamic_helices[i]->D, main_sequence);
             result.push_back(1);
         }

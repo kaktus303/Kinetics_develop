@@ -88,8 +88,8 @@ void foldings::generate_perehods_with_pairs()
             if(neibour == 1)
             {
                  k = k0 *
-                       exp((((folding_energy - loops_energy) - (next_state->folding_energy - next_state->loops_energy)) + (loops_energy - next_state->loops_energy)) / RT);
-                std::cout << "K = " << ((folding_energy - loops_energy) - (next_state->folding_energy - next_state->loops_energy)) << "\n";
+                       exp((folding_energy - next_state->folding_energy) / RT);
+                //std::cout << "K = " << ((folding_energy - loops_energy) - (next_state->folding_energy - next_state->loops_energy)) << "\n";
             }
             else 
             {
