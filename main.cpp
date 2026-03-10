@@ -229,22 +229,18 @@ void print_heliset(std::shared_ptr<heliset> heliset1)
 }
 void to_lower_case(std::string &s)
 {
-    // std::transform применяет tolower() к каждому символу строки s
-    // и записывает результат обратно в ту же строку s.
-    // Важно использовать std::tolower, преобразованный к unsigned char,
-    // чтобы избежать неопределенного поведения для символов вне диапазона ASCII.
+
     std::transform(s.begin(), s.end(), s.begin(),
                    [](unsigned char c)
                    { return std::tolower(c); });
 }
 int main(int argc, char *argv[])
 {
-    // std::map<std::vector<int>, std::shared_ptr<loop>> loops_list;
-    // main_sequence = "ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucggugguucaguccacucaggccuacca";
-    clear_files();
-    // omp_set_num_threads(8);
-    main_sequence = "ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucggugguucaguccacucaggccuacca";
+   
 
+    // =========================Обработка Флагов=========================
+    clear_files();
+    main_sequence = "ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucggugguucaguccacucaggccuacca";
     M = 100;
     Teta = 5;
     graph_step = 100;
@@ -322,17 +318,18 @@ int main(int argc, char *argv[])
             }
         }
     }
-    std::ofstream file("run_info.txt", std::ios::app); // открываем в режиме добавления
-
+    std::ofstream file("run_info.txt", std::ios::app); 
     file << "Seq = " << main_sequence << "\nM = " << M << "\nTime = " << Teta;
-
     file.close(); // закрываем файл
     to_lower_case(main_sequence);
     std::string sequence = main_sequence;
-    auto heliset1 = std::make_shared<heliset>(sequence); // создаём heliset в динамической памяти
-    auto hell = std::make_shared<heliset>(sequence, 0);
+    // =========================Моделирование=========================
+    auto heliset1 = std::make_shared<heliset>(sequence); // Heliset для крупнозернистого моделирования
+    auto hell = std::make_shared<heliset>(sequence, 0); // Heliset для мелкозернистого моделирования
     auto pairset1 = std::make_shared<pairset>();
 
+
+    // =========================Тестовые Данные=========================
     std::cout << "Heliset size = " << hell->helices.size() << "\n";
     print_heliset_into_file(hell);
     std::cout << "Pairset size = " << pairset1->pairs.size() << "\n";
@@ -340,7 +337,7 @@ int main(int argc, char *argv[])
     std::vector<bool> exists(pairset1->pairs.size(), false);
     // exists[2] = true;
     // exists[4] = true;
-    exists[5] = true;
+    exists[4] = true;
 
     std::cout << "Neighbors - ";
     for (int i = 0; i < pairset1->potentialy_neibors[4].size(); ++i)
@@ -349,11 +346,7 @@ int main(int argc, char *argv[])
     }
     std::cout << "\n";
     foldings f = foldings(exists, hell, pairset1);
-    // print_vector(f.exists);
-    //  f.reconstruct_helices_from_bool(pairset1);
     print_folding(f, sequence);
-    // f.loops_add();
-    std::cout << "\n";
     std::cout << "\n";
     f.generate_perehods_with_pairs();
     for (int i = 0; i < f.perehody.size(); ++i)
@@ -364,7 +357,11 @@ int main(int argc, char *argv[])
     }
     std::cout << f.perehody.size() << "\n";
 
+
+    // =========================Начало Моделирования=========================
     auto global_start = std::chrono::high_resolution_clock::now();
+    
+    std::cout << "Start Modeling\n";
     for (int i = 0; i < M; ++i)
     {
         if(pairs){
@@ -379,55 +376,9 @@ int main(int argc, char *argv[])
         if (see)
             std::cout << "run #" << i << "\n";
     }
-    // #pragma omp parallel for schedule(static)
-    // for (int i = 0; i < M; ++i)
-    // {
-    //     //std::cout << "Начали моделирование\n";
-    //     structure s = structure(heliset1, sequence.length(), "test");
-
-    //     if (logs)
-    //     {
-    //         if (i == 0)
-    //         {
-    //             auto start = std::chrono::high_resolution_clock::now();
-    //             std::cout << "Start for run";
-    //             s.run(traj, traj, true);
-    //             auto end = std::chrono::high_resolution_clock::now();
-    //             auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
-    //             make_logging_main(i, duration, heliset1->helices.size(), foldings_list.size(), s.GlobalCount, M);
-    //         }
-    //         else
-    //         {
-    //             auto start = std::chrono::high_resolution_clock::now();
-    //             s.run(false, false, false);
-    //             auto end = std::chrono::high_resolution_clock::now();
-    //             auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
-    //             make_logging_main(i, duration, heliset1->helices.size(), foldings_list.size(), s.GlobalCount, M);
-    //         }
-    //     }
-    //     else
-    //     {
-    //         if (i == 0)
-    //         {
-    //             s.run(traj, traj, true);
-    //         }
-    //         else
-    //         {
-    //             s.run(false, false, false);
-    //         }
-    //     }
-    //     if (see)
-    //         std::cout << "run #" << i << "\n";
-    // }
-    // auto global_end = std::chrono::high_resolution_clock::now();
-    // auto global_duration = std::chrono::duration_cast<std::chrono::seconds>(global_end - global_start);
-    // into_log_global_time(global_duration);
-    // for (int i = 0; i < foldings_list.size(); ++i)
-    // {
-    //     foldings_list[i]->get_pairs();
-    //     foldings_list[i]->livetime /= M;
-    // }
-
+    auto global_end = std::chrono::high_resolution_clock::now();
+    auto global_duration = std::chrono::duration_cast<std::chrono::seconds>(global_end - global_start);
+    into_log_global_time(global_duration);
     std::sort(
         foldings_list.begin(),
         foldings_list.end(),
@@ -436,7 +387,23 @@ int main(int argc, char *argv[])
         {
             return a->time_graph[a->time_graph.size() - 1] > b->time_graph[b->time_graph.size() - 1]; // сортировка по возрастанию
         });
-
+    // if(!pairs)
+    // {
+    //     for(int i = 0; i < foldings_list.size(); ++i)
+    //     {
+    //         foldings_list[i]->get_pairs();
+    //         for(int j = 0; j < foldings_list[i]->pairs.size(); ++j)
+    //         {
+    //             for(int k = 0; k < pairset1->pairset_size; ++k)
+    //             {
+    //                 if ((foldings_list[i]->pairs[j].A == pairset1->get(k)->A && foldings_list[i]->pairs[j].B == pairset1->get(k)->B) ||
+    //                 (foldings_list[i]->pairs[j].A == pairset1->get(k)->B && foldings_list[i]->pairs[j].B == pairset1->get(k)->A))
+    //                 foldings_list[i]->exists_pairs.push_back(true);
+    //                 else    foldings_list[i]->exists_pairs.push_back(false);
+    //             }
+    //         }
+    //     }
+    // }
     for (int i = 0; i < foldings_list.size(); ++i)
     {
         int pairs0 = 0.0;
@@ -455,18 +422,8 @@ int main(int argc, char *argv[])
         }
         foldings_list[i]->metric = nucl / pairs0;
     }
-
-    // sum1 /= foldings_list.size();
-    double weighted_metric_sum = 0.0;
-    for (auto &f : foldings_list)
-    {
-        weighted_metric_sum += (f->metric * f->livetime);
-    }
     std::vector<double> metric_graph;
-
-    double final_metric = weighted_metric_sum / Teta; // Teta — общее время симуляции
     print_in_file(sequence);
-    //print_heliset(heliset1);
 
     std::ofstream file1("run_info.txt", std::ios::app); // открываем в режиме добавления
     double sum = 0.0;
@@ -486,8 +443,8 @@ int main(int argc, char *argv[])
         file1 << " " << metric_graph[i];
     }
 
-    file1.close(); // закрываем файл
-    std::cout << get_stacionar(0) / get_stacionar(1) << " ====  " << get_Bolzman_factor(0) / get_Bolzman_factor(1) << "\n";
+    file1.close();
+    std::cout << "\nStacionar metric = " << get_stacionar(0) << "\n";
     get_approxim(0);
     return 0;
 }

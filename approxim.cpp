@@ -20,7 +20,6 @@ double get_stacionar(int n)
     {
         sum += exp(-(foldings_list[i]->folding_energy) / RT);
     }
-    std::cout << "\n*******" << opt_folding_energy/sum << "********\n";
     return opt_folding_energy/sum;
 }
 double get_Bolzman_factor(double n)
@@ -120,17 +119,12 @@ double approxim(std::vector<Point> data, int number)
         file << "\nK = " << k;
 
         file.close(); // Всегда закрывайте файл
-        std::cout << "Данные успешно добавлены!" << std::endl;
+        std::cout << "File were updated!" << std::endl;
     }
     else
     {
-        std::cerr << "Ошибка при открытии файла!" << std::endl;
+        std::cerr << "File error!" << std::endl;
     }
-    std::cout << "\nCheck points:\n";
-    // for (const auto& pt : data) {
-    //     std::cout << "t: " << pt.t << " P_actual: " << pt.p
-    //               << " P_model: " << model(pt.t, k, L) << "\n";
-    // }
 
     return L;
 }

@@ -68,12 +68,13 @@ std::vector<int> structure::get_not_now_helices(int cur_lenght)
     }
     return result;
 }
-std::vector<int> structure::get_not_now_pairs(int cur_lenght)
+std::vector<int> structure::get_not_now_pairs(int cur_lenght, int start_rib, int end_rib)
 {
     std::vector<int> result;
     for (int i = 0; i < pairset1->pairset_size; ++i)
     {
-        if (pairset1->get(i)->check_pair(cur_lenght) == false)
+        //if (pairset1->get(i)->check_pair(cur_lenght) == false)
+        if (pairset1->get(i)->check_pair(cur_lenght) == false || ((pairset1->get(i)->check_pair(start_rib) == false) && (pairset1->get(i)->check_pair(end_rib) == true)))
             result.push_back(i);
     }
     return result;
@@ -144,6 +145,7 @@ void structure::run(bool logging, bool now_logging, bool end_flag)
         double total_rate = 0.0;
         if (cur_length != cur_length_old && cur_length <= main_sequence.length())
         {
+            std::cout << "!!!\n";
             // get_foldings_false();
             not_now_helices = get_not_now_helices(cur_length);
             if (cur_length == main_sequence.length() && end_flag == true)
@@ -226,7 +228,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
         if (cur_length != cur_length_old && cur_length <= main_sequence.length())
         {
             // get_foldings_false();
-            not_now_pairs = get_not_now_pairs(cur_length);
+            not_now_pairs = get_not_now_pairs(cur_length, 10,20);
             if (cur_length == main_sequence.length() && end_flag == true)
             {
                 print_lim_if_file(time);

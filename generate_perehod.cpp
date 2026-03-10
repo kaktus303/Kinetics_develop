@@ -55,7 +55,7 @@ void foldings::generate_perehods_with_pairs()
             else
             {
                 k = k0 *
-                       exp((loops_energy - next_state->loops_energy) / RT);
+                       exp((folding_energy - next_state->folding_energy) / RT);
             }        // std::cout << "Created helix " << i << " formation, energy: " << k << "\n";
 
             // Сразу создаём shared_ptr
