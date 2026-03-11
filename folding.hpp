@@ -70,7 +70,8 @@ public:
     std::vector<double> time_graph;
     std::vector<double> now_consts;
     std::vector<Kinetics::pair> pairs;
-    double metric;
+    double metric = 0.0;
+    int number_of_pairs = 0;
     // std::vector<bool> exists;
 
     // Конструкторы

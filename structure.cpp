@@ -145,7 +145,7 @@ void structure::run(bool logging, bool now_logging, bool end_flag)
         double total_rate = 0.0;
         if (cur_length != cur_length_old && cur_length <= main_sequence.length())
         {
-            std::cout << "!!!\n";
+            //std::cout << "!!!\n";
             // get_foldings_false();
             not_now_helices = get_not_now_helices(cur_length);
             if (cur_length == main_sequence.length() && end_flag == true)
@@ -228,7 +228,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
         if (cur_length != cur_length_old && cur_length <= main_sequence.length())
         {
             // get_foldings_false();
-            not_now_pairs = get_not_now_pairs(cur_length, 10,20);
+            not_now_pairs = get_not_now_pairs(cur_length, -1,-1);
             if (cur_length == main_sequence.length() && end_flag == true)
             {
                 print_lim_if_file(time);

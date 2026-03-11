@@ -125,6 +125,7 @@ void print_in_file(std::string s)
                 out << foldings_list[i]->pairs[j].A << " : " << foldings_list[i]->pairs[j].B << ", ";
             }
             out << "\nLivetime = " << foldings_list[i]->livetime;
+            out << "\nNumber of pairs = " << foldings_list[i]->number_of_pairs;
             out << "\nTime Graph : \n";
             for (int j = 0; j < foldings_list[i]->time_graph.size(); ++j)
             {
@@ -236,7 +237,6 @@ void to_lower_case(std::string &s)
 }
 int main(int argc, char *argv[])
 {
-   
 
     // =========================Обработка Флагов=========================
     clear_files();
@@ -318,16 +318,15 @@ int main(int argc, char *argv[])
             }
         }
     }
-    std::ofstream file("run_info.txt", std::ios::app); 
+    std::ofstream file("run_info.txt", std::ios::app);
     file << "Seq = " << main_sequence << "\nM = " << M << "\nTime = " << Teta;
     file.close(); // закрываем файл
     to_lower_case(main_sequence);
     std::string sequence = main_sequence;
     // =========================Моделирование=========================
     auto heliset1 = std::make_shared<heliset>(sequence); // Heliset для крупнозернистого моделирования
-    auto hell = std::make_shared<heliset>(sequence, 0); // Heliset для мелкозернистого моделирования
+    auto hell = std::make_shared<heliset>(sequence, 0);  // Heliset для мелкозернистого моделирования
     auto pairset1 = std::make_shared<pairset>();
-
 
     // =========================Тестовые Данные=========================
     std::cout << "Heliset size = " << hell->helices.size() << "\n";
@@ -357,21 +356,27 @@ int main(int argc, char *argv[])
     }
     std::cout << f.perehody.size() << "\n";
 
-
     // =========================Начало Моделирования=========================
     auto global_start = std::chrono::high_resolution_clock::now();
-    
+
     std::cout << "Start Modeling\n";
     for (int i = 0; i < M; ++i)
     {
-        if(pairs){
-        structure s = structure(hell, sequence.length(), "test", pairset1);
-        s.run_with_pairs(traj, traj, true);
+        if (pairs)
+        {
+            structure s = structure(hell, sequence.length(), "test", pairset1);
+            if(i == 0)
+            s.run_with_pairs(traj, traj, true);
+            else
+            s.run_with_pairs(traj, traj, false);
         }
         else
         {
-        structure s = structure(heliset1, sequence.length(), "test", pairset1);
-        s.run(traj, traj, true);
+            structure s = structure(heliset1, sequence.length(), "test", pairset1);
+            if(i == 0)
+            s.run(traj, traj, true);
+            else
+            s.run(traj, traj, false);
         }
         if (see)
             std::cout << "run #" << i << "\n";
@@ -387,39 +392,61 @@ int main(int argc, char *argv[])
         {
             return a->time_graph[a->time_graph.size() - 1] > b->time_graph[b->time_graph.size() - 1]; // сортировка по возрастанию
         });
-    // if(!pairs)
-    // {
-    //     for(int i = 0; i < foldings_list.size(); ++i)
-    //     {
-    //         foldings_list[i]->get_pairs();
-    //         for(int j = 0; j < foldings_list[i]->pairs.size(); ++j)
-    //         {
-    //             for(int k = 0; k < pairset1->pairset_size; ++k)
-    //             {
-    //                 if ((foldings_list[i]->pairs[j].A == pairset1->get(k)->A && foldings_list[i]->pairs[j].B == pairset1->get(k)->B) ||
-    //                 (foldings_list[i]->pairs[j].A == pairset1->get(k)->B && foldings_list[i]->pairs[j].B == pairset1->get(k)->A))
-    //                 foldings_list[i]->exists_pairs.push_back(true);
-    //                 else    foldings_list[i]->exists_pairs.push_back(false);
-    //             }
-    //         }
-    //     }
-    // }
+    if (!pairs)
+    {
+        for (int i = 0; i < foldings_list.size(); ++i)
+        {
+            foldings_list[i]->get_pairs();
+
+            // Очищаем на всякий случай, если get_pairs этого не сделал
+            foldings_list[i]->exists_pairs.clear();
+
+            // Идем по ЭТАЛОННОМУ набору пар
+            for (int j = 0; j < pairset1->pairset_size; ++j)
+            {
+                bool found = false;
+                auto target = pairset1->get(j);
+
+                // Ищем, есть ли эта пара в текущем фолдинге
+                for (int k = 0; k < foldings_list[i]->pairs.size(); ++k)
+                {
+                    auto current = foldings_list[i]->pairs[k];
+                    if ((current.A == target->A && current.B == target->B) ||
+                        (current.B == target->A && current.A == target->B))
+                    {
+                        found = true;
+                        break; // Нашли, дальше искать в k-цикле нет смысла
+                    }
+                }
+
+                // Добавляем только ОДНО значение (1 или 0) для каждой пары из pairset1
+                foldings_list[i]->exists_pairs.push_back(found ? 1 : 0);
+            }
+
+            // Считаем количество найденных пар
+            foldings_list[i]->number_of_pairs = 0;
+            for (int s = 0; s < foldings_list[i]->exists_pairs.size(); ++s)
+            {
+                foldings_list[i]->number_of_pairs += foldings_list[i]->exists_pairs[s];
+            }
+        }
+    }
     for (int i = 0; i < foldings_list.size(); ++i)
     {
         int pairs0 = 0.0;
         double nucl = 0;
         for (int k = 0; k < foldings_list[0]->exists_pairs.size(); ++k)
         {
-                if (foldings_list[0]->exists_pairs[k] == 1 && foldings_list[i]->exists_pairs[k] == 1)
-                {
-                    nucl += 1;
-                }
-                if(foldings_list[0]->exists_pairs[k] == 1)
-                {
-                    pairs0 += 1;
-                }
-            
+            if (foldings_list[0]->exists_pairs[k] == 1 && foldings_list[i]->exists_pairs[k] == 1)
+            {
+                nucl += 1;
+            }
+            if (foldings_list[0]->exists_pairs[k] == 1)
+            {
+                pairs0 += 1;
+            }
         }
+        // if(pairs0 == 0.0) std::cout << "\nДЕЛЕНИЕ НА НОЛИК ВОЗНЯ КАКАЯ-ТО\n";
         foldings_list[i]->metric = nucl / pairs0;
     }
     std::vector<double> metric_graph;
@@ -442,7 +469,24 @@ int main(int argc, char *argv[])
     {
         file1 << " " << metric_graph[i];
     }
-
+    int max_pairs = 0;
+    for(int i = 0; i < foldings_list.size();++i)
+    {
+        if(foldings_list[i]->number_of_pairs> max_pairs)
+        {
+            max_pairs = foldings_list[i]->number_of_pairs;
+        }
+    }
+    std::vector<double> probability_hist_pairs(max_pairs+1, 0.0);
+    for(int i = 0; i < foldings_list.size(); ++i)
+    {
+        probability_hist_pairs[foldings_list[i]->number_of_pairs] += foldings_list[i]->time_graph[foldings_list[i]->time_graph.size() - 1];
+    }
+    file1 << "\nPairs hist =";
+    for(int i = 0; i < probability_hist_pairs.size(); ++i)
+    {
+         file1 << " " << probability_hist_pairs[i];
+    }
     file1.close();
     std::cout << "\nStacionar metric = " << get_stacionar(0) << "\n";
     get_approxim(0);

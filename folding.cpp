@@ -120,7 +120,8 @@ foldings::foldings(const foldings &f)
       now_consts(f.now_consts),
       now_perehody(f.now_perehody),
       exists_pairs(f.exists_pairs),
-      pairset1(f.pairset1)
+      pairset1(f.pairset1),
+      number_of_pairs(f.number_of_pairs)
 {
 }
 
@@ -138,7 +139,7 @@ foldings::foldings(std::vector<bool> exists1, std::shared_ptr<heliset> in_helise
     down_loop.resize(heliset_size);
     up_loop.resize(heliset_size);
     loops_add();
-
+    for(int i = 0; i < exists_pairs.size(); ++i) number_of_pairs+= exists_pairs[i];
     livetime = 0.0;
 }
 void foldings::loops_add()
