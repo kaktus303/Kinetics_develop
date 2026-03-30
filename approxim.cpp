@@ -36,94 +36,120 @@ double get_approxim(int n)
     return approxim(points, 0);
 }
 
-double approxim(std::vector<Point> data, int number)
+double approxim(const std::vector<Point> data, int number)
 {
-    // Для L: возьмем последнее значение с небольшим запасом
+    // Защита от пустых данных или недостаточного количества точек
+    if (data.size() < 2) {
+        std::cerr << "Error: Not enough data points." << std::endl;
+        return 0.0;
+    }
+
+    // 1. Начальное приближение (Initial Guess)
+    // L берем с запасом от максимума, k вычисляем по предпоследней точке
     double L = data.back().p * 1.5;
-    // Для k: методом линеаризации по предпоследней точке
+    if (std::abs(L) < 1e-9) L = 1.0; // Защита от нулевых данных
+
     double ratio = data[data.size() - 2].p / L;
+    // Ограничиваем ratio, чтобы log не выдал NaN
+    ratio = std::clamp(ratio, 0.001, 0.999);
     double k = std::log(1.0 - ratio) / data[data.size() - 2].t;
 
-    std::cout << "Initial guess: L = " << L << ", k = " << k << "\n\n";
-
-    int max_iterations = 100;
+    // Параметры алгоритма
+    double lambda = 0.01;      // Параметр демпфирования
+    int max_iterations = 150;
     double tolerance = 1e-9;
 
+    // Вспомогательная лямбда для расчета ошибки (MSE)
+    auto calculate_mse = [&](double cur_k, double cur_L) {
+        double sum_sq_error = 0;
+        for (const auto& pt : data) {
+            double model_val = cur_L * (1.0 - std::exp(cur_k * pt.t));
+            double err = pt.p - model_val;
+            sum_sq_error += err * err;
+        }
+        return sum_sq_error / data.size();
+    };
+
+    double current_mse = calculate_mse(k, L);
+
+    // 2. Основной цикл оптимизации
     for (int iter = 0; iter < max_iterations; ++iter)
     {
-        // Элементы матрицы нормальных уравнений (J^T * J) - матрица 2x2
-        // | a11  a12 |
-        // | a21  a22 |
         double a11 = 0, a12 = 0, a22 = 0;
-        // Элементы вектора правой части (J^T * r)
         double b1 = 0, b2 = 0;
 
         for (const auto &pt : data)
         {
             double exp_kt = std::exp(k * pt.t);
-
-            // Частные производные
+            
+            // Частные производные:
+            // df/dk = -L * t * exp(kt)
+            // df/dL = 1 - exp(kt)
             double df_dk = -L * pt.t * exp_kt;
             double df_dL = 1.0 - exp_kt;
+            
+            double r = pt.p - (L * (1.0 - exp_kt));
 
-            // Ошибка (residual)
-            double r = pt.p - model(pt.t, k, L);
-
-            // Формируем компоненты J^T * J
+            // Матрица J^T * J
             a11 += df_dk * df_dk;
             a12 += df_dk * df_dL;
             a22 += df_dL * df_dL;
 
-            // Формируем компоненты J^T * r
+            // Вектор правой части J^T * r
             b1 += df_dk * r;
             b2 += df_dL * r;
         }
-        double a21 = a12; // Матрица симметрична
 
-        // Решаем систему 2x2 методом Крамера:
-        // (a11)*dk + (a12)*dL = b1
-        // (a21)*dk + (a22)*dL = b2
-        double det = a11 * a22 - a12 * a21;
-        if (std::abs(det) < 1e-18)
-            break;
+        // Применяем демпфирование Левенберга (добавка к диагонали)
+        double a11_d = a11 * (1.0 + lambda);
+        double a22_d = a22 * (1.0 + lambda);
+        
+        // Решение системы 2x2 методом Крамера
+        double det = a11_d * a22_d - a12 * a12;
+        
+        if (std::abs(det) < 1e-22) {
+            lambda *= 10.0; // Пробуем увеличить демпфирование, если матрица вырождена
+            continue;
+        }
 
-        double delta_k = (b1 * a22 - b2 * a12) / det;
-        double delta_L = (a11 * b2 - a21 * b1) / det;
+        double delta_k = (b1 * a22_d - b2 * a12) / det;
+        double delta_L = (a11_d * b2 - b1 * a12) / det;
 
-        // Обновляем параметры (в методе Гаусса-Ньютона вычитаем поправку,
-        // но здесь знаки в производных подобраны так, что прибавляем)
-        k += delta_k;
-        L += delta_L;
+        // Проверяем, улучшает ли этот шаг результат
+        double next_k = k + delta_k;
+        double next_L = L + delta_L;
+        double next_mse = calculate_mse(next_k, next_L);
 
-        if (std::abs(delta_k) < tolerance && std::abs(delta_L) < tolerance)
-        {
-            std::cout << "Converged at iteration " << iter << "\n";
-            break;
+        if (next_mse < current_mse) {
+            // Успех: ошибка уменьшилась
+            if (std::abs(delta_k) < tolerance && std::abs(delta_L) < tolerance) {
+                k = next_k;
+                L = next_L;
+                break; 
+            }
+            lambda /= 10.0;
+            k = next_k;
+            L = next_L;
+            current_mse = next_mse;
+        } else {
+            // Неудача: увеличиваем демпфирование и остаемся на месте
+            lambda *= 10.0;
         }
     }
 
-    // 3. Результат
+    // 3. Вывод и сохранение результатов
     std::cout << std::fixed << std::setprecision(6);
-    std::cout << "Optimized L: " << L << std::endl;
-    std::cout << "Optimized k: " << k << std::endl;
-    std::string filename = "run_info.txt";
+    std::cout << "--- Approximation Results ---" << "\n";
+    std::cout << "Optimized L: " << L << "\n";
+    std::cout << "Optimized k: " << k << "\n";
 
-    // Открываем файл в режиме добавления (ios::app)
-    std::ofstream file;
-    file.open(filename, std::ios::app);
-
-    // Проверяем, открылся ли файл
-    if (file.is_open())
-    {
-        file << "\nL = " << L;
-        file << "\nK = " << k;
-
-        file.close(); // Всегда закрывайте файл
-        std::cout << "File were updated!" << std::endl;
-    }
-    else
-    {
-        std::cerr << "File error!" << std::endl;
+    std::ofstream file("run_info.txt", std::ios::app);
+    if (file.is_open()) {
+        file << "\nL=" << L << "\nK=" << k << "\nMSE=" << current_mse << "\n";
+        file.close();
+        std::cout << "File 'run_info.txt' updated." << std::endl;
+    } else {
+        std::cerr << "File error: could not open run_info.txt" << std::endl;
     }
 
     return L;

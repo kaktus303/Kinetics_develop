@@ -9,6 +9,9 @@ double Teta;
 int M;
 int graph_step;
 int k_gr;
+// ====================== RIBOSOME ======================
+double ribo_speed = 0.0;       // по умолчанию выключена
+int ribo_footprint = 3;
 int get_index(std::shared_ptr<foldings> f, std::vector<int> not_now_helices)
 {
     auto it = map.find(f->exists);

@@ -10,16 +10,19 @@ loop::loop(int in, const std::vector<int> &out, std::shared_ptr<heliset> input_h
 {
     energy_calculation();
 }
-std::vector<loop> foldings::detect_all_loops(std::shared_ptr<pairset> ps) {
+std::vector<loop> foldings::detect_all_loops(std::shared_ptr<pairset> ps)
+{
     int n = main_sequence.length();
-    
+
     // 1. Создаем карту n2p (nucleotide to pair index)
     // Это критически важно для производительности O(N)
     std::vector<int> n2p(n, -1);
     std::vector<int> active_indices;
-    
-    for (int i = 0; i < exists_pairs.size(); ++i) {
-        if (exists_pairs[i]) {
+
+    for (int i = 0; i < exists_pairs.size(); ++i)
+    {
+        if (exists_pairs[i])
+        {
             n2p[ps->pairs[i]->A] = i;
             n2p[ps->pairs[i]->B] = i;
             active_indices.push_back(i);
@@ -34,40 +37,48 @@ std::vector<loop> foldings::detect_all_loops(std::shared_ptr<pairset> ps) {
 
     // 3. Для каждой активной пары создаем объект Loop.
     // Конструктор Loop сам просканирует пространство внутри пары.
-    for (int p_idx : active_indices) {
+    for (int p_idx : active_indices)
+    {
         detected_loops.emplace_back(p_idx, n2p, ps);
     }
 
     return detected_loops;
 }
-loop::loop(int c_idx, 
-           const std::vector<int>& n2p, 
-           const std::shared_ptr<pairset>& ps,
-           LoopType t) 
-    : closing_pair_idx(c_idx), type(t) 
+loop::loop(int c_idx,
+           const std::vector<int> &n2p,
+           const std::shared_ptr<pairset> &ps,
+           LoopType t)
+    : closing_pair_idx(c_idx), type(t)
 {
     // Если это не внешняя петля (EXTERNAL), берем границы закрывающей пары
     int L, R;
-    if (c_idx != -1) {
+    if (c_idx != -1)
+    {
         L = ps->pairs[c_idx]->A;
         R = ps->pairs[c_idx]->B;
-    } else {
+    }
+    else
+    {
         // Для EXTERNAL петли границы — это вся последовательность
         L = -1;
         R = n2p.size();
     }
 
     // Сканируем пространство между L и R
-    for (int k = L + 1; k < R; ++k) {
+    for (int k = L + 1; k < R; ++k)
+    {
         int found_pair_idx = n2p[k];
-        
-        if (found_pair_idx == -1) {
+
+        if (found_pair_idx == -1)
+        {
             // Нуклеотид не спарен — добавляем в список неспаренных
             unpaired_nodes.push_back(k);
-        } else {
+        }
+        else
+        {
             // Нашли пару! Она является внутренней ветвью для этой петли
             inner_pairs_indices.push_back(found_pair_idx);
-            
+
             // ОЧЕНЬ ВАЖНО: прыгаем сразу за правую сторону этой найденной пары,
             // чтобы не сканировать её внутренности (они принадлежат другой петле)
             k = ps->pairs[found_pair_idx]->B;
@@ -75,13 +86,19 @@ loop::loop(int c_idx,
     }
 
     // Автоматически определяем тип петли по количеству найденных ветвей
-    if (c_idx == -1) {
+    if (c_idx == -1)
+    {
         type = EXTERNAL;
-    } else {
+    }
+    else
+    {
         size_t branches = inner_pairs_indices.size();
-        if (branches == 0) type = HAIRPIN;
-        else if (branches == 1) type = INTERNAL; // Сюда входят и Bulge
-        else type = MULTI;
+        if (branches == 0)
+            type = HAIRPIN;
+        else if (branches == 1)
+            type = INTERNAL; // Сюда входят и Bulge
+        else
+            type = MULTI;
     }
 }
 void loop::sort()
@@ -139,7 +156,8 @@ foldings::foldings(std::vector<bool> exists1, std::shared_ptr<heliset> in_helise
     down_loop.resize(heliset_size);
     up_loop.resize(heliset_size);
     loops_add();
-    for(int i = 0; i < exists_pairs.size(); ++i) number_of_pairs+= exists_pairs[i];
+    for (int i = 0; i < exists_pairs.size(); ++i)
+        number_of_pairs += exists_pairs[i];
     livetime = 0.0;
 }
 void foldings::loops_add()
@@ -299,6 +317,7 @@ std::string foldings::bracket_dots(int sequence_length)
     {
         result += "\t" + slid_helises_stream.str();
     }
+    // ====================== ВИЗУАЛИЗАЦИЯ РИБОСОМЫ ======================
 
     return result;
 }
@@ -372,12 +391,24 @@ void foldings::add_to_graph(double CurrTime, double LiveTime)
 }
 void foldings::normalize_graph()
 {
+    if (time_graph.empty()) return;
+
     double dt = Teta / graph_step;
-    for (double &v : time_graph)
+    double norm_factor = M * dt;
+
+    // Нормализуем только те точки, которые были накоплены во время симуляции
+    // (обычно их graph_step штук)
+    size_t original_size = time_graph.size();
+    for (size_t i = 0; i < original_size; ++i)
     {
-        v /= (M * dt);
+        time_graph[i] /=norm_factor;
     }
-    time_graph.insert(time_graph.begin(), 0.0);
+
+    // Добавляем 0 в начало ТОЛЬКО если его ещё нет
+    if (original_size == static_cast<size_t>(graph_step) && time_graph[0] != 0.0)
+    {
+        time_graph.insert(time_graph.begin(), 0.0);
+    }
 }
 bool foldings::can_be_now(std::vector<int> not_now_helices)
 {
@@ -476,7 +507,7 @@ std::vector<bool> foldings::reconstruct_helices_from_bool(std::shared_ptr<pairse
             result.push_back(1);
         }
     }
-    //exists = result;
+    // exists = result;
     return result;
 }
 bool foldings::can_be_now_pairs(std::vector<int> not_now_pairs)

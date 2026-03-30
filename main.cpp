@@ -317,9 +317,15 @@ int main(int argc, char *argv[])
                 std::cerr << "Ошибка: после -m должно быть число." << std::endl;
             }
         }
+        else if (arg == "-ribo" && i + 1 < argc)
+        {
+            ribo_speed = std::stod(argv[++i]);
+        }
     }
     std::ofstream file("run_info.txt", std::ios::app);
     file << "Seq = " << main_sequence << "\nM = " << M << "\nTime = " << Teta;
+    file << "\nRibo speed = " << ribo_speed 
+     << "\nRibo footprint = " << ribo_footprint << "\n";
     file.close(); // закрываем файл
     to_lower_case(main_sequence);
     std::string sequence = main_sequence;
@@ -329,20 +335,21 @@ int main(int argc, char *argv[])
     auto pairset1 = std::make_shared<pairset>();
 
     // =========================Тестовые Данные=========================
-    std::cout << "Heliset size = " << hell->helices.size() << "\n";
+    std::cout << "Heliset size = " << heliset1->helices.size() << "\n";
     print_heliset_into_file(hell);
     std::cout << "Pairset size = " << pairset1->pairs.size() << "\n";
     print_pairset_into_file(pairset1);
     std::vector<bool> exists(pairset1->pairs.size(), false);
     // exists[2] = true;
     // exists[4] = true;
-    exists[4] = true;
+    // exists[4] = true;
 
-    std::cout << "Neighbors - ";
-    for (int i = 0; i < pairset1->potentialy_neibors[4].size(); ++i)
-    {
-        std::cout << pairset1->potentialy_neibors[4][i] << " ";
-    }
+    // std::cout << "Neighbors - ";
+    // for (int i = 0; i < pairset1->potentialy_neibors[4].size(); ++i)
+    // {
+    //     std::cout << pairset1->potentialy_neibors[4][i] << " ";
+    // }
+    exists[2] = true;
     std::cout << "\n";
     foldings f = foldings(exists, hell, pairset1);
     print_folding(f, sequence);
@@ -365,18 +372,18 @@ int main(int argc, char *argv[])
         if (pairs)
         {
             structure s = structure(hell, sequence.length(), "test", pairset1);
-            if(i == 0)
-            s.run_with_pairs(traj, traj, true);
+            if (i == 0)
+                s.run_with_pairs(traj, traj, true);
             else
-            s.run_with_pairs(traj, traj, false);
+                s.run_with_pairs(traj, traj, false);
         }
         else
         {
             structure s = structure(heliset1, sequence.length(), "test", pairset1);
-            if(i == 0)
-            s.run(traj, traj, true);
+            if (i == 0)
+                s.run(traj, traj, true);
             else
-            s.run(traj, traj, false);
+                s.run(traj, traj, false);
         }
         if (see)
             std::cout << "run #" << i << "\n";
@@ -469,25 +476,43 @@ int main(int argc, char *argv[])
     {
         file1 << " " << metric_graph[i];
     }
+    file1.close();
     int max_pairs = 0;
-    for(int i = 0; i < foldings_list.size();++i)
+    for (int i = 0; i < foldings_list.size(); ++i)
     {
-        if(foldings_list[i]->number_of_pairs> max_pairs)
+        if (foldings_list[i]->number_of_pairs > max_pairs)
         {
             max_pairs = foldings_list[i]->number_of_pairs;
         }
     }
-    std::vector<double> probability_hist_pairs(max_pairs+1, 0.0);
-    for(int i = 0; i < foldings_list.size(); ++i)
+    std::vector<double> probability_hist_pairs(max_pairs + 1, 0.0);
+    for (int i = 0; i < foldings_list.size(); ++i)
     {
-        probability_hist_pairs[foldings_list[i]->number_of_pairs] += foldings_list[i]->time_graph[foldings_list[i]->time_graph.size() - 1];
+        probability_hist_pairs[foldings_list[i]->number_of_pairs] += foldings_list[i]->time_graph[5];
     }
-    file1 << "\nPairs hist =";
-    for(int i = 0; i < probability_hist_pairs.size(); ++i)
+    std::ofstream file2("run_info.txt", std::ios::app); // открываем в режиме добавления
+    file2 << "\nPairs hist =";
+    for (int i = 0; i < probability_hist_pairs.size(); ++i)
     {
-         file1 << " " << probability_hist_pairs[i];
+        file2 << " " << probability_hist_pairs[i];
     }
-    file1.close();
+    file2.close();
+    // double bol3 = 0.0, bol2 = 0.0, prob3 = 0.0, prob2 = 0.0;
+    // for(int i = 0; i < foldings_list.size(); ++i)
+    // {
+    //     if(foldings_list[i]->number_of_pairs == 3)
+    //     {
+    //         bol3 += get_Bolzman_factor(i);
+    //         prob3 += get_approxim(i);
+    //     }
+    //     if(foldings_list[i]->number_of_pairs == 2)
+    //     {
+    //         bol2 += get_Bolzman_factor(i);
+    //         prob2 += get_approxim(i);
+    //     }
+    // }
+    // std::cout << "\n" << bol3/bol2 << " == " << prob3/prob2;
+
     std::cout << "\nStacionar metric = " << get_stacionar(0) << "\n";
     get_approxim(0);
     return 0;

@@ -68,18 +68,32 @@ std::vector<int> structure::get_not_now_helices(int cur_lenght)
     }
     return result;
 }
-std::vector<int> structure::get_not_now_pairs(int cur_lenght, int start_rib, int end_rib)
+std::vector<int> structure::get_not_now_pairs(int cur_length, int rib_start, int rib_end)
 {
     std::vector<int> result;
     for (int i = 0; i < pairset1->pairset_size; ++i)
     {
-        //if (pairset1->get(i)->check_pair(cur_lenght) == false)
-        if (pairset1->get(i)->check_pair(cur_lenght) == false || ((pairset1->get(i)->check_pair(start_rib) == false) && (pairset1->get(i)->check_pair(end_rib) == true)))
+        auto p = pairset1->get(i);
+
+        // 1. Заблокировано транскрипцией (ещё не синтезировано)
+        bool blocked_by_transcription = !p->check_pair(cur_length);
+
+        // 2. Заблокировано рибосомой
+        bool blocked_by_ribosome = false;
+        if (rib_start >= 0 && rib_end >= 0)
+        {
+            if ((p->A >= rib_start && p->A <= rib_end) ||
+                (p->B >= rib_start && p->B <= rib_end))
+            {
+                blocked_by_ribosome = true;
+            }
+        }
+
+        if (blocked_by_transcription || blocked_by_ribosome)
             result.push_back(i);
     }
     return result;
 }
-
 void renew_foldings_list(std::vector<int> not_now_helices)
 {
     for (int i = 0; i < foldings_list.size(); ++i)
@@ -138,15 +152,10 @@ void structure::run(bool logging, bool now_logging, bool end_flag)
             cur_length = (int)(k_gr * time);
         else
             cur_length = main_sequence.length();
-        // if(cur_length > main_sequence.length())
-        //     cur_length = main_sequence.length();
-        // std::cout << "\ncurrent length = " << cur_length;
         int index = 0;
         double total_rate = 0.0;
         if (cur_length != cur_length_old && cur_length <= main_sequence.length())
         {
-            //std::cout << "!!!\n";
-            // get_foldings_false();
             not_now_helices = get_not_now_helices(cur_length);
             if (cur_length == main_sequence.length() && end_flag == true)
             {
@@ -158,11 +167,6 @@ void structure::run(bool logging, bool now_logging, bool end_flag)
 
         index = get_index(folding, not_now_helices);
         folding = foldings_list[index];
-
-        // if (cur_length <= main_sequence.length() && folding->checked == false)
-        // {
-        //     folding->generate_perehods(cur_length);
-        // }
         if (folding->now_perehody.size() == 0)
             LiveTime = 1.0 / k_gr;
         else
@@ -186,8 +190,6 @@ void structure::run(bool logging, bool now_logging, bool end_flag)
         time = time_end;
         if (folding->now_perehody.size() != 0)
             folding = std::make_shared<foldings>(*(folding->now_perehody[chooseNextState(folding->now_consts)]->structure));
-        // if (logging || now_logging)
-        // make_logging(folding, time, LiveTime);
         GlobalCount++;
         cur_length_old = cur_length;
         // std::cout << "This is the end Time = " << time << " Gloabalcount = " << GlobalCount << "\n";
@@ -198,11 +200,9 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
 
     double LiveTime;
     GlobalCount = 0.0;
-    // bool end_flag = true;
     time = 0.0;
     int cur_length = 0;
     std::vector<bool> exists_pairs;
-    // exists_pairs.assign(pairset1->pairset_size, false);
     int cur_length_old = -1;
 
     std::vector<int> not_now_pairs;
@@ -213,38 +213,45 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
 
     while (time < Teta)
     {
-        //std::cout << "Now folding - " << folding->bracket_dots(main_sequence.length()) << "\n";
-        // std::cout << "Running&&&";
         if (k_gr > 0)
             cur_length = (int)(k_gr * time);
         else
             cur_length = main_sequence.length();
-        // if(cur_length > main_sequence.length())
-        //     cur_length = main_sequence.length();
-        // std::cout << "\ncurrent length = " << cur_length;
         int index = 0;
         double total_rate = 0.0;
 
-        if (cur_length != cur_length_old && cur_length <= main_sequence.length())
+        // ===============================================
+        //          РИБОСОМА + ТРАНСКРИПЦИЯ
+        // ===============================================
+        if (true) // пересчитываем каждый шаг, потому что рибосома движется
         {
-            // get_foldings_false();
-            not_now_pairs = get_not_now_pairs(cur_length, -1,-1);
-            if (cur_length == main_sequence.length() && end_flag == true)
+            int rib_start = -1;
+            int rib_end = -1;
+
+            if (ribo_speed > 0.0)
             {
-                print_lim_if_file(time);
+                rib_start = static_cast<int>(ribo_speed * time);
+                if (rib_start >= static_cast<int>(main_sequence.length()))
+                    rib_start = -1; // рибосома уже вышла
+
+                if (rib_start >= 0)
+                {
+                    rib_end = std::min(static_cast<int>(main_sequence.length()) - 1,
+                                       rib_start + ribo_footprint - 1);
+                }
+            }
+
+            not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
+
+            if (cur_length == static_cast<int>(main_sequence.length()) && end_flag)
+            {
                 end_flag = false;
             }
             renew_foldings_list_with_pairs(not_now_pairs);
         }
-        //std::cout << "NNP size = " << not_now_pairs.size() << '\n';
-        index = get_index_with_pairs(folding, not_now_pairs);
-        //std::cout << "Running...\n";
-        folding = foldings_list[index];
 
-        // if (cur_length <= main_sequence.length() && folding->checked == false)
-        // {
-        //     folding->generate_perehods(cur_length);
-        // }
+        index = get_index_with_pairs(folding, not_now_pairs);
+        folding = foldings_list[index];
         if (folding->now_perehody.size() == 0)
             LiveTime = 1.0 / k_gr;
         else
@@ -252,29 +259,18 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
 
         double time_start = time;
         double time_end = time + LiveTime;
-        //std::cout << "Livetime = " << LiveTime << "\n";
         folding->livetime += LiveTime;
-        // for (int i = 0; i < heliset1->heliset_size; ++i)
-        // {
-        //     if (folding->exists[i])
-        //     {
-        //         // #pragma omp atomic
-        //         heliset1->helices[i]->add_to_graph(time_start, LiveTime);
-        //     }
-        // }
+
+
         if (time + LiveTime > Teta)
             time_end = Teta;
-        // #pragma omp atomic
         foldings_list[index]->add_to_graph(time_start, LiveTime);
         time = time_end;
-        
+
         if (folding->now_perehody.size() != 0)
             folding = std::make_shared<foldings>(*(folding->now_perehody[chooseNextState(folding->now_consts)]->structure));
-        // if (logging || now_logging)
-        // make_logging(folding, time, LiveTime);
         GlobalCount++;
         cur_length_old = cur_length;
-        //std::cout << "This is the end Time = " << time << " Gloabalcount = " << GlobalCount << "\n";
+        std::cout << "This is the end Time = " << time << " Gloabalcount = " << GlobalCount << " Folding = "<< folding->bracket_dots(main_sequence.length()) <<"\n";
     }
 }
-// cout << "This is the end Teta = " << Teta << "Gloabalcount = " << GlobalCount << endl;
