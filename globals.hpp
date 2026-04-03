@@ -21,7 +21,29 @@ struct VectorBoolHash {
 extern std::map<std::vector<int>, std::shared_ptr<loop>> loops_list;
 extern std::vector<std::shared_ptr<foldings>> foldings_list;
 extern std::string main_sequence;
-extern std::unordered_map<std::vector<bool>, int, VectorBoolHash> map;
+// Старое
+// std::unordered_map<std::vector<bool>, int, VectorBoolHash> map;
+
+// Новое
+using StateKey = std::vector<uint64_t>;
+
+struct StateKeyHash {
+    std::size_t operator()(const StateKey& key) const {
+        std::size_t hash = 0;
+        for (uint64_t word : key) {
+            hash ^= word + 0x9e3779b97f4a7c15ULL + (hash << 6) + (hash >> 2);
+        }
+        return hash;
+    }
+};
+
+struct StateKeyEqual {
+    bool operator()(const StateKey& lhs, const StateKey& rhs) const {
+        return lhs == rhs;
+    }
+};
+
+extern std::unordered_map<StateKey, int, StateKeyHash, StateKeyEqual> state_map;
 extern double Teta;
 extern int M;
 extern int graph_step;

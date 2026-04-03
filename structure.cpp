@@ -6,6 +6,7 @@ structure::structure(std::shared_ptr<heliset> in_heliset, int length,
                      const std::string &ID_val, std::shared_ptr<pairset> in_pairset)
     : ID(ID_val)
 {
+    // std::ofstream ribo_traj_file;
     RNA_length = length;
     heliset1 = in_heliset;
     pairset1 = in_pairset;
@@ -20,6 +21,19 @@ structure::structure(std::shared_ptr<heliset> in_heliset, int length,
         auto sh = in_heliset->get(i);
         helix_rs2[i] = sh->D;
     }
+    // if (ribo_speed > 0.0)
+    // // {
+    // //     ribo_trajectory.open("ribosome_trajectory.txt", std::ios::out | std::ios::trunc);
+    // //     if (ribo_trajectory.is_open())
+    // //     {
+    // //         //ribo_trajectory << "# Time(s)\tPosition_nt\tPosition_codon\tFolding_energy\n";
+    // //         //std::cout << "[INFO] Ribosome trajectory file opened: ribosome_trajectory.txt\n";
+    // //     }
+    // //     else
+    // //     {
+    // //         //std::cerr << "[WARNING] Cannot open ribosome_trajectory.txt\n";
+    // //     }
+    // // }
 }
 int structure::chooseNextState(const std::vector<double> &probabilities)
 {
@@ -80,7 +94,7 @@ std::vector<int> structure::get_not_now_pairs(int cur_length, int rib_start, int
 
         // 2. Заблокировано рибосомой
         bool blocked_by_ribosome = false;
-        if (rib_start >= 0 && rib_end >= 0)
+        if (rib_end >= 0)
         {
             if ((p->A >= rib_start && p->A <= rib_end) ||
                 (p->B >= rib_start && p->B <= rib_end))
@@ -133,6 +147,22 @@ void print_lim_if_file(double end_time)
 
     file.close(); // закрываем файл
 }
+// void structure::write_ribosome_position(double current_time, int rib_start, int rib_end, double folding_energy)
+// {
+//     if (!ribo_trajectory.is_open()  rib_start < 0  rib_end < 0)
+//     {
+//         return;
+//     }
+
+//     int center_nt = (rib_start + rib_end) / 2; // центр рибосомы
+//     int center_codon = center_nt / 3;
+
+//     ribo_trajectory << std::fixed
+//                     << current_time << "\t"
+//                     << center_nt << "\t"
+//                     << center_codon << "\t"
+//                     << folding_energy << "\n";
+// }
 void structure::run(bool logging, bool now_logging, bool end_flag)
 {
     double LiveTime;
@@ -192,19 +222,20 @@ void structure::run(bool logging, bool now_logging, bool end_flag)
             folding = std::make_shared<foldings>(*(folding->now_perehody[chooseNextState(folding->now_consts)]->structure));
         GlobalCount++;
         cur_length_old = cur_length;
+
         // std::cout << "This is the end Time = " << time << " Gloabalcount = " << GlobalCount << "\n";
     }
 }
 void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
 {
-
+    std::vector<int> rib_graph(graph_step, -500);
     double LiveTime;
     GlobalCount = 0.0;
     time = 0.0;
     int cur_length = 0;
     std::vector<bool> exists_pairs;
     int cur_length_old = -1;
-
+    bool now_flag = end_flag;
     std::vector<int> not_now_pairs;
     for (int i = 0; i < pairset1->pairset_size; ++i)
         exists_pairs.push_back(false);
@@ -218,27 +249,19 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
         else
             cur_length = main_sequence.length();
         int index = 0;
-        double total_rate = 0.0;
-
-        // ===============================================
-        //          РИБОСОМА + ТРАНСКРИПЦИЯ
-        // ===============================================
-        if (true) // пересчитываем каждый шаг, потому что рибосома движется
+        //double total_rate = 0.0;
+        if (true)
         {
             int rib_start = -1;
             int rib_end = -1;
 
             if (ribo_speed > 0.0)
             {
-                rib_start = static_cast<int>(ribo_speed * time);
+                rib_start = static_cast<int>(ribo_speed * time) - 15;
                 if (rib_start >= static_cast<int>(main_sequence.length()))
                     rib_start = -1; // рибосома уже вышла
-
-                if (rib_start >= 0)
-                {
-                    rib_end = std::min(static_cast<int>(main_sequence.length()) - 1,
-                                       rib_start + ribo_footprint - 1);
-                }
+                rib_end = std::min(static_cast<int>(main_sequence.length()) - 1,
+                                   rib_start + ribo_footprint - 1);
             }
 
             not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
@@ -252,15 +275,15 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
 
         index = get_index_with_pairs(folding, not_now_pairs);
         folding = foldings_list[index];
+
         if (folding->now_perehody.size() == 0)
-            LiveTime = 1.0 / k_gr;
+            LiveTime = 0.001;
         else
             LiveTime = get_Livetime(folding->total_rate);
-
+        //std::cout << "Folding total rate - " << folding->total_rate << " ";
         double time_start = time;
         double time_end = time + LiveTime;
         folding->livetime += LiveTime;
-
 
         if (time + LiveTime > Teta)
             time_end = Teta;
@@ -271,6 +294,29 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
             folding = std::make_shared<foldings>(*(folding->now_perehody[chooseNextState(folding->now_consts)]->structure));
         GlobalCount++;
         cur_length_old = cur_length;
-        std::cout << "This is the end Time = " << time << " Gloabalcount = " << GlobalCount << " Folding = "<< folding->bracket_dots(main_sequence.length()) <<"\n";
+        if (now_flag)
+        {
+            for (int i = 0; i < graph_step; ++i)
+            {
+                if (rib_graph[i] == -500 && time >= (Teta / graph_step) * i)
+                {
+                    rib_graph[i] = (int)(ribo_speed * time) - 15;
+                    break;
+                }
+            }
+        }
+        //std::cout << "This is the end Time = " << time << " Gloabalcount = " << GlobalCount << " Folding = "<< folding->bracket_dots(main_sequence.length()) <<"\n";
+    }
+    std::cout << "\n***" << end_flag << "";
+    if (now_flag)
+    {
+        std::ofstream file("run_info.txt", std::ios::app);
+
+        file << "\nRib - ";
+        for (int i = 0; i < graph_step; ++i)
+        {
+            file << rib_graph[i] << " ";
+        }
+        file.close(); // закрываем файл
     }
 }

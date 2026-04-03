@@ -3,6 +3,7 @@
 #include <sstream>
 #include <algorithm>
 #include "globals.hpp"
+#include <chrono>
 //================= LOOP ==================
 
 loop::loop(int in, const std::vector<int> &out, std::shared_ptr<heliset> input_heliset)
@@ -148,7 +149,9 @@ foldings::foldings(std::vector<bool> exists1, std::shared_ptr<heliset> in_helise
       time_graph(graph_step, 0.0),
       pairset1(in_pairset)
 {
-    heliset_size = heliset1->helices.size();
+    auto start = std::chrono::high_resolution_clock::now();
+
+    heliset_size = heliset1->heliset_size;
     perehody.resize(heliset_size);
     outside_const.resize(heliset_size);
     exists_pairs = exists1;
@@ -156,9 +159,20 @@ foldings::foldings(std::vector<bool> exists1, std::shared_ptr<heliset> in_helise
     down_loop.resize(heliset_size);
     up_loop.resize(heliset_size);
     loops_add();
-    for (int i = 0; i < exists_pairs.size(); ++i)
+
+    for(int i = 0; i < exists_pairs.size(); ++i) 
         number_of_pairs += exists_pairs[i];
+
     livetime = 0.0;
+
+    auto end = std::chrono::high_resolution_clock::now();
+    double ms = std::chrono::duration<double, std::milli>(end - start).count();
+
+    static int constructor_count = 0;
+    if (++constructor_count % 50 == 0 || ms > 2.0) {
+        std::cout << "[TIME] foldings constructor took " << ms 
+                  << " ms (call #" << constructor_count << ")\n";
+    }
 }
 void foldings::loops_add()
 {
@@ -366,47 +380,59 @@ void foldings::print_folding(foldings f, std::string seq)
 
 void foldings::add_to_graph(double CurrTime, double LiveTime)
 {
-    double time_start = CurrTime;
-    double time_end = std::min(CurrTime + LiveTime, Teta);
-
-    int n_start = static_cast<int>((graph_step * time_start) / Teta);
-    int n_end = static_cast<int>((graph_step * time_end) / Teta);
-
-    if (n_start >= graph_step)
+    if (LiveTime <= 0.0 || graph_step <= 0 || Teta <= 0.0)
         return;
 
-    for (int i = n_start; i <= n_end && i < graph_step; ++i)
+    if (CurrTime >= Teta)
+        return;
+
+    // Простое добавление в соответствующий бин
+    int bin = static_cast<int>(CurrTime * graph_step / Teta);
+
+    if (bin >= 0 && bin < graph_step)
     {
-        double next_time = ((i + 1) < graph_step)
-                               ? ((i + 1) * Teta) / graph_step
-                               : Teta;
-
-        double delta = std::min(next_time, time_end) - time_start;
-        if (delta <= 0)
-            break;
-
-        time_graph[i] += delta;
-        time_start = next_time;
+        time_graph[bin] += LiveTime;        // добавляем всё время жизни в этот бин
     }
 }
 void foldings::normalize_graph()
 {
     if (time_graph.empty()) return;
 
-    double dt = Teta / graph_step;
-    double norm_factor = M * dt;
+    const size_t original_expected = static_cast<size_t>(graph_step);
 
-    // Нормализуем только те точки, которые были накоплены во время симуляции
-    // (обычно их graph_step штук)
-    size_t original_size = time_graph.size();
-    for (size_t i = 0; i < original_size; ++i)
-    {
-        time_graph[i] /=norm_factor;
+    // 1. Если размер уже graph_step + 1 — значит уже нормализован, просто выходим
+    if (time_graph.size() == original_expected + 1) {
+        return;
     }
 
-    // Добавляем 0 в начало ТОЛЬКО если его ещё нет
-    if (original_size == static_cast<size_t>(graph_step) && time_graph[0] != 0.0)
-    {
+    // 2. Если размер graph_step — нормализуем и добавляем 0
+    if (time_graph.size() == original_expected) {
+        double dt = Teta / graph_step;
+        double norm_factor = static_cast<double>(M) * dt;
+
+        for (double &v : time_graph) {
+            v /= norm_factor;
+        }
+
+        time_graph.insert(time_graph.begin(), 0.0);
+        return;
+    }
+
+    // 3. Неизвестный размер — выводим предупреждение и пытаемся исправить
+    std::cerr << "WARNING: normalize_graph() - unexpected time_graph size = " 
+              << time_graph.size() << " (expected " << original_expected 
+              << " or " << original_expected + 1 << ")\n";
+
+    // Пытаемся нормализовать то, что есть
+    double dt = Teta / graph_step;
+    double norm_factor = static_cast<double>(M) * dt;
+
+    for (double &v : time_graph) {
+        v /= norm_factor;
+    }
+
+    // Добавляем 0, если его нет в начале
+    if (time_graph[0] != 0.0) {
         time_graph.insert(time_graph.begin(), 0.0);
     }
 }

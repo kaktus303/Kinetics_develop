@@ -391,129 +391,119 @@ int main(int argc, char *argv[])
     auto global_end = std::chrono::high_resolution_clock::now();
     auto global_duration = std::chrono::duration_cast<std::chrono::seconds>(global_end - global_start);
     into_log_global_time(global_duration);
-    std::sort(
-        foldings_list.begin(),
-        foldings_list.end(),
-        [](const std::shared_ptr<foldings> &a,
-           const std::shared_ptr<foldings> &b)
-        {
-            return a->time_graph[a->time_graph.size() - 1] > b->time_graph[b->time_graph.size() - 1]; // сортировка по возрастанию
+        // ========================= ПОСТ-ОБРАБОТКА =========================
+    std::cout << "\nSorting foldings_list by time... Total foldings: " << foldings_list.size() << std::endl;
+
+    std::sort(foldings_list.begin(), foldings_list.end(),
+        [](const std::shared_ptr<foldings> &a, const std::shared_ptr<foldings> &b) {
+            return a->time_graph.back() > b->time_graph.back();
         });
-    if (!pairs)
-    {
-        for (int i = 0; i < foldings_list.size(); ++i)
-        {
+
+    std::cout << "Normalizing all time_graphs...\n";
+    for (auto& f : foldings_list) {
+        f->normalize_graph();
+    }
+
+    // Защита: проверяем размеры всех time_graph
+    size_t expected_size = static_cast<size_t>(graph_step) + 1;  // после normalize
+    for (size_t i = 0; i < foldings_list.size(); ++i) {
+        if (foldings_list[i]->time_graph.size() != expected_size) {
+            std::cerr << "WARNING: folding " << i << " has wrong time_graph size = " 
+                      << foldings_list[i]->time_graph.size() 
+                      << " (expected " << expected_size << ")\n";
+        }
+    }
+
+    if (!pairs) {
+        // ... твой код с get_pairs и exists_pairs ...
+        for (int i = 0; i < foldings_list.size(); ++i) {
             foldings_list[i]->get_pairs();
 
-            // Очищаем на всякий случай, если get_pairs этого не сделал
             foldings_list[i]->exists_pairs.clear();
 
-            // Идем по ЭТАЛОННОМУ набору пар
-            for (int j = 0; j < pairset1->pairset_size; ++j)
-            {
+            for (int j = 0; j < pairset1->pairset_size; ++j) {
                 bool found = false;
                 auto target = pairset1->get(j);
-
-                // Ищем, есть ли эта пара в текущем фолдинге
-                for (int k = 0; k < foldings_list[i]->pairs.size(); ++k)
-                {
-                    auto current = foldings_list[i]->pairs[k];
+                for (const auto& current : foldings_list[i]->pairs) {
                     if ((current.A == target->A && current.B == target->B) ||
-                        (current.B == target->A && current.A == target->B))
-                    {
+                        (current.B == target->A && current.A == target->B)) {
                         found = true;
-                        break; // Нашли, дальше искать в k-цикле нет смысла
+                        break;
                     }
                 }
-
-                // Добавляем только ОДНО значение (1 или 0) для каждой пары из pairset1
                 foldings_list[i]->exists_pairs.push_back(found ? 1 : 0);
             }
 
-            // Считаем количество найденных пар
             foldings_list[i]->number_of_pairs = 0;
-            for (int s = 0; s < foldings_list[i]->exists_pairs.size(); ++s)
-            {
-                foldings_list[i]->number_of_pairs += foldings_list[i]->exists_pairs[s];
-            }
+            for (int s : foldings_list[i]->exists_pairs)
+                foldings_list[i]->number_of_pairs += s;
         }
     }
-    for (int i = 0; i < foldings_list.size(); ++i)
-    {
-        int pairs0 = 0.0;
-        double nucl = 0;
-        for (int k = 0; k < foldings_list[0]->exists_pairs.size(); ++k)
-        {
-            if (foldings_list[0]->exists_pairs[k] == 1 && foldings_list[i]->exists_pairs[k] == 1)
-            {
-                nucl += 1;
-            }
-            if (foldings_list[0]->exists_pairs[k] == 1)
-            {
-                pairs0 += 1;
+
+    // Метрики
+    for (int i = 0; i < foldings_list.size(); ++i) {
+        int pairs0 = 0;
+        double nucl = 0.0;
+        for (int k = 0; k < foldings_list[0]->exists_pairs.size(); ++k) {
+            if (foldings_list[0]->exists_pairs[k] == 1) {
+                pairs0++;
+                if (foldings_list[i]->exists_pairs[k] == 1)
+                    nucl += 1;
             }
         }
-        // if(pairs0 == 0.0) std::cout << "\nДЕЛЕНИЕ НА НОЛИК ВОЗНЯ КАКАЯ-ТО\n";
-        foldings_list[i]->metric = nucl / pairs0;
+        if (pairs0 > 0)
+            foldings_list[i]->metric = nucl / pairs0;
+        else
+            foldings_list[i]->metric = 0.0;
     }
-    std::vector<double> metric_graph;
+
     print_in_file(sequence);
 
-    std::ofstream file1("run_info.txt", std::ios::app); // открываем в режиме добавления
-    double sum = 0.0;
-    for (int j = 0; j < foldings_list[0]->time_graph.size(); ++j)
-    {
-        sum = 0.0;
-        for (int i = 0; i < foldings_list.size(); ++i)
-        {
-            sum += foldings_list[i]->metric * foldings_list[i]->time_graph[j];
+    // Метрика по времени
+    std::vector<double> metric_graph;
+    std::ofstream file1("run_info.txt", std::ios::app);
+
+    size_t tg_size = foldings_list.empty() ? 0 : foldings_list[0]->time_graph.size();
+
+    std::cout << "Building metric_graph, tg_size = " << tg_size << std::endl;
+
+    for (size_t j = 0; j < tg_size; ++j) {
+        double sum = 0.0;
+        for (const auto& f : foldings_list) {
+            if (j < f->time_graph.size())
+                sum += f->metric * f->time_graph[j];
         }
         metric_graph.push_back(sum);
     }
 
     file1 << "\nMetric =";
-    for (int i = 0; i < metric_graph.size(); ++i)
-    {
-        file1 << " " << metric_graph[i];
-    }
+    for (double val : metric_graph)
+        file1 << " " << val;
     file1.close();
+
+    // Pairs hist
     int max_pairs = 0;
-    for (int i = 0; i < foldings_list.size(); ++i)
-    {
-        if (foldings_list[i]->number_of_pairs > max_pairs)
-        {
-            max_pairs = foldings_list[i]->number_of_pairs;
-        }
-    }
+    for (const auto& f : foldings_list)
+        if (f->number_of_pairs > max_pairs)
+            max_pairs = f->number_of_pairs;
+
     std::vector<double> probability_hist_pairs(max_pairs + 1, 0.0);
-    for (int i = 0; i < foldings_list.size(); ++i)
-    {
-        probability_hist_pairs[foldings_list[i]->number_of_pairs] += foldings_list[i]->time_graph[5];
+    for (const auto& f : foldings_list) {
+        if (f->number_of_pairs < probability_hist_pairs.size() && f->time_graph.size() > 5)
+            probability_hist_pairs[f->number_of_pairs] += f->time_graph[5];
     }
-    std::ofstream file2("run_info.txt", std::ios::app); // открываем в режиме добавления
+
+    std::ofstream file2("run_info.txt", std::ios::app);
     file2 << "\nPairs hist =";
-    for (int i = 0; i < probability_hist_pairs.size(); ++i)
-    {
-        file2 << " " << probability_hist_pairs[i];
-    }
+    for (double v : probability_hist_pairs)
+        file2 << " " << v;
     file2.close();
-    // double bol3 = 0.0, bol2 = 0.0, prob3 = 0.0, prob2 = 0.0;
-    // for(int i = 0; i < foldings_list.size(); ++i)
-    // {
-    //     if(foldings_list[i]->number_of_pairs == 3)
-    //     {
-    //         bol3 += get_Bolzman_factor(i);
-    //         prob3 += get_approxim(i);
-    //     }
-    //     if(foldings_list[i]->number_of_pairs == 2)
-    //     {
-    //         bol2 += get_Bolzman_factor(i);
-    //         prob2 += get_approxim(i);
-    //     }
-    // }
-    // std::cout << "\n" << bol3/bol2 << " == " << prob3/prob2;
 
     std::cout << "\nStacionar metric = " << get_stacionar(0) << "\n";
+    std::cout << "Calling get_approxim(0)...\n";
     get_approxim(0);
-    return 0;
+    std::cout << "get_approxim finished.\n";
+
+    std::cout << "\nProgram finished successfully.\n";
+    return 0; 
 }

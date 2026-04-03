@@ -31,7 +31,7 @@ public:
 
     // --- Объект складок ---
     std::shared_ptr<foldings> folding;
-
+    std::ofstream ribo_trajectory;
     // --- Граф и динамика ---
     std::vector<std::vector<double>> graph_3;
     int ExistIndex = -1;
@@ -57,4 +57,5 @@ public:
     std::vector<int> get_not_now_helices(int cur_lenght);
     std::vector<int> get_not_now_pairs(int cur_lenght, int start_rib, int end_rib);
     void run_with_pairs(bool logging, bool now_logging, bool end_flag);
+    void write_ribosome_position(double current_time, int rib_start, int rib_end, double folding_energy);
 };
