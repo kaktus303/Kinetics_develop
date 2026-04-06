@@ -52,5 +52,5 @@ extern int k_gr;
 extern double ribo_speed;      // скорость рибосомы в нуклеотидах за единицу времени (Teta)
 extern int    ribo_footprint;  // сколько нуклеотидов перекрывает рибосома (обычно 3)
 int get_index(std::shared_ptr<foldings> f, std::vector<int> not_now_helices);
-int get_index_with_pairs(std::shared_ptr<foldings> f, std::vector<int> not_now_pairs);
+int get_index_with_pairs(std::vector<bool> exists, std::vector<int> not_now_pairs, std::shared_ptr<heliset> heliset1, std::shared_ptr<pairset> pairset1);
 

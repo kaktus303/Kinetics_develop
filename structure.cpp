@@ -240,7 +240,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
     for (int i = 0; i < pairset1->pairset_size; ++i)
         exists_pairs.push_back(false);
 
-    folding = std::make_shared<foldings>(exists_pairs, heliset1, pairset1);
+    //folding = std::make_shared<foldings>(exists_pairs, heliset1, pairset1);
 
     while (time < Teta)
     {
@@ -273,7 +273,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
             renew_foldings_list_with_pairs(not_now_pairs);
         }
 
-        index = get_index_with_pairs(folding, not_now_pairs);
+        index = get_index_with_pairs(exists_pairs, not_now_pairs, heliset1, pairset1);
         folding = foldings_list[index];
 
         if (folding->now_perehody.size() == 0)
@@ -291,7 +291,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
         time = time_end;
 
         if (folding->now_perehody.size() != 0)
-            folding = std::make_shared<foldings>(*(folding->now_perehody[chooseNextState(folding->now_consts)]->structure));
+            exists_pairs = (folding->now_perehody[chooseNextState(folding->now_consts)]->structure)->exists;
         GlobalCount++;
         cur_length_old = cur_length;
         if (now_flag)

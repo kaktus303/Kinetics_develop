@@ -25,6 +25,7 @@ public:
     std::shared_ptr<pairset> pairset1;
     int heliset_size = 0;
     std::vector<bool> exists;
+    //td::vector<bool> now_exists;
     std::vector<int> helix_rs2;
     int RNA_length = 0;
     std::vector<double> k_break;

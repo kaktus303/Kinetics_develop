@@ -57,11 +57,11 @@ int get_index(std::shared_ptr<foldings> f, std::vector<int> not_now_helices)
 
     return idx;
 }
-int get_index_with_pairs(std::shared_ptr<foldings> f, std::vector<int> not_now_pairs)
+int get_index_with_pairs(std::vector<bool> exists, std::vector<int> not_now_pairs, std::shared_ptr<heliset> heliset1, std::shared_ptr<pairset> pairset1)
 {
     auto start_time = std::chrono::high_resolution_clock::now();
 
-    StateKey key = make_state_key(f->exists_pairs);
+    StateKey key = make_state_key(exists);
 
     auto it = state_map.find(key);
     if (it != state_map.end())
@@ -70,6 +70,7 @@ int get_index_with_pairs(std::shared_ptr<foldings> f, std::vector<int> not_now_p
     }
 
     // --- Самая тяжёлая часть ---
+    auto f = std::make_shared<foldings>(exists, heliset1, pairset1);
     f->generate_perehods_with_pairs();
     f->make_now_perehods_with_pairs(not_now_pairs);
     f->checked = true;
