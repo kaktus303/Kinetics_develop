@@ -371,9 +371,13 @@ int main(int argc, char *argv[])
     {
         if (pairs)
         {
+            std::cout<<"GAZ";
             structure s = structure(hell, sequence.length(), "test", pairset1);
             if (i == 0)
+            {
+;
                 s.run_with_pairs(traj, traj, true);
+            }
             else
                 s.run_with_pairs(traj, traj, false);
         }

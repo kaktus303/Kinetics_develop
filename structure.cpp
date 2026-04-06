@@ -244,6 +244,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
 
     while (time < Teta)
     {
+              std::cout <<"METKA";
         if (k_gr > 0)
             cur_length = (int)(k_gr * time);
         else
@@ -272,7 +273,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
             }
             renew_foldings_list_with_pairs(not_now_pairs);
         }
-
+        
         index = get_index_with_pairs(exists_pairs, not_now_pairs, heliset1, pairset1);
         folding = foldings_list[index];
 
@@ -318,5 +319,5 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
             file << rib_graph[i] << " ";
         }
         file.close(); // закрываем файл
-    }
+     }
 }
