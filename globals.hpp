@@ -48,6 +48,8 @@ extern double Teta;
 extern int M;
 extern int graph_step;
 extern int k_gr;
+// Добавь вместе с другими map
+extern std::unordered_map<StateKey, std::vector<bool>, StateKeyHash, StateKeyEqual> helix_cache;
 // ====================== RIBOSOME ======================
 extern double ribo_speed;      // скорость рибосомы в нуклеотидах за единицу времени (Teta)
 extern int    ribo_footprint;  // сколько нуклеотидов перекрывает рибосома (обычно 3)

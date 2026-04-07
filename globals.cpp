@@ -5,6 +5,7 @@
 std::map<std::vector<int>, std::shared_ptr<loop>> loops_list;
 std::vector<std::shared_ptr<foldings>> foldings_list;
 std::unordered_map<StateKey, int, StateKeyHash, StateKeyEqual> state_map;
+std::unordered_map<StateKey, std::vector<bool>, StateKeyHash, StateKeyEqual> helix_cache;
 std::string main_sequence;
 double Teta;
 int M;
@@ -59,17 +60,27 @@ int get_index(std::shared_ptr<foldings> f, std::vector<int> not_now_helices)
 }
 int get_index_with_pairs(std::shared_ptr<foldings> f, std::vector<int> not_now_pairs)
 {
-    auto start_time = std::chrono::high_resolution_clock::now();
-
     StateKey key = make_state_key(f->exists_pairs);
 
+    // Сначала проверяем обычный кэш состояний
     auto it = state_map.find(key);
     if (it != state_map.end())
+        return it->second;
+
+    // === НОВОЕ: проверяем кэш helices ===
+    auto cache_it = helix_cache.find(key);
+    if (cache_it != helix_cache.end())
     {
-        return it->second; // уже существует
+        // Используем уже готовый exists_helices
+        f->exists = cache_it->second;
+    }
+    else
+    {
+        // Первый раз — делаем реконструкцию и сохраняем в кэш
+        f->exists = f->reconstruct_helices_from_bool(f->pairset1);
+        helix_cache[key] = f->exists;
     }
 
-    // --- Самая тяжёлая часть ---
     f->generate_perehods_with_pairs();
     f->make_now_perehods_with_pairs(not_now_pairs);
     f->checked = true;
@@ -77,15 +88,6 @@ int get_index_with_pairs(std::shared_ptr<foldings> f, std::vector<int> not_now_p
     int idx = foldings_list.size();
     foldings_list.push_back(f);
     state_map[key] = idx;
-
-    auto end_time = std::chrono::high_resolution_clock::now();
-    double duration_ms = std::chrono::duration<double, std::milli>(end_time - start_time).count();
-
-    // Выводим только если создание нового состояния заняло больше 2 мс
-    if (duration_ms > 2.0) {
-        std::cout << "[TIME] New state created in " << duration_ms 
-                  << " ms | Total states: " << foldings_list.size() << "\n";
-    }
 
     return idx;
 }

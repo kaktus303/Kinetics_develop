@@ -155,6 +155,9 @@ foldings::foldings(std::vector<bool> exists1, std::shared_ptr<heliset> in_helise
     perehody.resize(heliset_size);
     outside_const.resize(heliset_size);
     exists_pairs = exists1;
+    // exists уже должен быть заполнен в get_index_with_pairs через кэш
+// поэтому здесь просто пропускаем, если exists уже есть
+if (exists.empty())
     exists = reconstruct_helices_from_bool(pairset1);
     down_loop.resize(heliset_size);
     up_loop.resize(heliset_size);
