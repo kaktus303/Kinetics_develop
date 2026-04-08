@@ -244,7 +244,10 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
 
     while (time < Teta)
     {
-
+        // if (k_gr > 0)
+        //     cur_length = (int)(k_gr * time);
+        // else
+        //     cur_length = main_sequence.length();
         int index = 0;
         // double total_rate = 0.0;
 
@@ -259,62 +262,92 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
             rib_end = std::min(static_cast<int>(main_sequence.length()) - 1,
                                rib_start + ribo_footprint - 1);
         }
+
+        not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
+        index = get_index_with_pairs(folding, not_now_pairs);
+        folding = foldings_list[index];
+        folding->make_now_perehods_with_pairs(not_now_pairs);
+        if (cur_length == static_cast<int>(main_sequence.length()) && end_flag)
+        {
+            end_flag = false;
+        }
+        // renew_foldings_list_with_pairs(not_now_pairs);
+
         if (k_gr > 0)
         {
-            // cur_length = (int)(k_gr * time);
-            double total_rate = folding->total_rate;
-            total_rate += k_gr;
-            static std::mt19937 gen(std::random_device{}());
-
-            // Генерируем случайное число от 0 до sum
-            std::uniform_real_distribution<> dis(0.0, total_rate);
-            double r = dis(gen);
-            if (r > folding->total_rate)
+            if (cur_length < main_sequence.length())
             {
-                cur_length++;
-                not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
-                index = get_index_with_pairs(folding, not_now_pairs);
-                folding = foldings_list[index];
-                // renew_foldings_list_with_pairs(not_now_pairs);
-                LiveTime = 1.0 / k_gr;
-                double time_start = time;
-                double time_end = time + LiveTime;
-                folding->livetime += LiveTime;
-                if (time + LiveTime > Teta)
-                    time_end = Teta;
-                foldings_list[index]->add_to_graph(time_start, LiveTime);
-                time = time_end;
-                renew_foldings_list(not_now_pairs);
+                static std::mt19937 gen(std::random_device{}());
+                double total_rate = folding->total_rate + k_gr;
+                // Генерируем случайное число от 0 до sum
+                std::uniform_real_distribution<> dis(0.0, total_rate);
+
+                double r = dis(gen);
+                if (r > folding->total_rate)
+                {
+                    cur_length += 1;
+                    LiveTime = 1.0 / k_gr;
+                    // renew_foldings_list_with_pairs(not_now_pairs);
+                    // not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
+                    double time_start = time;
+                    double time_end = time + LiveTime;
+                    folding->livetime += LiveTime;
+                    // LiveTime = 1.0/k_gr
+                    if (time + LiveTime > Teta)
+                        time_end = Teta;
+                    foldings_list[index]->add_to_graph(time_start, LiveTime);
+                    time = time_end;
+                }
+                else
+                {
+                    LiveTime = get_Livetime(folding->total_rate);
+                    double time_start = time;
+                    double time_end = time + LiveTime;
+                    folding->livetime += LiveTime;
+
+                    if (time + LiveTime > Teta)
+                        time_end = Teta;
+                    foldings_list[index]->add_to_graph(time_start, LiveTime);
+                    time = time_end;
+                    folding->make_now_perehods_with_pairs(not_now_pairs);
+                    folding = std::make_shared<foldings>(*(folding->now_perehody[chooseNextState(folding->now_consts)]->structure));
+                }
             }
             else
             {
+                LiveTime = get_Livetime(folding->total_rate);
+                folding->make_now_perehods_with_pairs(not_now_pairs);
                 double time_start = time;
                 double time_end = time + LiveTime;
                 folding->livetime += LiveTime;
-                index = get_index_with_pairs(folding, not_now_pairs);
-                folding = foldings_list[index];
+
                 if (time + LiveTime > Teta)
                     time_end = Teta;
                 foldings_list[index]->add_to_graph(time_start, LiveTime);
                 time = time_end;
 
-                if (folding->now_perehody.size() != 0)
-                    folding = std::make_shared<foldings>(*(folding->now_perehody[chooseNextState(folding->now_consts)]->structure));
-            }
-            if (cur_length == static_cast<int>(main_sequence.length()) && end_flag)
-            {
-                end_flag = false;
+                folding = std::make_shared<foldings>(*(folding->now_perehody[chooseNextState(folding->now_consts)]->structure));
             }
         }
-        else
-            cur_length = main_sequence.length();
-
-        // not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
-
-        // renew_foldings_list_with_pairs(not_now_pairs);
-
+        // index = get_index_with_pairs(folding, not_now_pairs);
+        // folding = foldings_list[index];
         // folding->make_now_perehods_with_pairs(not_now_pairs);
+        // if (folding->now_perehody.size() == 0)
+        //     LiveTime = 0.001;
+        // else
+        //     LiveTime = get_Livetime(folding->total_rate);
+        // std::cout << "Folding total rate - " << folding->total_rate << " ";
+        // double time_start = time;
+        // double time_end = time + LiveTime;
+        // folding->livetime += LiveTime;
 
+        // if (time + LiveTime > Teta)
+        //     time_end = Teta;
+        // foldings_list[index]->add_to_graph(time_start, LiveTime);
+        // time = time_end;
+
+        // if (folding->now_perehody.size() != 0)
+        //     folding = std::make_shared<foldings>(*(folding->now_perehody[chooseNextState(folding->now_consts)]->structure));
         GlobalCount++;
         cur_length_old = cur_length;
         if (now_flag)
@@ -328,7 +361,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
                 }
             }
         }
-        // std::cout << "This is the end Time = " << time << " Gloabalcount = " << GlobalCount << " Folding = "<< folding->bracket_dots(main_sequence.length()) <<"\n";
+        //std::cout << "This is the end Time = " << time << " Gloabalcount = " << GlobalCount << " Folding = "<< folding->bracket_dots(main_sequence.length()) <<"\n";
     }
     std::cout << "\n***" << end_flag << "";
     if (now_flag)
