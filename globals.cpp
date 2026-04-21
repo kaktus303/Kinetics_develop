@@ -48,24 +48,6 @@ StateKey make_state_key(const std::vector<int>& exists_pairs)
         tmp[i] = (exists_pairs[i] != 0);
     return make_state_key(tmp);
 }
-int get_index(std::shared_ptr<foldings> f, std::vector<int> not_now_helices)
-{
-    StateKey key = make_state_key(f->exists);   // существует_pairs → exists
-
-    auto it = state_map.find(key);
-    if (it != state_map.end())
-        return it->second;
-
-    f->generate_perehods();
-    f->make_now_perehods(not_now_helices);
-    f->checked = true;
-
-    int idx = foldings_list.size();
-    foldings_list.push_back(f);
-    state_map[key] = idx;
-
-    return idx;
-}
 int get_index_with_pairs(std::shared_ptr<foldings> f, std::vector<int> not_now_pairs)
 {
     StateKey key = make_state_key(f->exists_pairs);

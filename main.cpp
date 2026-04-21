@@ -371,11 +371,11 @@ int main(int argc, char *argv[])
                   << std::fixed << std::setprecision(2) << f.perehody[i]->constant << "\n";
     }
     std::cout << f.perehody.size() << "\n";
-    for (int i = 0; i < pairset1->chained_pairs[23].size(); ++i)
-    {
-        std::cout << "\n"
-                  << pairset1->chained_pairs[23][i];
-    }
+    // for (int i = 0; i < pairset1->chained_pairs[23].size(); ++i)
+    // {
+    //     std::cout << "\n"
+    //               << pairset1->chained_pairs[23][i];
+    // }
 
     // =========================Начало Моделирования=========================
     auto global_start = std::chrono::high_resolution_clock::now();
@@ -393,11 +393,11 @@ int main(int argc, char *argv[])
         }
         else
         {
-            structure s = structure(heliset1, sequence.length(), "test", pairset1);
+            structure s = structure(hell, sequence.length(), "test", pairset1);
             if (i == 0)
-                s.run(traj, traj, true);
+                s.run_with_pairs(traj, traj, true);
             else
-                s.run(traj, traj, false);
+                s.run_with_pairs(traj, traj, false);
         }
         if (see)
             std::cout << "run #" << i << "\n";
@@ -432,36 +432,7 @@ int main(int argc, char *argv[])
         }
     }
 
-    if (!pairs)
-    {
-        // ... твой код с get_pairs и exists_pairs ...
-        for (int i = 0; i < foldings_list.size(); ++i)
-        {
-            foldings_list[i]->get_pairs();
 
-            foldings_list[i]->exists_pairs.clear();
-
-            for (int j = 0; j < pairset1->pairset_size; ++j)
-            {
-                bool found = false;
-                auto target = pairset1->get(j);
-                for (const auto &current : foldings_list[i]->pairs)
-                {
-                    if ((current.A == target->A && current.B == target->B) ||
-                        (current.B == target->A && current.A == target->B))
-                    {
-                        found = true;
-                        break;
-                    }
-                }
-                foldings_list[i]->exists_pairs.push_back(found ? 1 : 0);
-            }
-
-            foldings_list[i]->number_of_pairs = 0;
-            for (int s : foldings_list[i]->exists_pairs)
-                foldings_list[i]->number_of_pairs += s;
-        }
-    }
 
     // Метрики
     for (int i = 0; i < foldings_list.size(); ++i)
