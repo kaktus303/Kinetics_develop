@@ -1,0 +1,7 @@
+Seq = AAAAAGGGAAACCCAAAAAAAAGGGAAACCC
+M = 250
+Time = 3
+Ribo speed = 60
+Ribo footprint = 30
+
+sequence formation end = 1.64841

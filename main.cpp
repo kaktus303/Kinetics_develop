@@ -363,7 +363,7 @@ int main(int argc, char *argv[])
     foldings f = foldings(exists, hell, pairset1);
     print_folding(f, sequence);
     std::cout << "\n";
-    // f.generate_perehods_with_pairs();
+    f.generate_perehods_with_pairs();
     // for (int i = 0; i < f.perehody.size(); ++i)
     // {
     //     std::cout << f.perehody[i]->structure->bracket_dots(main_sequence.length())

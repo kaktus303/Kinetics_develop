@@ -44,8 +44,8 @@ pairset::pairset()
                 Compatible[i][j] = 0;
                 Compatible[j][i] = 0;
             }
-            else if ((pairs[i]->A < pairs[j]->A && pairs[i]->B < pairs[j]->B) ||
-                     (pairs[i]->A > pairs[j]->A && pairs[i]->B > pairs[j]->B))
+            else if ((pairs[i]->A < pairs[j]->A && pairs[i]->B > pairs[j]->A && pairs[i]->B < pairs[j]->B) ||
+                     (pairs[i]->A > pairs[j]->A && pairs[i]->B > pairs[j]->B && pairs[i]->A < pairs[j]->B))
             {
                 Compatible[i][j] = 0;
                 Compatible[j][i] = 0;
