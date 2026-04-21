@@ -19,10 +19,22 @@ def parse_args():
                         help="Добавить на график значения Metric из run_info.txt")
     parser.add_argument("-hist", action="store_true", 
                         help="Отобразить гистограмму Pairs hist из run_info.txt")
+    
+    parser.add_argument("--ribo_hist", type=int, choices=[0, 1, 2],
+                        help="Отобразить гистограмму из ribo_hist_interval_N (0, 1 или 2)")
+    
+    # НОВЫЙ ФЛАГ --growhist
+    parser.add_argument("--growhist", type=int, choices=[0, 1, 2, 3],
+                        help="Отобразить гистограмму из poly_hist_interval_N (0, 1, 2 или 3)")
+    
     parser.add_argument("--log", action="store_true", 
                         help="Использовать логарифмическую шкалу для оси Y")
     parser.add_argument("--rib", action="store_true", 
                         help="Отобразить движение рибосомы (ось X от 0 до Teta, Y + 30)")
+    parser.add_argument("--size", action="store_true", 
+                        help="Отобразить данные Size (ось X от 0 до Teta)")
+    parser.add_argument("--dist", action="store_true", 
+                        help="Отобразить данные Dist (ось X от 0 до Teta)")
     return parser.parse_args()
 
 def get_run_info():
@@ -30,6 +42,8 @@ def get_run_info():
     metric_values = []
     pairs_hist_values = []
     rib_values = []
+    size_values = []
+    dist_values = [] 
     
     try:
         with open("run_info.txt", "r") as f:
@@ -44,6 +58,8 @@ def get_run_info():
             metric_match = re.search(r"Metric\s*=\s*(.*)", content, re.IGNORECASE)
             pairs_hist_match = re.search(r"Pairs\s*hist\s*=\s*(.*)", content, re.IGNORECASE)
             rib_match = re.search(r"Rib\s*-\s*(.*)", content, re.IGNORECASE)
+            size_match = re.search(r"Leanght\s*-\s*(.*)", content, re.IGNORECASE)
+            dist_match = re.search(r"Dist\s*-\s*(.*)", content, re.IGNORECASE)
             
             if time_match: time_val = float(time_match.group(1))
             if m_match: m_val = float(m_match.group(1))
@@ -63,13 +79,21 @@ def get_run_info():
             if rib_match:
                 line = rib_match.group(1).split('\n')[0]
                 rib_values = [float(x) for x in line.split()]
+
+            if size_match:
+                line = size_match.group(1).split('\n')[0]
+                size_values = [float(x) for x in line.split()]
+
+            if dist_match:
+                line = dist_match.group(1).split('\n')[0]
+                dist_values = [float(x) for x in line.split()]
                 
     except FileNotFoundError:
         print("Ошибка: файл run_info.txt не найден.")
         sys.exit(1)
     
     return (time_val, m_val, l_val, k_val, seq_end_val, 
-            metric_values, pairs_hist_values, rib_values, teta_val)
+            metric_values, pairs_hist_values, rib_values, teta_val, size_values, dist_values)
 
 def get_data(k, use_hel_mode):
     filename = "heliset_result.txt" if use_hel_mode else "output.txt"
@@ -93,41 +117,95 @@ def get_data(k, use_hel_mode):
 def main():
     args = parse_args()
     (max_time, m_val, l_val, k_val, seq_end, 
-     metric_values, pairs_hist_values, rib_values, teta_val) = get_run_info()
+     metric_values, pairs_hist_values, rib_values, teta_val, size_values, dist_values) = get_run_info()
 
-    plt.figure(figsize=(10, 6))
-    
-    if args.rib:
+    plt.figure(figsize=(12, 6))
+    end_x = teta_val if teta_val is not None else max_time
+
+    # Обработка гистограмм из файлов (ribo_hist или growhist)
+    target_file = None
+    plot_title = ""
+    plot_color = 'coral'
+
+    if args.ribo_hist is not None:
+        target_file = f"ribo_hist_interval_{args.ribo_hist}.txt"
+        plot_title = f"Ribosome Histogram: {target_file}"
+        plot_color = 'coral'
+    elif args.growhist is not None:
+        target_file = f"poly_hist_interval_{args.growhist}.txt"
+        plot_title = f"Growth Histogram: {target_file}"
+        plot_color = 'mediumseagreen'
+
+    if target_file:
+        try:
+            indices = []
+            values = []
+            with open(target_file, "r") as f:
+                for line in f:
+                    parts = line.split()
+                    if len(parts) >= 2:
+                        indices.append(float(parts[0]))
+                        values.append(float(parts[1]))
+            
+            if not values:
+                print(f"Файл {target_file} пуст.")
+                sys.exit(1)
+
+            plt.bar(indices, values, color=plot_color, edgecolor='black', alpha=0.7)
+            
+            max_idx = int(max(indices))
+            ticks = [i for i in range(0, max_idx + 1) if i % 2 == 0]
+            plt.xticks(ticks, rotation=45)
+            
+            plt.title(plot_title)
+            plt.xlabel("Index (Even numbers)")
+            plt.ylabel("Value")
+            
+        except FileNotFoundError:
+            print(f"Ошибка: файл {target_file} не найден.")
+            sys.exit(1)
+
+    elif args.rib:
         if not rib_values:
             print("Ошибка: данные Rib не найдены.")
             sys.exit(1)
-        
-        end_x = teta_val if teta_val is not None else max_time
         x_rib = np.linspace(0, end_x, len(rib_values))
-        
-        # К значениям Y (позиция) прибавляем 30
-        y_rib = np.array(rib_values) + 30
-        
-        plt.plot(x_rib, y_rib, color='firebrick', marker='o', markersize=3, 
-                 label="Ribosome position (+30 offset)", alpha=0.8)
-        
-        plt.title(f"Ribosome Movement (Teta = {end_x}, Offset = +30)")
+        plt.plot(x_rib, np.array(rib_values), color='firebrick', marker='o', markersize=3, 
+                 label="Ribosome position", alpha=0.8)
+        plt.title(f"Ribosome Movement (Teta = {end_x})")
         plt.xlabel("Coordinate (0 to Teta)")
-        plt.ylabel("Position + 30")
-        if args.log:
-            plt.yscale('log')
-        plt.grid(True, linestyle=':', alpha=0.6)
-        plt.legend()
+        plt.ylabel("Position")
+
+    elif args.size:
+        if not size_values:
+            print("Ошибка: данные Size не найдены.")
+            sys.exit(1)
+        x_size = np.linspace(0, end_x, len(size_values))
+        plt.plot(x_size, size_values, color='forestgreen', marker='s', markersize=3, 
+                 label="Size values", alpha=0.8)
+        plt.title(f"Size progression (Teta = {end_x})")
+        plt.xlabel("Coordinate (0 to Teta)")
+        plt.ylabel("Size")
+
+    elif args.dist:
+        if not dist_values:
+            print("Ошибка: данные Dist не найдены.")
+            sys.exit(1)
+        x_dist = np.linspace(0, end_x, len(dist_values))
+        plt.plot(x_dist, dist_values, color='royalblue', marker='^', markersize=3, 
+                 label="Distribution (Dist)", alpha=0.8)
+        plt.title(f"Dist progression (Teta = {end_x})")
+        plt.xlabel("Coordinate (0 to Teta)")
+        plt.ylabel("Value")
 
     elif args.hist:
         if not pairs_hist_values:
             print("Ошибка: данные Pairs hist не найдены")
             sys.exit(1)
         x_indices = np.arange(len(pairs_hist_values))
-        bars = plt.bar(x_indices, pairs_hist_values, color='skyblue', edgecolor='navy', alpha=0.8)
-        if args.log: plt.yscale('log')
+        plt.bar(x_indices, pairs_hist_values, color='skyblue', edgecolor='navy', alpha=0.8)
         plt.title(f"Pairs Histogram (M = {m_val})")
-        plt.xticks(x_indices)
+        plt.xticks(x_indices[::2])
 
     else:
         y_values = get_data(args.k, args.hel)
@@ -136,8 +214,11 @@ def main():
         if args.ter and l_val and k_val and not args.hel:
             plt.plot(x_values, l_val * (1 - np.exp(k_val * x_values)), '--', label="Theory")
         plt.legend()
-        plt.grid(True)
 
+    if args.log:
+        plt.yscale('log')
+    
+    plt.grid(True, linestyle=':', alpha=0.6)
     plt.tight_layout()
     plt.show()
 

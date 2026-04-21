@@ -173,8 +173,8 @@ if (exists.empty())
 
     static int constructor_count = 0;
     if (++constructor_count % 50 == 0 || ms > 2.0) {
-        std::cout << "[TIME] foldings constructor took " << ms 
-                  << " ms (call #" << constructor_count << ")\n";
+        // std::cout << "[TIME] foldings constructor took " << ms 
+        //           << " ms (call #" << constructor_count << ")\n";
     }
 }
 void foldings::loops_add()
@@ -386,15 +386,34 @@ void foldings::add_to_graph(double CurrTime, double LiveTime)
     if (LiveTime <= 0.0 || graph_step <= 0 || Teta <= 0.0)
         return;
 
-    if (CurrTime >= Teta)
-        return;
+    double EndTime = CurrTime + LiveTime;
+    if (CurrTime >= Teta) return;
+    if (EndTime > Teta) EndTime = Teta; // ограничиваем общим временем
 
-    // Простое добавление в соответствующий бин
-    int bin = static_cast<int>(CurrTime * graph_step / Teta);
+    double dt = Teta / graph_step; // длина одного бина
 
-    if (bin >= 0 && bin < graph_step)
-    {
-        time_graph[bin] += LiveTime;        // добавляем всё время жизни в этот бин
+    // Находим начальный и конечный бины
+    int bin_start = static_cast<int>(CurrTime / dt);
+    int bin_end = static_cast<int>(EndTime / dt);
+
+    if (bin_start == bin_end) {
+        // Состояние целиком внутри одного бина
+        if (bin_start < graph_step)
+            time_graph[bin_start] += (EndTime - CurrTime);
+    } else {
+        // Состояние пересекает границы бинов
+        // 1. Добавляем кусочек в первый бин
+        if (bin_start < graph_step)
+            time_graph[bin_start] += (dt * (bin_start + 1) - CurrTime);
+
+        // 2. Заполняем промежуточные бины целиком
+        for (int i = bin_start + 1; i < bin_end && i < graph_step; ++i) {
+            time_graph[i] += dt;
+        }
+
+        // 3. Добавляем остаток в последний бин
+        if (bin_end < graph_step)
+            time_graph[bin_end] += (EndTime - dt * bin_end);
     }
 }
 void foldings::normalize_graph()

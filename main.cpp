@@ -238,6 +238,7 @@ void to_lower_case(std::string &s)
 int main(int argc, char *argv[])
 {
 
+    // std::vector<double> rib_graph(graph_step, -500);
     // =========================Обработка Флагов=========================
     clear_files();
     main_sequence = "ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucggugguucaguccacucaggccuacca";
@@ -324,11 +325,19 @@ int main(int argc, char *argv[])
     }
     std::ofstream file("run_info.txt", std::ios::app);
     file << "Seq = " << main_sequence << "\nM = " << M << "\nTime = " << Teta;
-    file << "\nRibo speed = " << ribo_speed 
-     << "\nRibo footprint = " << ribo_footprint << "\n";
+    file << "\nRibo speed = " << ribo_speed
+         << "\nRibo footprint = " << ribo_footprint << "\n";
     file.close(); // закрываем файл
     to_lower_case(main_sequence);
     std::string sequence = main_sequence;
+    rib_graph.assign(graph_step, 0.0);
+    grow_graph.assign(graph_step, 0.0);
+    // Внутри structure::structure(...)
+    distance_graph.assign(graph_step, 0.0);
+    // В конструкторе
+    // В конструкторе structure::structure
+    poly_hists_global.assign(3, std::vector<double>(main_sequence.length() + 1, 0.0));
+    ribo_hists_global.assign(3, std::vector<double>(main_sequence.length() + 1, 0.0));
     // =========================Моделирование=========================
     auto heliset1 = std::make_shared<heliset>(sequence); // Heliset для крупнозернистого моделирования
     auto hell = std::make_shared<heliset>(sequence, 0);  // Heliset для мелкозернистого моделирования
@@ -362,6 +371,11 @@ int main(int argc, char *argv[])
                   << std::fixed << std::setprecision(2) << f.perehody[i]->constant << "\n";
     }
     std::cout << f.perehody.size() << "\n";
+    for (int i = 0; i < pairset1->chained_pairs[23].size(); ++i)
+    {
+        std::cout << "\n"
+                  << pairset1->chained_pairs[23][i];
+    }
 
     // =========================Начало Моделирования=========================
     auto global_start = std::chrono::high_resolution_clock::now();
@@ -391,42 +405,51 @@ int main(int argc, char *argv[])
     auto global_end = std::chrono::high_resolution_clock::now();
     auto global_duration = std::chrono::duration_cast<std::chrono::seconds>(global_end - global_start);
     into_log_global_time(global_duration);
-        // ========================= ПОСТ-ОБРАБОТКА =========================
+    // ========================= ПОСТ-ОБРАБОТКА =========================
     std::cout << "\nSorting foldings_list by time... Total foldings: " << foldings_list.size() << std::endl;
 
     std::sort(foldings_list.begin(), foldings_list.end(),
-        [](const std::shared_ptr<foldings> &a, const std::shared_ptr<foldings> &b) {
-            return a->time_graph.back() > b->time_graph.back();
-        });
+              [](const std::shared_ptr<foldings> &a, const std::shared_ptr<foldings> &b)
+              {
+                  return a->time_graph.back() > b->time_graph.back();
+              });
 
     std::cout << "Normalizing all time_graphs...\n";
-    for (auto& f : foldings_list) {
+    for (auto &f : foldings_list)
+    {
         f->normalize_graph();
     }
 
     // Защита: проверяем размеры всех time_graph
-    size_t expected_size = static_cast<size_t>(graph_step) + 1;  // после normalize
-    for (size_t i = 0; i < foldings_list.size(); ++i) {
-        if (foldings_list[i]->time_graph.size() != expected_size) {
-            std::cerr << "WARNING: folding " << i << " has wrong time_graph size = " 
-                      << foldings_list[i]->time_graph.size() 
+    size_t expected_size = static_cast<size_t>(graph_step) + 1; // после normalize
+    for (size_t i = 0; i < foldings_list.size(); ++i)
+    {
+        if (foldings_list[i]->time_graph.size() != expected_size)
+        {
+            std::cerr << "WARNING: folding " << i << " has wrong time_graph size = "
+                      << foldings_list[i]->time_graph.size()
                       << " (expected " << expected_size << ")\n";
         }
     }
 
-    if (!pairs) {
+    if (!pairs)
+    {
         // ... твой код с get_pairs и exists_pairs ...
-        for (int i = 0; i < foldings_list.size(); ++i) {
+        for (int i = 0; i < foldings_list.size(); ++i)
+        {
             foldings_list[i]->get_pairs();
 
             foldings_list[i]->exists_pairs.clear();
 
-            for (int j = 0; j < pairset1->pairset_size; ++j) {
+            for (int j = 0; j < pairset1->pairset_size; ++j)
+            {
                 bool found = false;
                 auto target = pairset1->get(j);
-                for (const auto& current : foldings_list[i]->pairs) {
+                for (const auto &current : foldings_list[i]->pairs)
+                {
                     if ((current.A == target->A && current.B == target->B) ||
-                        (current.B == target->A && current.A == target->B)) {
+                        (current.B == target->A && current.A == target->B))
+                    {
                         found = true;
                         break;
                     }
@@ -441,11 +464,14 @@ int main(int argc, char *argv[])
     }
 
     // Метрики
-    for (int i = 0; i < foldings_list.size(); ++i) {
+    for (int i = 0; i < foldings_list.size(); ++i)
+    {
         int pairs0 = 0;
         double nucl = 0.0;
-        for (int k = 0; k < foldings_list[0]->exists_pairs.size(); ++k) {
-            if (foldings_list[0]->exists_pairs[k] == 1) {
+        for (int k = 0; k < foldings_list[0]->exists_pairs.size(); ++k)
+        {
+            if (foldings_list[0]->exists_pairs[k] == 1)
+            {
                 pairs0++;
                 if (foldings_list[i]->exists_pairs[k] == 1)
                     nucl += 1;
@@ -467,9 +493,11 @@ int main(int argc, char *argv[])
 
     std::cout << "Building metric_graph, tg_size = " << tg_size << std::endl;
 
-    for (size_t j = 0; j < tg_size; ++j) {
+    for (size_t j = 0; j < tg_size; ++j)
+    {
         double sum = 0.0;
-        for (const auto& f : foldings_list) {
+        for (const auto &f : foldings_list)
+        {
             if (j < f->time_graph.size())
                 sum += f->metric * f->time_graph[j];
         }
@@ -483,12 +511,13 @@ int main(int argc, char *argv[])
 
     // Pairs hist
     int max_pairs = 0;
-    for (const auto& f : foldings_list)
+    for (const auto &f : foldings_list)
         if (f->number_of_pairs > max_pairs)
             max_pairs = f->number_of_pairs;
 
     std::vector<double> probability_hist_pairs(max_pairs + 1, 0.0);
-    for (const auto& f : foldings_list) {
+    for (const auto &f : foldings_list)
+    {
         if (f->number_of_pairs < probability_hist_pairs.size() && f->time_graph.size() > 5)
             probability_hist_pairs[f->number_of_pairs] += f->time_graph[5];
     }
@@ -497,7 +526,49 @@ int main(int argc, char *argv[])
     file2 << "\nPairs hist =";
     for (double v : probability_hist_pairs)
         file2 << " " << v;
+    file2 << "\nRib - ";
+    for (int i = 0; i < graph_step; ++i)
+    {
+        file2 << rib_graph[i] / M << " ";
+    }
+    file2 << "\nLeanght - ";
+    for (int i = 0; i < graph_step; ++i)
+    {
+        file2 << grow_graph[i] / M
+              << " ";
+    }
+    file2 << "\nDist - ";
+    for (int i = 0; i < graph_step; ++i)
+    {
+        file2 << distance_graph[i] / M
+              << " ";
+    }
+
     file2.close();
+    double interval_duration = Teta / 3.0;
+    for (int k = 0; k < 3; ++k)
+    {
+        std::ofstream file3("ribo_hist_interval_" + std::to_string(k) + ".txt");
+
+        for (int i = 0; i <= main_sequence.length(); ++i)
+        {
+            // Нормируем: накопленное время / (кол-во прогонов * время окна)
+            double probability = ribo_hists_global[k][i] / (M * interval_duration);
+
+            // Записываем: Координата | Вероятность
+            file3 << i << "\t" << probability << "\n";
+        }
+        file3.close();
+    }
+    for (int k = 0; k < 3; ++k) {
+        std::ofstream file("poly_hist_interval_" + std::to_string(k) + ".txt");
+        for (int i = 0; i <= main_sequence.length(); ++i) {
+            // Нормировка: накопленное время / (кол-во запусков * длительность интервала)
+            double prob = poly_hists_global[k][i] / (M * interval_duration);
+            file << i << "\t" << prob << "\n";
+        }
+        file.close();
+    }
 
     std::cout << "\nStacionar metric = " << get_stacionar(0) << "\n";
     std::cout << "Calling get_approxim(0)...\n";
@@ -505,5 +576,5 @@ int main(int argc, char *argv[])
     std::cout << "get_approxim finished.\n";
 
     std::cout << "\nProgram finished successfully.\n";
-    return 0; 
+    return 0;
 }

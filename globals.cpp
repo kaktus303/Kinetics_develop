@@ -11,6 +11,14 @@ double Teta;
 int M;
 int graph_step;
 int k_gr;
+double slow_ribosome_mult = 0.11;
+double slow_grow_mult = 0.01;
+std::vector<double> rib_graph;
+std::vector<double> grow_graph;
+// Там же, где у тебя векторы grow_graph и rib_graph
+std::vector<double> distance_graph;
+std::vector<std::vector<double>> ribo_hists_global;
+std::vector<std::vector<double>> poly_hists_global;
 // ====================== RIBOSOME ======================
 double ribo_speed = 0.0;       // по умолчанию выключена
 int ribo_footprint = 30;

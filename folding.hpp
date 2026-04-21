@@ -11,6 +11,7 @@ using namespace GlobalConstants;
 class perehod;
 class pair;
 class heliset;
+class pairset;
 class loop
 {
 public:
@@ -28,6 +29,7 @@ public:
     };
 
     LoopType type;
+    int lenght_of_loop = -1;
     int closing_pair_idx;                 // Индекс в pairset закрывающей (внешней) пары
     std::vector<int> inner_pairs_indices; // Индексы в pairset внутренних пар (ветвей)
     std::vector<int> unpaired_nodes;      // Список индексов нуклеотидов, которые не спарены

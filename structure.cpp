@@ -64,13 +64,6 @@ int structure::chooseNextState(const std::vector<double> &probabilities)
     // На случай округлений возвращаем последнее состояние
     return probabilities.size() - 1;
 }
-void structure::get_foldings_false()
-{
-    for (int i = 0; i < foldings_list.size(); ++i)
-    {
-        foldings_list[i]->checked = false;
-    }
-}
 // Находит спирали которых не может быть в структуре
 std::vector<int> structure::get_not_now_helices(int cur_lenght)
 {
@@ -82,32 +75,7 @@ std::vector<int> structure::get_not_now_helices(int cur_lenght)
     }
     return result;
 }
-std::vector<int> structure::get_not_now_pairs(int cur_length, int rib_start, int rib_end)
-{
-    std::vector<int> result;
-    for (int i = 0; i < pairset1->pairset_size; ++i)
-    {
-        auto p = pairset1->get(i);
 
-        // 1. Заблокировано транскрипцией (ещё не синтезировано)
-        bool blocked_by_transcription = !p->check_pair(cur_length);
-
-        // 2. Заблокировано рибосомой
-        bool blocked_by_ribosome = false;
-        if (rib_end >= 0)
-        {
-            if ((p->A >= rib_start && p->A <= rib_end) ||
-                (p->B >= rib_start && p->B <= rib_end))
-            {
-                blocked_by_ribosome = true;
-            }
-        }
-
-        if (blocked_by_transcription || blocked_by_ribosome)
-            result.push_back(i);
-    }
-    return result;
-}
 void renew_foldings_list(std::vector<int> not_now_helices)
 {
     for (int i = 0; i < foldings_list.size(); ++i)
@@ -115,13 +83,7 @@ void renew_foldings_list(std::vector<int> not_now_helices)
         foldings_list[i]->make_now_perehods(not_now_helices);
     }
 }
-void renew_foldings_list_with_pairs(std::vector<int> not_now_pairs)
-{
-    for (int i = 0; i < foldings_list.size(); ++i)
-    {
-        foldings_list[i]->make_now_perehods_with_pairs(not_now_pairs);
-    }
-}
+
 // Получаем время жизни структуры
 double structure::get_Livetime(double lambda)
 {
@@ -147,22 +109,7 @@ void print_lim_if_file(double end_time)
 
     file.close(); // закрываем файл
 }
-// void structure::write_ribosome_position(double current_time, int rib_start, int rib_end, double folding_energy)
-// {
-//     if (!ribo_trajectory.is_open()  rib_start < 0  rib_end < 0)
-//     {
-//         return;
-//     }
 
-//     int center_nt = (rib_start + rib_end) / 2; // центр рибосомы
-//     int center_codon = center_nt / 3;
-
-//     ribo_trajectory << std::fixed
-//                     << current_time << "\t"
-//                     << center_nt << "\t"
-//                     << center_codon << "\t"
-//                     << folding_energy << "\n";
-// }
 void structure::run(bool logging, bool now_logging, bool end_flag)
 {
     double LiveTime;
@@ -226,107 +173,372 @@ void structure::run(bool logging, bool now_logging, bool end_flag)
         // std::cout << "This is the end Time = " << time << " Gloabalcount = " << GlobalCount << "\n";
     }
 }
+
+// ==========================================================================
+// ===                                                                    ===
+// ===                      МЕЛКОЗЕРНИСТЫЙ МЕТОД                           ===
+// ===                                                                    ===
+// ==========================================================================
+
+// Доделать инциализациюю РНК
+
+// bool structure::check_ribosom_step(int rib_end, int cur_length, bool rib_init)
+// {
+//     // std::cout << "Проверка 1 : Rib_end = " << rib_end << " init = " << rib_init << "\n";
+
+//     bool flag;
+//     if ((rib_end + 1 < cur_length - 1) && rib_init)
+//     {
+//         // std::cout << "Проверка2";
+//         for (int i = 0; i < pairset1->chained_pairs[rib_end + 1].size(); ++i)
+//         {
+//             if (folding->exists_pairs[pairset1->chained_pairs[rib_end + 1][i]] == 1)
+//             {
+//                 // std::cout << "Заблокированно\n";
+//                 return false;
+//             }
+//         }
+//         return true;
+//     }
+//     else
+//         return false;
+// }
+double structure::check_ribosom_step(int rib_end, int cur_length, bool rib_init)
+{
+    // std::cout << "Проверка 1 : Rib_end = " << rib_end << " init = " << rib_init << "\n";
+
+    bool flag;
+    if ((rib_end + 1 <= cur_length - 1) && rib_init)
+    {
+        // std::cout << "Проверка2";
+        for (int i = 0; i < pairset1->chained_pairs[rib_end + 1].size(); ++i)
+        {
+            if (folding->exists_pairs[pairset1->chained_pairs[rib_end + 1][i]] == 1)
+            {
+                // std::cout << "Заблокированно\n";
+                return ribo_speed * slow_ribosome_mult;
+            }
+        }
+        return ribo_speed;
+    }
+    else
+        return 0.0;
+}
+std::vector<int> structure::get_not_now_pairs(int cur_length, int rib_start, int rib_end)
+{
+    std::vector<int> result;
+    for (int i = 0; i < pairset1->pairset_size; ++i)
+    {
+        auto p = pairset1->get(i);
+
+        // 1. Заблокировано транскрипцией (ещё не синтезировано)
+        bool blocked_by_transcription = !p->check_pair(cur_length);
+
+        // 2. Заблокировано рибосомой
+        bool blocked_by_ribosome = false;
+        if (rib_end >= 0)
+        {
+            if ((p->A >= rib_start && p->A <= rib_end) ||
+                (p->B >= rib_start && p->B <= rib_end))
+            {
+                blocked_by_ribosome = true;
+            }
+        }
+
+        if (blocked_by_transcription || blocked_by_ribosome)
+            result.push_back(i);
+    }
+    return result;
+}
+double structure::check_grow_slow()
+{
+    if (cur_length >= main_sequence.length())
+    {
+        return 0.0;
+    }
+    else
+    {
+        for (int i = 0; i < folding->folding.size(); ++i)
+        {
+            if (folding->folding[i]->lenght_of_loop == 3 && (cur_length - heliset1->get(folding->folding[i]->input_helix)->D) >= 8)
+            {
+                // std::cout << "Газ страпониться\n";
+                return k_gr * 0.07;
+            }
+        }
+        return k_gr;
+    }
+}
+void renew_foldings_list_with_pairs(std::vector<int> not_now_pairs)
+{
+    for (int i = 0; i < foldings_list.size(); ++i)
+    {
+        foldings_list[i]->make_now_perehods_with_pairs(not_now_pairs);
+    }
+}
+double structure::make_next_state_perehod(int index, double suma)
+{
+    double LiveTime = 0.0;
+    if (folding->now_perehody.size() != 0)
+    {
+        LiveTime = get_Livetime(suma);
+        double time_start = time;
+        double time_end = time + LiveTime;
+        folding->livetime += LiveTime;
+
+        if (time + LiveTime > Teta)
+            time_end = Teta;
+        foldings_list[index]->add_to_graph(time_start, LiveTime);
+        time = time_end;
+        // folding->make_now_perehods_with_pairs(not_now_pairs);
+        folding = std::make_shared<foldings>(*(folding->now_perehody[chooseNextState(folding->now_consts)]->structure));
+    }
+    else
+    {
+        LiveTime = 0.0001;
+        double time_start = time;
+        double time_end = time + LiveTime;
+        folding->livetime += LiveTime;
+
+        if (time + LiveTime > Teta)
+            time_end = Teta;
+        foldings_list[index]->add_to_graph(time_start, LiveTime);
+        time = time_end;
+    }
+    return LiveTime;
+}
+double structure::make_ribosome_move(int index, double now_ribo_speed, double suma)
+{
+    rib_end++;
+    rib_start++;
+    double LiveTime = get_Livetime(suma);
+    double time_start = time;
+    double time_end = time + LiveTime;
+    folding->livetime += LiveTime;
+    if (time + LiveTime > Teta)
+        time_end = Teta;
+    foldings_list[index]->add_to_graph(time_start, LiveTime);
+    time = time_end;
+
+    std::vector<int> not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
+    renew_foldings_list_with_pairs(not_now_pairs);
+    return LiveTime;
+}
+double structure::make_rna_grow(int index, double suma)
+{
+    cur_length += 1;
+    double LiveTime = get_Livetime(suma);
+    double time_start = time;
+    double time_end = time + LiveTime;
+    folding->livetime += LiveTime;
+    if (time + LiveTime > Teta)
+        time_end = Teta;
+    foldings_list[index]->add_to_graph(time_start, LiveTime);
+    time = time_end;
+    if (cur_length >= ribo_footprint / 2 && ribosome_inishilesd == false && ribo_speed > 0)
+    {
+        ribosome_inishilesd = true;
+        rib_start = -15;
+        rib_end = 14;
+    }
+    std::vector<int> not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
+    renew_foldings_list_with_pairs(not_now_pairs);
+    return LiveTime;
+}
 void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
 {
-    std::vector<int> rib_graph(graph_step, -500);
+    // std::vector<int> rib_graph(graph_step, -500);
+    std::vector<int> grow_graph_local(graph_step, -500);
+    std::vector<int> rib_graph_local(graph_step, -500);
+    std::vector<int> dist_graph_local(graph_step, 0.0);
+    std::vector<std::vector<double>> ribo_hists_local(3, std::vector<double>(main_sequence.length() + 1, 0.0));
+    std::vector<std::vector<double>> poly_hists_local(3, std::vector<double>(main_sequence.length() + 1, 0.0));
     double LiveTime;
     GlobalCount = 0.0;
-    time = 0.0;
-    int cur_length = 0;
+    ribosome_inishilesd = false;
     std::vector<bool> exists_pairs;
     int cur_length_old = -1;
     bool now_flag = end_flag;
     std::vector<int> not_now_pairs;
+    rib_start = -1;
+    rib_end = -1;
+    int next_step_idx = 0;
+    // начала ли рибосома движение
     for (int i = 0; i < pairset1->pairset_size; ++i)
         exists_pairs.push_back(false);
 
     folding = std::make_shared<foldings>(exists_pairs, heliset1, pairset1);
-
+    if (k_gr < 0)
+    {
+        cur_length = main_sequence.length();
+        if (cur_length > ribo_footprint / 2)
+        {
+            ribosome_inishilesd = true;
+            rib_start = -15;
+            rib_end = 14;
+        }
+    }
     while (time < Teta)
     {
-        // if (k_gr > 0)
-        //     cur_length = (int)(k_gr * time);
-        // else
-        //     cur_length = main_sequence.length();
         int index = 0;
-        // double total_rate = 0.0;
+        // std::cout << ribosome_inishilesd;
+        //  if (ribo_speed > 0.0)
+        //  {
+        //      rib_start = static_cast<int>(ribo_speed * time) - 15;
+        //      if (rib_start >= static_cast<int>(main_sequence.length()))
+        //          rib_start = -1; // рибосома уже вышла
+        //      rib_end = std::min(static_cast<int>(main_sequence.length()) - 1,
+        //                         rib_start + ribo_footprint - 1);
+        //  }
 
-        int rib_start = -1;
-        int rib_end = -1;
-
-        if (ribo_speed > 0.0)
-        {
-            rib_start = static_cast<int>(ribo_speed * time) - 15;
-            if (rib_start >= static_cast<int>(main_sequence.length()))
-                rib_start = -1; // рибосома уже вышла
-            rib_end = std::min(static_cast<int>(main_sequence.length()) - 1,
-                               rib_start + ribo_footprint - 1);
-        }
-
-        not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
+        //not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
         index = get_index_with_pairs(folding, not_now_pairs);
         folding = foldings_list[index];
-        folding->make_now_perehods_with_pairs(not_now_pairs);
+        // folding->make_now_perehods_with_pairs(not_now_pairs);
+        double now_ribo_speed = check_ribosom_step(rib_end, cur_length, ribosome_inishilesd);
+        double now_grow_speed = check_grow_slow();
         if (cur_length == static_cast<int>(main_sequence.length()) && end_flag)
         {
             end_flag = false;
+            print_lim_if_file(time);
         }
-        // renew_foldings_list_with_pairs(not_now_pairs);
-
-        if (k_gr > 0)
+        // Растет и РНК и движется рибосома
+        if (k_gr > 0 && ribo_speed > 0)
         {
+            // Идет рост РНК
             if (cur_length < main_sequence.length())
             {
-                static std::mt19937 gen(std::random_device{}());
-                double total_rate = folding->total_rate + k_gr;
-                // Генерируем случайное число от 0 до sum
-                std::uniform_real_distribution<> dis(0.0, total_rate);
 
+                static std::mt19937 gen(std::random_device{}());
+                double total_rate = folding->total_rate + now_grow_speed + now_ribo_speed;
+                // std::cout << "total = " << total_rate << "\n";
+                //  Генерируем случайное число от 0 до sum
+                std::uniform_real_distribution<> dis(0.0, total_rate);
+                // Рибосома может двигаться
                 double r = dis(gen);
-                if (r > folding->total_rate)
+
+                // double tau_grow = get_Livetime(now_grow_speed);
+                // double tau_rib = get_Livetime(now_ribo_speed);
+                // double tau_per = get_Livetime(folding->total_rate);
+                // Выпал рост цепи
+                if (r > folding->total_rate && r <= folding->total_rate + now_grow_speed)
                 {
-                    cur_length += 1;
-                    LiveTime = 1.0 / k_gr;
-                    // renew_foldings_list_with_pairs(not_now_pairs);
-                    // not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
-                    double time_start = time;
-                    double time_end = time + LiveTime;
-                    folding->livetime += LiveTime;
-                    // LiveTime = 1.0/k_gr
-                    if (time + LiveTime > Teta)
-                        time_end = Teta;
-                    foldings_list[index]->add_to_graph(time_start, LiveTime);
-                    time = time_end;
+
+                    LiveTime = make_rna_grow(index, total_rate);
                 }
                 else
                 {
-                    LiveTime = get_Livetime(folding->total_rate);
-                    double time_start = time;
-                    double time_end = time + LiveTime;
-                    folding->livetime += LiveTime;
-
-                    if (time + LiveTime > Teta)
-                        time_end = Teta;
-                    foldings_list[index]->add_to_graph(time_start, LiveTime);
-                    time = time_end;
-                    folding->make_now_perehods_with_pairs(not_now_pairs);
-                    folding = std::make_shared<foldings>(*(folding->now_perehody[chooseNextState(folding->now_consts)]->structure));
+                    // Выпало движение риюосомы
+                    if (r > folding->total_rate + now_grow_speed)
+                    {
+                        LiveTime = make_ribosome_move(index, now_ribo_speed, total_rate);
+                    }
+                    else
+                    {
+                        // Выпал переход между состояниями
+                        LiveTime = make_next_state_perehod(index, total_rate);
+                    }
                 }
             }
             else
             {
-                LiveTime = get_Livetime(folding->total_rate);
-                folding->make_now_perehods_with_pairs(not_now_pairs);
-                double time_start = time;
-                double time_end = time + LiveTime;
-                folding->livetime += LiveTime;
+                // Цепь закончила свой рост
+                static std::mt19937 gen(std::random_device{}());
+                double total_rate = folding->total_rate + now_ribo_speed;
+                // Генерируем случайное число от 0 до sum
+                std::uniform_real_distribution<> dis(0.0, total_rate);
+                // double now_ribo_speed = check_ribosom_step(rib_end, cur_length, ribosome_inishilesd);
+                double r = dis(gen);
+                if (r > folding->total_rate)
+                {
+                    // Движение РНК
+                    LiveTime = make_ribosome_move(index, now_ribo_speed, total_rate);
+                }
+                else
+                {
+                    LiveTime = make_next_state_perehod(index, total_rate);
+                }
+            }
+        }
+        else
+        {
+            // Нет роста цепи только, только рост РНК
+            if (k_gr < 0 && ribo_speed > 0)
+            {
 
-                if (time + LiveTime > Teta)
-                    time_end = Teta;
-                foldings_list[index]->add_to_graph(time_start, LiveTime);
-                time = time_end;
-
-                folding = std::make_shared<foldings>(*(folding->now_perehody[chooseNextState(folding->now_consts)]->structure));
+                static std::mt19937 gen(std::random_device{}());
+                double total_rate = folding->total_rate + now_ribo_speed;
+                // Генерируем случайное число от 0 до sum
+                std::uniform_real_distribution<> dis(0.0, total_rate);
+                double r = dis(gen);
+                if (r > folding->total_rate)
+                {
+                    // Движение РНК
+                    LiveTime = make_ribosome_move(index, now_ribo_speed, total_rate);
+                }
+                else
+                {
+                    // Переход между состояниями
+                    LiveTime = make_next_state_perehod(index,  total_rate);
+                }
+            }
+            else
+            {
+                // Только рост цепи, РНК не движется
+                if (k_gr > 0 && ribo_speed < 0)
+                {
+                    if (cur_length < main_sequence.length())
+                    {
+                        // Цепь растет, РНК не движется
+                        static std::mt19937 gen(std::random_device{}());
+                        double total_rate = folding->total_rate + now_grow_speed;
+                        // Генерируем случайное число от 0 до sum
+                        std::uniform_real_distribution<> dis(0.0, total_rate);
+                        double r = dis(gen);
+                        if (r > folding->total_rate)
+                        {
+                            // Выпало движение цепи
+                            LiveTime = make_rna_grow(index, total_rate);
+                        }
+                        else
+                        {
+                            // Выпало смена состояния
+                            LiveTime = make_next_state_perehod(index,  total_rate);
+                        }
+                    }
+                    else
+                    {
+                        LiveTime = make_next_state_perehod(index,  folding->total_rate);
+                    }
+                }
+                else
+                {
+                    // Только движение рибосомы, рост нет
+                    if (k_gr < 0 && ribo_speed > 0)
+                    {
+                        double now_ribo_speed = check_ribosom_step(rib_end, cur_length, ribosome_inishilesd);
+                        static std::mt19937 gen(std::random_device{}());
+                        double total_rate = folding->total_rate + now_ribo_speed;
+                        // Генерируем случайное число от 0 до sum
+                        std::uniform_real_distribution<> dis(0.0, total_rate);
+                        double r = dis(gen);
+                        if (r > folding->total_rate)
+                        {
+                            // Выпало движение РНК
+                            LiveTime = make_ribosome_move(index, now_ribo_speed, total_rate);
+                        }
+                        else
+                        {
+                            // Выпало изменение состояние
+                            LiveTime = make_next_state_perehod(index,  total_rate);
+                        }
+                    }
+                    if (k_gr < 0 && ribo_speed < 0)
+                    {
+                        // Ничего нет просто роса
+                        LiveTime = make_next_state_perehod(index,  folding->total_rate);
+                    }
+                }
             }
         }
         // index = get_index_with_pairs(folding, not_now_pairs);
@@ -350,29 +562,101 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
         //     folding = std::make_shared<foldings>(*(folding->now_perehody[chooseNextState(folding->now_consts)]->structure));
         GlobalCount++;
         cur_length_old = cur_length;
-        if (now_flag)
+        // Внутри run_with_pairs перед while
+
+        // Внутри while в самом конце
+        double time_per_step = Teta / graph_step;
+        while (next_step_idx < graph_step && time >= time_per_step * next_step_idx)
         {
-            for (int i = 0; i < graph_step; ++i)
+            grow_graph_local[next_step_idx] = cur_length;
+            rib_graph_local[next_step_idx] = rib_end;
+            if (ribosome_inishilesd && rib_end >= 0)
             {
-                if (rib_graph[i] == -500 && time >= (Teta / graph_step) * i)
-                {
-                    rib_graph[i] = (int)(ribo_speed * time) - 15;
-                    break;
-                }
+                dist_graph_local[next_step_idx] = (int)(cur_length - rib_end);
             }
+            else
+            {
+                dist_graph_local[next_step_idx] = (int)cur_length;
+            }
+            next_step_idx++;
         }
-        //std::cout << "This is the end Time = " << time << " Gloabalcount = " << GlobalCount << " Folding = "<< folding->bracket_dots(main_sequence.length()) <<"\n";
+        int interval = static_cast<int>(time * 3.0 / Teta);
+        if (interval > 2)
+            interval = 2;
+
+        //  Если рибосома на цепи, добавляем время нахождения в текущем нуклеотиде
+        if (ribosome_inishilesd && rib_end >= 0 && rib_end <= main_sequence.length())
+        {
+            ribo_hists_local[interval][rib_end] += LiveTime;
+        }
+        if (cur_length >= 0)
+        {
+            poly_hists_local[interval][cur_length] += LiveTime;
+        }
+
+        //std::cout << "This is the end Time = " << time << " Gloabalcount = " << GlobalCount << " Folding = " << folding->bracket_dots(main_sequence.length()) << " Cur_leanght = " << cur_length << " Rib_end = " << rib_end << "\n";
     }
     std::cout << "\n***" << end_flag << "";
-    if (now_flag)
-    {
-        std::ofstream file("run_info.txt", std::ios::app);
+    // if (now_flag)
+    // {
+    //     std::ofstream file("run_info.txt", std::ios::app);
 
-        file << "\nRib - ";
-        for (int i = 0; i < graph_step; ++i)
+    //     file << "\nRib - ";
+    //     for (int i = 0; i < graph_step; ++i)
+    //     {
+    //         if (rib_graph[i] == -500)
+    //             file << 0 << " ";
+    //         else
+    //             file << rib_graph[i] << " ";
+    //     }
+    //     file.close(); // закрываем файл
+    // }
+    for (int i = 0; i < graph_step; ++i)
+    {
+        if (rib_graph_local[i] != -500)
         {
-            file << rib_graph[i] << " ";
+            rib_graph[i] += rib_graph_local[i];
         }
-        file.close(); // закрываем файл
+        else
+        {
+            rib_graph[i] += 0;
+        }
     }
+    for (int i = 0; i < graph_step; ++i)
+    {
+        if (grow_graph_local[i] != -500)
+        {
+            grow_graph[i] += grow_graph_local[i];
+        }
+        else
+        {
+            grow_graph[i] += 0;
+        }
+    }
+    for (int i = 0; i < graph_step; ++i)
+    {
+        distance_graph[i] += dist_graph_local[i];
+    }
+    for (int k = 0; k < 3; ++k)
+    {
+        for (int i = 0; i <= main_sequence.length(); ++i)
+        {
+            ribo_hists_global[k][i] += ribo_hists_local[k][i];
+        }
+    }
+    for (int k = 0; k < 3; ++k)
+    {
+        for (int i = 0; i <= main_sequence.length(); ++i)
+        {
+            poly_hists_global[k][i] += poly_hists_local[k][i];
+        }
+    }
+    // std::ofstream file("run_info.txt", std::ios::app);
+
+    // file << "\nGrow - ";
+    // for (int i = 0; i < graph_step; ++i)
+    // {
+    //     file << grow_graph[i] << " ";
+    // }
+    // file.close(); // закрываем файл
 }

@@ -28,7 +28,8 @@ public:
     std::vector<int> helix_rs2;
     int RNA_length = 0;
     std::vector<double> k_break;
-
+    int rib_start;
+    int rib_end;
     // --- Объект складок ---
     std::shared_ptr<foldings> folding;
     std::ofstream ribo_trajectory;
@@ -38,11 +39,11 @@ public:
     int CurPos = 0;
     int GlobalCount = 0;
     int count_new = 0;
-    double time = 0;
-
+    double time = 0.0;
+    bool ribosome_inishilesd;
     // --- Управление логированием ---
     bool verbose = true;
-
+    int cur_length = 0;
 public:
     structure(std::shared_ptr<heliset> in_heliset,
               int length,
@@ -58,4 +59,10 @@ public:
     std::vector<int> get_not_now_pairs(int cur_lenght, int start_rib, int end_rib);
     void run_with_pairs(bool logging, bool now_logging, bool end_flag);
     void write_ribosome_position(double current_time, int rib_start, int rib_end, double folding_energy);
+    // bool check_ribosom_step(int rib_end, int cur_length, bool rib_init);
+    double check_ribosom_step(int rib_end, int cur_length, bool rib_init);
+    double make_next_state_perehod(int index,  double suma);
+    double make_ribosome_move(int index, double now_ribo_speed, double sum);
+    double make_rna_grow(int index, double suma);
+    double check_grow_slow();
 };

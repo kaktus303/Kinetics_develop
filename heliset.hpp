@@ -5,6 +5,7 @@
 #include <algorithm>
 #include "helix.hpp"
 #include "pair.hpp"
+#include "globals.hpp"
 class helix;
 class pairset
 {
@@ -12,8 +13,10 @@ class pairset
     std::vector<std::shared_ptr<Kinetics::pair>> pairs;
     std::vector<std::vector<int>> Compatible;
     int pairset_size;
+    
     pairset();
     std::vector<std::vector<int>> potentialy_neibors;
+    std::vector<std::vector<int>> chained_pairs;
     std::shared_ptr<Kinetics::pair> get(int i);
 };
 class heliset

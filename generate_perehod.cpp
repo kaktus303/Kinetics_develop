@@ -108,8 +108,8 @@ void foldings::generate_perehods_with_pairs()
     static int call_count = 0;
     if (++call_count % 50 == 0 || ms > 5.0)
     {
-        std::cout << "[TIME] generate_perehods_with_pairs() took " << ms
-                  << " ms (call #" << call_count << ")\n";
+        // std::cout << "[TIME] generate_perehods_with_pairs() took " << ms
+        //           << " ms (call #" << call_count << ")\n";
     }
     // std::cout << "[TIME] generate_perehods_with_pairs() took " << ms 
     //               << " ms (call #" << call_count << ")\n";

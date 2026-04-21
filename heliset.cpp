@@ -5,10 +5,11 @@
 #include <map>
 #include <cmath>
 #include "heliset.hpp"
-#include "globals.hpp"
+
 using namespace GlobalConstants;
 pairset::pairset()
 {
+    chained_pairs.resize(main_sequence.size());
     for (int i = 0; i < main_sequence.length(); ++i)
     {
         for (int j = i + 1; j < main_sequence.length(); ++j)
@@ -20,8 +21,10 @@ pairset::pairset()
                 (main_sequence[i] == 'g' && main_sequence[j] == 'u') ||
                 (main_sequence[i] == 'u' && main_sequence[j] == 'g')) && (j - i) > minloop)
                 {
+
                 pairs.push_back(std::make_shared<Kinetics::pair>(i, j));
                 //std::cout << i << ", " << j << "\n";
+                chained_pairs[i].push_back(pairs.size()-1);
                 }
         }
     }
