@@ -52,8 +52,8 @@ public:
 class foldings
 {
 public:
-    std::vector<std::shared_ptr<perehod>> perehody;
-    std::vector<std::shared_ptr<perehod>> now_perehody;
+    std::vector<perehod> perehody;
+    std::vector<perehod> now_perehody;
     std::vector<double> outside_const;
     bool checked = false;
     void *owner_group = nullptr;

@@ -206,13 +206,35 @@ double structure::make_next_state_perehod(int index, double suma)
 
         if (time + LiveTime > Teta)
             time_end = Teta;
+            
         foldings_list[index]->add_to_graph(time_start, LiveTime);
         time = time_end;
-        // folding->make_now_perehods_with_pairs(not_now_pairs);
-        folding = std::make_shared<foldings>(*(folding->now_perehody[chooseNextState(folding->now_consts)]->structure));
+
+        // ✅ ИЗМЕНЕНИЯ ЗДЕСЬ: Ленивое создание следующего состояния
+        
+        // 1. Узнаем, какой переход победил
+        int chosen_idx = chooseNextState(folding->now_consts);
+        perehod chosen_p = folding->now_perehody[chosen_idx];
+
+        // 2. Формируем вектор пар для нового состояния
+        std::vector<bool> next_exists = folding->exists_pairs;
+        next_exists[chosen_p.target_index] = chosen_p.is_forming;
+
+        // 3. Создаем новое состояние в куче (или берем из кэша)
+        auto next_state_ptr = std::make_shared<foldings>(next_exists, heliset1, pairset1);
+        
+        // Получаем актуальный список заблокированных пар
+        std::vector<int> not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
+        
+        // Ищем в кэше (get_index_with_pairs сам добавит его в foldings_list, если его там нет)
+        int next_global_idx = get_index_with_pairs(next_state_ptr, not_now_pairs);
+
+        // 4. Переходим в новое состояние
+        folding = foldings_list[next_global_idx];
     }
     else
     {
+        // Тупиковое состояние (некуда идти)
         LiveTime = 0.0001;
         double time_start = time;
         double time_end = time + LiveTime;
@@ -220,6 +242,7 @@ double structure::make_next_state_perehod(int index, double suma)
 
         if (time + LiveTime > Teta)
             time_end = Teta;
+            
         foldings_list[index]->add_to_graph(time_start, LiveTime);
         time = time_end;
     }
@@ -253,7 +276,7 @@ double structure::make_rna_grow(int index, double suma)
         time_end = Teta;
     foldings_list[index]->add_to_graph(time_start, LiveTime);
     time = time_end;
-    if (cur_length >= ribo_footprint / 2 && ribosome_inishilesd == false && ribo_speed > 0)
+    if (cur_length >= ribo_footprint / 2 + 15 && ribosome_inishilesd == false && ribo_speed > 0)
     {
         ribosome_inishilesd = true;
         rib_start = -15;

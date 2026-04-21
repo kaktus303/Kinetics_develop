@@ -52,7 +52,7 @@ clean:
 	-rm poly_hist_interval_2.txt
 	-rm ribo_hist_interval_0.txt
 	-rm ribo_hist_interval_1.txt
-	-rm ribo_hist_interval_3.txt
+	-rm ribo_hist_interval_2.txt
 
 clean_work:
 	-rm  $(OBJ) $(TARGET)

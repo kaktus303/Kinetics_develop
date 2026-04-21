@@ -78,12 +78,12 @@ void print_folding(foldings f, std::string seq)
     std::cout << f.bracket_dots(seq.length()) << "\n"
               << f.folding_energy << "\n";
 }
-void print_perehod(perehod &p, std::string seq)
-{
-    std::cout << p.structure->bracket_dots(seq.length())
-              << "\n"
-              << std::fixed << std::setprecision(2) << p.constant << "\n";
-}
+// void print_perehod(perehod &p, std::string seq)
+// {
+//     std::cout << p.structure->bracket_dots(seq.length())
+//               << "\n"
+//               << std::fixed << std::setprecision(2) << p.constant << "\n";
+// }
 void print_vector(std::vector<bool> v)
 {
     for (int i = 0; i < v.size(); ++i)
@@ -363,13 +363,13 @@ int main(int argc, char *argv[])
     foldings f = foldings(exists, hell, pairset1);
     print_folding(f, sequence);
     std::cout << "\n";
-    f.generate_perehods_with_pairs();
-    for (int i = 0; i < f.perehody.size(); ++i)
-    {
-        std::cout << f.perehody[i]->structure->bracket_dots(main_sequence.length())
-                  << "\n"
-                  << std::fixed << std::setprecision(2) << f.perehody[i]->constant << "\n";
-    }
+    // f.generate_perehods_with_pairs();
+    // for (int i = 0; i < f.perehody.size(); ++i)
+    // {
+    //     std::cout << f.perehody[i]->structure->bracket_dots(main_sequence.length())
+    //               << "\n"
+    //               << std::fixed << std::setprecision(2) << f.perehody[i]->constant << "\n";
+    // }
     std::cout << f.perehody.size() << "\n";
     // for (int i = 0; i < pairset1->chained_pairs[23].size(); ++i)
     // {
