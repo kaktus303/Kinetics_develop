@@ -66,4 +66,4 @@ extern int    ribo_footprint;  // сколько нуклеотидов пере
 extern double slow_grow_mult;
 int get_index(std::shared_ptr<foldings> f, std::vector<int> not_now_helices);
 int get_index_with_pairs(std::shared_ptr<foldings> f, std::vector<int> not_now_pairs);
-
+void loadConfig(const std::string& filename);

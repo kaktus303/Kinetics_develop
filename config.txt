@@ -1,0 +1,14 @@
+# Основные параметры симуляции
+main_sequence = AAAAAAAAAAAAAAAAAAACGCGCAAAGCGCGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+Teta = 3.0
+M = 100
+graph_step = 300
+
+# Параметры рибосомы
+ribo_speed = 60.0
+ribo_footprint = 30
+slow_ribosome_mult = 0.10
+
+# Константы скоростей
+k_gr = 50
+slow_grow_mult = 0.01

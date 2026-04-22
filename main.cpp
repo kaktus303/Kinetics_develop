@@ -323,6 +323,7 @@ int main(int argc, char *argv[])
             ribo_speed = std::stod(argv[++i]);
         }
     }
+    loadConfig("config.txt");
     std::ofstream file("run_info.txt", std::ios::app);
     file << "Seq = " << main_sequence << "\nM = " << M << "\nTime = " << Teta;
     file << "\nRibo speed = " << ribo_speed

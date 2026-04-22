@@ -81,3 +81,43 @@ int get_index_with_pairs(std::shared_ptr<foldings> f, std::vector<int> not_now_p
 
     return idx;
 }
+// Вспомогательная функция для удаления пробелов
+std::string trim(const std::string& s) {
+    auto start = s.find_first_not_of(" \t\r\n");
+    auto end = s.find_last_not_of(" \t\r\n");
+    return (start == std::string::npos) ? "" : s.substr(start, end - start + 1);
+}
+
+void loadConfig(const std::string& filename) {
+    std::ifstream file(filename);
+    if (!file.is_open()) {
+        std::cerr << "[ERROR] Could not open config file: " << filename << std::endl;
+        return;
+    }
+
+    std::string line;
+    while (std::getline(file, line)) {
+        line = trim(line);
+        // Пропускаем пустые строки и комментарии
+        if (line.empty() || line[0] == '#') continue;
+
+        std::stringstream ss(line);
+        std::string key, value, eq;
+        
+        if (std::getline(ss, key, '=') && std::getline(ss, value)) {
+            key = trim(key);
+            value = trim(value);
+
+            if (key == "main_sequence") main_sequence = value;
+            else if (key == "Teta") Teta = std::stod(value);
+            else if (key == "M") M = std::stoi(value);
+            else if (key == "graph_step") graph_step = std::stoi(value);
+            else if (key == "ribo_speed") ribo_speed = std::stod(value);
+            else if (key == "ribo_footprint") ribo_footprint = std::stoi(value);
+            else if (key == "slow_ribosome_mult") slow_ribosome_mult = std::stod(value);
+            else if (key == "k_gr") k_gr = std::stoi(value);
+            else if (key == "slow_grow_mult") slow_grow_mult = std::stod(value);
+        }
+    }
+    std::cout << "[INFO] Config loaded successfully from " << filename << std::endl;
+}
