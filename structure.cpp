@@ -65,7 +65,6 @@ int structure::chooseNextState(const std::vector<double> &probabilities)
     return probabilities.size() - 1;
 }
 
-
 // Получаем время жизни структуры
 double structure::get_Livetime(double lambda)
 {
@@ -121,6 +120,14 @@ void print_lim_if_file(double end_time)
 //     else
 //         return false;
 // }
+double get_codon_speed(std::string codon)
+{
+    if (codon_multipliers.count(codon))
+    {
+        return codon_multipliers[codon];
+    }
+    return 1.0;
+}
 double structure::check_ribosom_step(int rib_end, int cur_length, bool rib_init)
 {
     // std::cout << "Проверка 1 : Rib_end = " << rib_end << " init = " << rib_init << "\n";
@@ -129,15 +136,21 @@ double structure::check_ribosom_step(int rib_end, int cur_length, bool rib_init)
     if ((rib_end + 1 <= cur_length - 1) && rib_init)
     {
         // std::cout << "Проверка2";
+        std::string codon = main_sequence.substr(rib_end - 14, 3);
+        for (char &c : codon)
+            c = std::toupper(c);
+
         for (int i = 0; i < pairset1->chained_pairs[rib_end + 1].size(); ++i)
         {
             if (folding->exists_pairs[pairset1->chained_pairs[rib_end + 1][i]] == 1)
             {
                 // std::cout << "Заблокированно\n";
+                //std::cout << "\nCodon = " << get_codon_speed(codon) << "\n";
                 return ribo_speed * slow_ribosome_mult;
             }
         }
-        return ribo_speed;
+        
+        return ribo_speed * get_codon_speed(codon);
     }
     else
         return 0.0;
@@ -206,12 +219,12 @@ double structure::make_next_state_perehod(int index, double suma)
 
         if (time + LiveTime > Teta)
             time_end = Teta;
-            
+
         foldings_list[index]->add_to_graph(time_start, LiveTime);
         time = time_end;
 
         // ✅ ИЗМЕНЕНИЯ ЗДЕСЬ: Ленивое создание следующего состояния
-        
+
         // 1. Узнаем, какой переход победил
         int chosen_idx = chooseNextState(folding->now_consts);
         perehod chosen_p = folding->now_perehody[chosen_idx];
@@ -221,16 +234,16 @@ double structure::make_next_state_perehod(int index, double suma)
         next_exists[chosen_p.target_index] = chosen_p.is_forming;
 
         // 3. Создаем новое состояние в куче (или берем из кэша)
-        folding  = std::make_shared<foldings>(next_exists, heliset1, pairset1);
-        
+        folding = std::make_shared<foldings>(next_exists, heliset1, pairset1);
+
         // Получаем актуальный список заблокированных пар
         std::vector<int> not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
-        
+
         // Ищем в кэше (get_index_with_pairs сам добавит его в foldings_list, если его там нет)
-        //int next_global_idx = get_index_with_pairs(next_state_ptr, not_now_pairs);
+        // int next_global_idx = get_index_with_pairs(next_state_ptr, not_now_pairs);
 
         // 4. Переходим в новое состояние
-        //folding = foldings_list[next_global_idx];
+        // folding = foldings_list[next_global_idx];
     }
     else
     {
@@ -242,7 +255,7 @@ double structure::make_next_state_perehod(int index, double suma)
 
         if (time + LiveTime > Teta)
             time_end = Teta;
-            
+
         foldings_list[index]->add_to_graph(time_start, LiveTime);
         time = time_end;
     }
@@ -332,7 +345,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
         //                         rib_start + ribo_footprint - 1);
         //  }
 
-        //not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
+        // not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
         index = get_index_with_pairs(folding, not_now_pairs);
         folding = foldings_list[index];
         // folding->make_now_perehods_with_pairs(not_now_pairs);
@@ -420,7 +433,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
                 else
                 {
                     // Переход между состояниями
-                    LiveTime = make_next_state_perehod(index,  total_rate);
+                    LiveTime = make_next_state_perehod(index, total_rate);
                 }
             }
             else
@@ -444,12 +457,12 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
                         else
                         {
                             // Выпало смена состояния
-                            LiveTime = make_next_state_perehod(index,  total_rate);
+                            LiveTime = make_next_state_perehod(index, total_rate);
                         }
                     }
                     else
                     {
-                        LiveTime = make_next_state_perehod(index,  folding->total_rate);
+                        LiveTime = make_next_state_perehod(index, folding->total_rate);
                     }
                 }
                 else
@@ -458,7 +471,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
                     if (k_gr < 0 && ribo_speed < 0)
                     {
                         // Ничего нет просто роса
-                        LiveTime = make_next_state_perehod(index,  folding->total_rate);
+                        LiveTime = make_next_state_perehod(index, folding->total_rate);
                     }
                 }
             }
@@ -516,7 +529,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
             poly_hists_local[interval][cur_length] += LiveTime;
         }
 
-        //std::cout << "This is the end Time = " << time << " Gloabalcount = " << GlobalCount << " Folding = " << folding->bracket_dots(main_sequence.length()) << " Folding energy = "<< folding->folding_energy << " " << " Cur_leanght = " << cur_length << " Rib_end = " << rib_end << "\n";
+        std::cout << "This is the end Time = " << time << " Gloabalcount = " << GlobalCount << " Folding = " << folding->bracket_dots(main_sequence.length()) << " Folding energy = "<< folding->folding_energy << " " << " Cur_leanght = " << cur_length << " Rib_end = " << rib_end << "\n";
     }
     std::cout << "\n***" << end_flag << "";
     // if (now_flag)
@@ -581,5 +594,5 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
     //     file << grow_graph[i] << " ";
     // }
     file.close(); // закрываем файл
-    //std::cout << GlobalCount << "\n";
+    // std::cout << GlobalCount << "\n";
 }

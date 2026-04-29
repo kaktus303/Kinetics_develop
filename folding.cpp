@@ -558,7 +558,7 @@ std::vector<bool> foldings::reconstruct_helices_from_bool(std::shared_ptr<pairse
     // exists = result;
     return result;
 }
-bool foldings::can_be_now_pairs(std::vector<int> not_now_pairs)
+bool foldings::can_be_now_pairs(std::vector<int> not_now_pairs,std::vector<bool> buff_exists)
 {
     for (int i = 0; i < not_now_pairs.size(); ++i)
     {

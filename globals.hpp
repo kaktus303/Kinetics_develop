@@ -26,7 +26,8 @@ extern double slow_ribosome_mult;
 extern std::vector<std::vector<double>> poly_hists_global;
 // Старое
 // std::unordered_map<std::vector<bool>, int, VectorBoolHash> map;
-
+extern std::map<std::string, double> codon_multipliers;
+extern double default_codon_mult;
 // Новое
 using StateKey = std::vector<uint64_t>;
 

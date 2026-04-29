@@ -115,44 +115,81 @@ void foldings::generate_perehods_with_pairs()
     //               << " ms (call #" << call_count << ")\n";
 }
 
-void foldings::make_now_perehods_with_pairs(const std::vector<int> not_now_pairs)
+// void foldings::make_now_perehods_with_pairs(const std::vector<int> not_now_pairs)
+// {
+//     // Очищаем списки текущих доступных переходов
+//     now_perehody.clear();
+//     now_consts.clear();
+//     total_rate = 0.0;
+
+//     // Проходим по всем заранее сгенерированным переходам
+//     for (const auto& p : perehody)
+//     {
+//         // Проверяем, не входит ли индекс изменяемой пары в список заблокированных (not_now_pairs)
+//         // (not_now_pairs обычно содержит индексы пар, которые под рибосомой или еще не синтезированы)
+//         bool is_blocked = false;
+        
+//         // Быстрый поиск в векторе заблокированных индексов
+//         for (int blocked_idx : not_now_pairs) {
+//             if (p.target_index == blocked_idx) {
+//                 is_blocked = true;
+//                 break;
+//             }
+//         }
+
+//         // Если пара не заблокирована, этот переход возможен прямо сейчас
+//         if (!is_blocked)
+//         {
+//             now_perehody.push_back(p);
+//             total_rate += p.constant;
+//         }
+//     }
+
+//     // Нормализуем константы, чтобы превратить их в вероятности (сумма = 1.0)
+//     // Это нужно для функции chooseNextState (рулетки Гиллеспи)
+//     if (total_rate > 0.0)
+//     {
+//         now_consts.reserve(now_perehody.size());
+//         for (const auto& p : now_perehody)
+//         {
+//             now_consts.push_back(p.constant / total_rate);
+//         }
+//     }
+// }
+
+void foldings::make_now_perehods_with_pairs(std::vector<int> not_now_pairs)
 {
-    // Очищаем списки текущих доступных переходов
     now_perehody.clear();
     now_consts.clear();
     total_rate = 0.0;
-
-    // Проходим по всем заранее сгенерированным переходам
-    for (const auto& p : perehody)
+    //std::vector<bool> exists_buff = exists_pairs;
+    //exists_buff[]
+    for (int i = 0; i < perehody.size(); ++i)
     {
-        // Проверяем, не входит ли индекс изменяемой пары в список заблокированных (not_now_pairs)
-        // (not_now_pairs обычно содержит индексы пар, которые под рибосомой или еще не синтезированы)
-        bool is_blocked = false;
-        
-        // Быстрый поиск в векторе заблокированных индексов
-        for (int blocked_idx : not_now_pairs) {
-            if (p.target_index == blocked_idx) {
-                is_blocked = true;
-                break;
+        bool flag = true;
+        std::vector<bool> exists_buff = exists_pairs;
+        exists_buff[perehody[i].target_index] = perehody[i].is_forming;
+        for(int j = 0; j < not_now_pairs.size(); ++j)
+        {
+            if((exists_pairs[not_now_pairs[j]] == 1 && perehody[i].target_index != not_now_pairs[j]) || (exists_pairs[not_now_pairs[j]] == 0 && perehody[i].target_index == not_now_pairs[j]))
+            {
+                flag = false;
             }
         }
-
-        // Если пара не заблокирована, этот переход возможен прямо сейчас
-        if (!is_blocked)
+        if (flag)
         {
-            now_perehody.push_back(p);
-            total_rate += p.constant;
+            now_perehody.push_back(perehody[i]);
+            now_consts.push_back(perehody[i].constant);
+            total_rate += perehody[i].constant;
         }
     }
-
-    // Нормализуем константы, чтобы превратить их в вероятности (сумма = 1.0)
-    // Это нужно для функции chooseNextState (рулетки Гиллеспи)
-    if (total_rate > 0.0)
+    // for (int i = 0; i < this->now_perehody.size(); ++i)
+    // {
+    //     now_consts.push_back(this->now_perehody[i]->constant);
+    //     total_rate += this->now_perehody[i]->constant;
+    // }
+    for (int i = 0; i < this->now_perehody.size(); ++i)
     {
-        now_consts.reserve(now_perehody.size());
-        for (const auto& p : now_perehody)
-        {
-            now_consts.push_back(p.constant / total_rate);
-        }
+        now_consts[i] /= total_rate;
     }
 }

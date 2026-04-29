@@ -13,6 +13,8 @@ int graph_step;
 int k_gr;
 double slow_ribosome_mult = 0.11;
 double slow_grow_mult = 0.01;
+std::map<std::string, double> codon_multipliers;
+double default_codon_mult = 1.0;
 std::vector<double> rib_graph;
 std::vector<double> grow_graph;
 // Там же, где у тебя векторы grow_graph и rib_graph
@@ -20,20 +22,23 @@ std::vector<double> distance_graph;
 std::vector<std::vector<double>> ribo_hists_global;
 std::vector<std::vector<double>> poly_hists_global;
 // ====================== RIBOSOME ======================
-double ribo_speed = 0.0;       // по умолчанию выключена
+double ribo_speed = 0.0; // по умолчанию выключена
 int ribo_footprint = 30;
-StateKey make_state_key(const std::vector<bool>& exists_pairs)
+StateKey make_state_key(const std::vector<bool> &exists_pairs)
 {
-    if (exists_pairs.empty()) return {};
+    if (exists_pairs.empty())
+        return {};
 
     size_t num_bits = exists_pairs.size();
     size_t num_words = (num_bits + 63) / 64;
     StateKey key(num_words, 0ULL);
 
-    for (size_t i = 0; i < num_bits; ++i) {
-        if (exists_pairs[i]) {
+    for (size_t i = 0; i < num_bits; ++i)
+    {
+        if (exists_pairs[i])
+        {
             size_t word_idx = i / 64;
-            size_t bit_idx  = i % 64;
+            size_t bit_idx = i % 64;
             key[word_idx] |= (1ULL << bit_idx);
         }
     }
@@ -41,7 +46,7 @@ StateKey make_state_key(const std::vector<bool>& exists_pairs)
 }
 
 // Перегрузка для vector<char> или vector<int> если понадобится
-StateKey make_state_key(const std::vector<int>& exists_pairs)
+StateKey make_state_key(const std::vector<int> &exists_pairs)
 {
     std::vector<bool> tmp(exists_pairs.size());
     for (size_t i = 0; i < exists_pairs.size(); ++i)
@@ -82,12 +87,12 @@ int get_index_with_pairs(std::shared_ptr<foldings> f, std::vector<int> not_now_p
     return idx;
 }
 // Вспомогательная функция для удаления пробелов
-std::string trim(const std::string& s) {
+std::string trim(const std::string &s)
+{
     auto start = s.find_first_not_of(" \t\r\n");
     auto end = s.find_last_not_of(" \t\r\n");
     return (start == std::string::npos) ? "" : s.substr(start, end - start + 1);
 }
-
 void loadConfig(const std::string& filename) {
     std::ifstream file(filename);
     if (!file.is_open()) {
@@ -98,16 +103,19 @@ void loadConfig(const std::string& filename) {
     std::string line;
     while (std::getline(file, line)) {
         line = trim(line);
+        
         // Пропускаем пустые строки и комментарии
         if (line.empty() || line[0] == '#') continue;
 
-        std::stringstream ss(line);
-        std::string key, value, eq;
-        
-        if (std::getline(ss, key, '=') && std::getline(ss, value)) {
-            key = trim(key);
-            value = trim(value);
+        // Ищем первый разделитель (либо '=', либо ':')
+        size_t sep_pos = line.find_first_of("=:");
+        if (sep_pos != std::string::npos) {
+            std::string key = trim(line.substr(0, sep_pos));
+            std::string value = trim(line.substr(sep_pos + 1));
 
+            if (value.empty()) continue;
+
+            // 1. Основные параметры
             if (key == "main_sequence") main_sequence = value;
             else if (key == "Teta") Teta = std::stod(value);
             else if (key == "M") M = std::stoi(value);
@@ -117,7 +125,19 @@ void loadConfig(const std::string& filename) {
             else if (key == "slow_ribosome_mult") slow_ribosome_mult = std::stod(value);
             else if (key == "k_gr") k_gr = std::stoi(value);
             else if (key == "slow_grow_mult") slow_grow_mult = std::stod(value);
+            else if (key == "DEFAULT_CODON_MULT") default_codon_mult = std::stod(value);
+            
+            // 2. Кодоны (ключ из 3-х букв)
+            else if (key.length() == 3) {
+                // Приводим кодон к верхнему регистру для надежности
+                std::string codon = key;
+                for(char &c : codon) c = std::toupper(c);
+                codon_multipliers[codon] = std::stod(value);
+            }
         }
     }
-    std::cout << "[INFO] Config loaded successfully from " << filename << std::endl;
+    
+    std::cout << "[INFO] Config loaded. Sequence length: " << main_sequence.length() << std::endl;
+    std::cout << "[INFO] Codon multipliers loaded: " << codon_multipliers.size() << std::endl;
+    file.close();
 }
