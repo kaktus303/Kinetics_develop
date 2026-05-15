@@ -9,6 +9,8 @@
 #include <unordered_map>
 class loop;
 class foldings;
+class heliset;
+class pairset;
 struct VectorBoolHash {
     std::size_t operator()(const std::vector<bool>& v) const {
         std::size_t h = 0;
@@ -68,3 +70,5 @@ extern double slow_grow_mult;
 int get_index(std::shared_ptr<foldings> f, std::vector<int> not_now_helices);
 int get_index_with_pairs(std::shared_ptr<foldings> f, std::vector<int> not_now_pairs);
 void loadConfig(const std::string& filename);
+int get_or_create_state(const std::vector<bool>& next_mask, std::vector<int> not_now_pairs, 
+                        std::shared_ptr<heliset> hs, std::shared_ptr<pairset> ps);

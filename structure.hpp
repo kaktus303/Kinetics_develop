@@ -30,6 +30,7 @@ public:
     std::vector<double> k_break;
     int rib_start;
     int rib_end;
+    int index = 0;
     // --- Объект складок ---
     std::shared_ptr<foldings> folding;
     std::ofstream ribo_trajectory;
@@ -61,8 +62,8 @@ public:
     void write_ribosome_position(double current_time, int rib_start, int rib_end, double folding_energy);
     // bool check_ribosom_step(int rib_end, int cur_length, bool rib_init);
     double check_ribosom_step(int rib_end, int cur_length, bool rib_init);
-    double make_next_state_perehod(int index,  double suma);
-    double make_ribosome_move(int index, double now_ribo_speed, double sum);
-    double make_rna_grow(int index, double suma);
+    double make_next_state_perehod(double suma);
+    double make_ribosome_move(double now_ribo_speed, double sum);
+    double make_rna_grow(double suma);
     double check_grow_slow();
 };

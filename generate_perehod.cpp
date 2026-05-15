@@ -171,9 +171,10 @@ void foldings::make_now_perehods_with_pairs(std::vector<int> not_now_pairs)
         exists_buff[perehody[i].target_index] = perehody[i].is_forming;
         for(int j = 0; j < not_now_pairs.size(); ++j)
         {
-            if((exists_pairs[not_now_pairs[j]] == 1 && perehody[i].target_index != not_now_pairs[j]) || (exists_pairs[not_now_pairs[j]] == 0 && perehody[i].target_index == not_now_pairs[j]))
+            if(exists_buff[not_now_pairs[j]] == 1)
             {
                 flag = false;
+                break;
             }
         }
         if (flag)

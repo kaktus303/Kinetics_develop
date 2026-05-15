@@ -93,51 +93,130 @@ std::string trim(const std::string &s)
     auto end = s.find_last_not_of(" \t\r\n");
     return (start == std::string::npos) ? "" : s.substr(start, end - start + 1);
 }
-void loadConfig(const std::string& filename) {
+void normalize(std::map<std::string, double> &codon_multipliers)
+{
+    if (codon_multipliers.empty())
+        return;
+
+    // 1. Складываем все значения
+    double sum = 0.0;
+    for (const auto &[_, val] : codon_multipliers)
+    {
+        sum += val;
+    }
+
+    // 2. Защита от деления на ноль
+    if (sum == 0.0)
+    {
+        throw std::runtime_error("Сумма значений равна 0. Нормировка невозможна.");
+    }
+
+    // 3. Делим каждый элемент на сумму
+    for (auto &[_, val] : codon_multipliers)
+    {
+        val /= sum;
+    }
+}
+void loadConfig(const std::string &filename)
+{
     std::ifstream file(filename);
-    if (!file.is_open()) {
+    if (!file.is_open())
+    {
         std::cerr << "[ERROR] Could not open config file: " << filename << std::endl;
         return;
     }
 
     std::string line;
-    while (std::getline(file, line)) {
+    while (std::getline(file, line))
+    {
         line = trim(line);
-        
+
         // Пропускаем пустые строки и комментарии
-        if (line.empty() || line[0] == '#') continue;
+        if (line.empty() || line[0] == '#')
+            continue;
 
         // Ищем первый разделитель (либо '=', либо ':')
         size_t sep_pos = line.find_first_of("=:");
-        if (sep_pos != std::string::npos) {
+        if (sep_pos != std::string::npos)
+        {
             std::string key = trim(line.substr(0, sep_pos));
             std::string value = trim(line.substr(sep_pos + 1));
 
-            if (value.empty()) continue;
+            if (value.empty())
+                continue;
 
             // 1. Основные параметры
-            if (key == "main_sequence") main_sequence = value;
-            else if (key == "Teta") Teta = std::stod(value);
-            else if (key == "M") M = std::stoi(value);
-            else if (key == "graph_step") graph_step = std::stoi(value);
-            else if (key == "ribo_speed") ribo_speed = std::stod(value);
-            else if (key == "ribo_footprint") ribo_footprint = std::stoi(value);
-            else if (key == "slow_ribosome_mult") slow_ribosome_mult = std::stod(value);
-            else if (key == "k_gr") k_gr = std::stoi(value);
-            else if (key == "slow_grow_mult") slow_grow_mult = std::stod(value);
-            else if (key == "DEFAULT_CODON_MULT") default_codon_mult = std::stod(value);
-            
+            if (key == "main_sequence")
+                main_sequence = value;
+            else if (key == "Teta")
+                Teta = std::stod(value);
+            else if (key == "M")
+                M = std::stoi(value);
+            else if (key == "graph_step")
+                graph_step = std::stoi(value);
+            else if (key == "ribo_speed")
+                ribo_speed = std::stod(value);
+            else if (key == "ribo_footprint")
+                ribo_footprint = std::stoi(value);
+            else if (key == "slow_ribosome_mult")
+                slow_ribosome_mult = std::stod(value);
+            else if (key == "k_gr")
+                k_gr = std::stoi(value);
+            else if (key == "slow_grow_mult")
+                slow_grow_mult = std::stod(value);
+            else if (key == "DEFAULT_CODON_MULT")
+                default_codon_mult = std::stod(value);
+
             // 2. Кодоны (ключ из 3-х букв)
-            else if (key.length() == 3) {
+            else if (key.length() == 3)
+            {
                 // Приводим кодон к верхнему регистру для надежности
                 std::string codon = key;
-                for(char &c : codon) c = std::toupper(c);
+                for (char &c : codon)
+                    c = std::toupper(c);
                 codon_multipliers[codon] = std::stod(value);
             }
         }
     }
-    
+
     std::cout << "[INFO] Config loaded. Sequence length: " << main_sequence.length() << std::endl;
     std::cout << "[INFO] Codon multipliers loaded: " << codon_multipliers.size() << std::endl;
+    normalize(codon_multipliers);
+
+    double check = 0.0;
+    for (const auto &[codon, val] : codon_multipliers)
+    {
+        std::cout << codon << " → " << val << '\n';
+        check += val;
+    }
+    std::cout << "Сумма после нормировки: " << check << '\n'; // Будет ≈ 1.0
     file.close();
+}
+int get_or_create_state(const std::vector<bool> &next_mask, std::vector<int> not_now_pairs,
+                        std::shared_ptr<heliset> hs, std::shared_ptr<pairset> ps)
+{
+    // 1. Быстро создаем ключ из маски
+    StateKey key = make_state_key(next_mask);
+
+    // 2. Ищем в кэше состояний
+    auto it = state_map.find(key);
+    if (it != state_map.end())
+    {
+        return it->second; // Нашли! Возвращаем индекс существующего объекта
+    }
+
+    // 3. Только если НЕ нашли, создаем новый тяжелый объект
+    auto new_f = std::make_shared<foldings>(next_mask, hs, ps);
+
+    // Инициализируем его внутренние данные
+    // new_f->compute_occupied_positions((int)main_sequence.length(), ps);
+    new_f->generate_perehods_with_pairs();
+    new_f->make_now_perehods_with_pairs(not_now_pairs);
+
+    // 4. Сохраняем новый объект в глобальный список
+    int new_idx = (int)foldings_list.size();
+    foldings_list.push_back(new_f);
+    state_map[key] = new_idx;
+
+    return new_idx;
 }
