@@ -235,6 +235,74 @@ void to_lower_case(std::string &s)
                    [](unsigned char c)
                    { return std::tolower(c); });
 }
+void calculate_folding_temporal_variance(double threshold_time)
+{
+    // 1. Проверяем, что список состояний не пуст и целевое состояние существует
+    if (foldings_list.size() <= 1)
+    {
+        std::cout << "Ошибка: foldings_list не содержит состояние с индексом 1.\n";
+        return;
+    }
+
+    // ВНИМАНИЕ: Замените 'graph_time' на реальное имя вектора внутри вашего класса foldings!
+    // Например, если у вас там вектор называется 'graph' или 'time_profile', укажите его.
+    const std::vector<double>& target_graph = foldings_list[0]->time_graph; 
+
+    if (target_graph.empty())
+    {
+        std::cout << "Ошибка: График времени для folding 1 пуст.\n";
+        return;
+    }
+
+    // 2. Рассчитываем шаг времени (так же, как у вас в run_with_pairs)
+    double time_per_step = Teta / graph_step;
+
+    // 3. Находим стартовый индекс, соответствующий пороговому времени (например, 0.5 сек)
+    size_t start_idx = static_cast<size_t>(threshold_time / time_per_step);
+
+    // Защита от выхода за границы массива
+    if (start_idx >= graph_step)
+    {
+        std::cout << "Ошибка: Пороговое время " << threshold_time 
+                  << " сек выходит за пределы времени симуляции Teta (" << Teta << " сек).\n";
+        return;
+    }
+
+    // 4. Считаем среднее значение (математическое ожидание) на усеченном интервале
+    double sum = 0.0;
+    size_t count = 0;
+
+    for (size_t i = start_idx; i < graph_step; ++i)
+    {
+        sum += target_graph[i];
+        count++;
+    }
+
+    if (count == 0) return; // На всякий случай
+    double mean = sum / count;
+
+    // 5. Считаем выборочную дисперсию для этих элементов
+    double sq_sum = 0.0;
+    for (size_t i = start_idx; i < graph_step; ++i)
+    {
+        double diff = target_graph[i] - mean;
+        sq_sum += diff * diff;
+    }
+
+    // Используем count - 1 для несмещенной дисперсии. 
+    // Если элементов очень много, можно делить просто на count (принципиальной разницы не будет)
+    double variance = (count > 1) ? (sq_sum / (count - 1)) : 0.0;
+
+    // 6. Вывод результатов в консоль
+    std::cout << "\n=== ВРЕМЕННАЯ СТАТИСТИКА ДЛЯ FOLDING 1 ===" << std::endl;
+    std::cout << "Анализируемый интервал времени: [" << threshold_time << " ; " << Teta << "] сек." << std::endl;
+    std::cout << "Стартовый индекс в массиве: " << start_idx << " из " << graph_step << std::endl;
+    std::cout << "Количество точек для анализа: " << count << std::endl;
+    std::cout << "Среднее значение вероятности на этом интервале: " << mean << std::endl;
+    std::cout << "Дисперсия (Variance) чисел в массиве: " << variance << std::endl;
+    std::cout << "Стандартное отклонение (Sigma): " << std::sqrt(variance) << std::endl;
+    std::cout << "=========================================\n" << std::endl;
+}
 int main(int argc, char *argv[])
 {
 
@@ -247,6 +315,7 @@ int main(int argc, char *argv[])
     graph_step = 100;
     k_gr = 60;
     bool logs = false;
+    
     bool traj = false;
     bool see = false;
     bool pairs = false;
@@ -548,5 +617,7 @@ int main(int argc, char *argv[])
     std::cout << "get_approxim finished.\n";
 
     std::cout << "\nProgram finished successfully.\n";
+    calculate_folding_temporal_variance(0.5);
+    std::cout << "\nNumber of algoright ierations = " << global_iter << "\n" ;
     return 0;
 }

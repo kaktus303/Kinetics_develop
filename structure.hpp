@@ -66,4 +66,5 @@ public:
     double make_ribosome_move(double now_ribo_speed, double sum);
     double make_rna_grow(double suma);
     double check_grow_slow();
+    int check_exist_pair(int i);
 };

@@ -13,6 +13,7 @@ int graph_step;
 int k_gr;
 double slow_ribosome_mult = 0.11;
 double slow_grow_mult = 0.01;
+int global_iter = 0;
 std::map<std::string, double> codon_multipliers;
 double default_codon_mult = 1.0;
 std::vector<double> rib_graph;
