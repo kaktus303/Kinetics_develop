@@ -31,6 +31,11 @@ def parse_args():
                         help="Использовать логарифмическую шкалу для оси Y")
     parser.add_argument("--rib", action="store_true", 
                         help="Отобразить движение рибосомы (ось X от 0 до Teta, Y + 30)")
+    
+    # НОВЫЙ ФЛАГ ДЛЯ СКОРОСТИ
+    parser.add_argument("--speed", action="store_true",
+                        help="Отобразить скорость движения рибосомы (используется вместе с --rib)")
+    
     parser.add_argument("--size", action="store_true", 
                         help="Отобразить данные Size (ось X от 0 до Teta)")
     parser.add_argument("--dist", action="store_true", 
@@ -170,11 +175,35 @@ def main():
             print("Ошибка: данные Rib не найдены.")
             sys.exit(1)
         x_rib = np.linspace(0, end_x, len(rib_values))
-        plt.plot(x_rib, np.array(rib_values), color='firebrick', marker='o', markersize=3, 
-                 label="Ribosome position", alpha=0.8)
-        plt.title(f"Ribosome Movement (Teta = {end_x})")
+        
+        # ЕСЛИ ПЕРЕДАН ФЛАГ СКОРОСТИ
+        if args.speed:
+            if len(rib_values) < 2:
+                print("Ошибка: недостаточно точек для расчета разностей скорости.")
+                sys.exit(1)
+            
+            # Вычисляем приращения координат рибосомы и времени
+            dy = np.diff(rib_values)
+            dx = np.diff(x_rib)
+            
+            # Считаем скорость (дифференцируем). Защита от деления на 0, если dx вдруг нулевой
+            speed_values = np.where(dx != 0, dy / dx, 0.0)
+            
+            # Для оси X берем середины интервалов времени, чтобы график скорости был точным
+            x_speed = (x_rib[:-1] + x_rib[1:]) / 2
+            
+            plt.plot(x_speed, speed_values, color='darkorange', marker='x', markersize=3, 
+                     label="Ribosome speed", alpha=0.8)
+            plt.title(f"Ribosome Speed (Teta = {end_x})")
+            plt.ylabel("Speed (nucleotides / time)")
+        else:
+            # Обычный график движения
+            plt.plot(x_rib, np.array(rib_values), color='firebrick', marker='o', markersize=3, 
+                     label="Ribosome position", alpha=0.8)
+            plt.title(f"Ribosome Movement (Teta = {end_x})")
+            plt.ylabel("Position")
+
         plt.xlabel("Coordinate (0 to Teta)")
-        plt.ylabel("Position")
 
     elif args.size:
         if not size_values:

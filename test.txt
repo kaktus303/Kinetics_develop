@@ -1,73 +1,10 @@
-while (time < Teta)
-{
-    if (k_gr > 0)
-        cur_length = (int)(k_gr * time);
-    else
-        cur_length = main_sequence.length();
-
-    // ====================== РИБОСОМА ======================
-    int rib_start = -1;
-    int rib_end = -1;
-
-    if (ribo_speed > 0.0)
-    {
-        rib_start = (int)(ribo_speed * time) - 15;
-        if (rib_start >= (int)main_sequence.length())
-            rib_start = -1;
-        rib_end = std::min((int)main_sequence.length() - 1,
-                           rib_start + ribo_footprint - 1);
-    }
-
-    not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
-
-    // Получаем текущее состояние
-    index = get_index_with_pairs(now_exists_pairs, not_now_pairs, heliset1, pairset1);
-    folding = foldings_list[index];
-
-    // ====================== СТОХАСТИЧЕСКИЙ РОСТ ЦЕПИ ======================
-    double transcription_propensity = transcription_speed;   // 50 нуклеотидов/с
-
-    double total_rate = folding->total_rate + transcription_propensity;
-
-    // Выбираем, какое событие происходит
-    double r = /* твой генератор случайного числа от 0 до 1 */;
-
-    if (r * total_rate < transcription_propensity)
-    {
-        // === Событие: рост цепи на 1 нуклеотид ===
-        if (cur_length < (int)main_sequence.length())
-        {
-            cur_length++;
-            not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
-            renew_foldings_list_with_pairs(not_now_pairs);   // обновляем доступные переходы
-        }
-
-        LiveTime = 1.0 / transcription_propensity;   // время до следующего нуклеотида
-    }
-    else
-    {
-        // === Обычное folding-событие ===
-        if (folding->now_perehody.size() == 0)
-            LiveTime = 0.01;                    // заморозка при блокировке
-        else
-            LiveTime = get_Livetime(folding->total_rate);
-    }
-
-    // ====================== ОБНОВЛЕНИЕ ВРЕМЕНИ ======================
-    double time_start = time;
-    double time_end = std::min(time + LiveTime, Teta);
-
-    folding->livetime += LiveTime;
-    foldings_list[index]->add_to_graph(time_start, LiveTime);
-
-    time = time_end;
-
-    // Переход только если было folding-событие
-    if (r * total_rate >= transcription_propensity && 
-        folding->now_perehody.size() != 0)
-    {
-        now_exists_pairs = (folding->now_perehody[chooseNextState(folding->now_consts)]->structure)->exists_pairs;
-    }
-
-    GlobalCount++;
-}
+1 0.031695
+2 0.016864
+3 0.010313
+4 0.007699
+5 0.006607 
+10 0.003150
+15 0.002158
+20 0.001603
+25 0.001317
+30 0.001018

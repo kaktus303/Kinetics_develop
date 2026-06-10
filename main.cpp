@@ -428,19 +428,19 @@ int main(int argc, char *argv[])
     // {
     //     std::cout << pairset1->potentialy_neibors[4][i] << " ";
     // }
-    exists[2] = true;
+    //exists[2] = true;
     std::cout << "\n";
-    foldings f = foldings(exists, hell, pairset1);
-    print_folding(f, sequence);
+    //foldings f = foldings(exists, hell, pairset1);
+    //print_folding(f, sequence);
     std::cout << "\n";
-    f.generate_perehods_with_pairs();
+    //f.generate_perehods_with_pairs();
     // for (int i = 0; i < f.perehody.size(); ++i)
     // {
     //     std::cout << f.perehody[i]->structure->bracket_dots(main_sequence.length())
     //               << "\n"
     //               << std::fixed << std::setprecision(2) << f.perehody[i]->constant << "\n";
     // }
-    std::cout << f.perehody.size() << "\n";
+    //std::cout << f.perehody.size() << "\n";
     // for (int i = 0; i < pairset1->chained_pairs[23].size(); ++i)
     // {
     //     std::cout << "\n"
