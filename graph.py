@@ -23,7 +23,6 @@ def parse_args():
     parser.add_argument("--ribo_hist", type=int, choices=[0, 1, 2],
                         help="Отобразить гистограмму из ribo_hist_interval_N (0, 1 или 2)")
     
-    # НОВЫЙ ФЛАГ --growhist
     parser.add_argument("--growhist", type=int, choices=[0, 1, 2, 3],
                         help="Отобразить гистограмму из poly_hist_interval_N (0, 1, 2 или 3)")
     
@@ -32,14 +31,22 @@ def parse_args():
     parser.add_argument("--rib", action="store_true", 
                         help="Отобразить движение рибосомы (ось X от 0 до Teta, Y + 30)")
     
-    # НОВЫЙ ФЛАГ ДЛЯ СКОРОСТИ
+    # ФЛАГ ДЛЯ СКОРОСТИ
     parser.add_argument("--speed", action="store_true",
                         help="Отобразить скорость движения рибосомы (используется вместе с --rib)")
+    
+    # НОВЫЙ ФЛАГ ДЛЯ СГЛАЖИВАНИЯ СКОРОСТИ
+    parser.add_argument("--smooth", type=int, default=15,
+                        help="Ширина окна сглаживания для графика скорости (по умолчанию 15). 1 — без сглаживания.")
     
     parser.add_argument("--size", action="store_true", 
                         help="Отобразить данные Size (ось X от 0 до Teta)")
     parser.add_argument("--dist", action="store_true", 
                         help="Отобразить данные Dist (ось X от 0 до Teta)")
+    
+    # НОВЫЙ ФЛАГ ДЛЯ ГИСТОГРАММЫ ПРОХОЖДЕНИЯ РИБОСОМЫ
+    parser.add_argument("--ribpassed", action="store_true",
+                        help="Отобразить гистограмму времени прохождения из файла rib_passed.txt")
     return parser.parse_args()
 
 def get_run_info():
@@ -127,7 +134,6 @@ def main():
     plt.figure(figsize=(12, 6))
     end_x = teta_val if teta_val is not None else max_time
 
-    # Обработка гистограмм из файлов (ribo_hist или growhist)
     target_file = None
     plot_title = ""
     plot_color = 'coral'
@@ -157,11 +163,9 @@ def main():
                 sys.exit(1)
 
             plt.bar(indices, values, color=plot_color, edgecolor='black', alpha=0.7)
-            
             max_idx = int(max(indices))
             ticks = [i for i in range(0, max_idx + 1) if i % 2 == 0]
             plt.xticks(ticks, rotation=45)
-            
             plt.title(plot_title)
             plt.xlabel("Index (Even numbers)")
             plt.ylabel("Value")
@@ -176,28 +180,34 @@ def main():
             sys.exit(1)
         x_rib = np.linspace(0, end_x, len(rib_values))
         
-        # ЕСЛИ ПЕРЕДАН ФЛАГ СКОРОСТИ
         if args.speed:
             if len(rib_values) < 2:
                 print("Ошибка: недостаточно точек для расчета разностей скорости.")
                 sys.exit(1)
             
-            # Вычисляем приращения координат рибосомы и времени
             dy = np.diff(rib_values)
             dx = np.diff(x_rib)
-            
-            # Считаем скорость (дифференцируем). Защита от деления на 0, если dx вдруг нулевой
             speed_values = np.where(dx != 0, dy / dx, 0.0)
-            
-            # Для оси X берем середины интервалов времени, чтобы график скорости был точным
             x_speed = (x_rib[:-1] + x_rib[1:]) / 2
             
-            plt.plot(x_speed, speed_values, color='darkorange', marker='x', markersize=3, 
-                     label="Ribosome speed", alpha=0.8)
-            plt.title(f"Ribosome Speed (Teta = {end_x})")
+            # АЛГОРИТМ СГЛАЖИВАНИЯ (Скользящее среднее)
+            if args.smooth > 1:
+                window = args.smooth
+                if window > len(speed_values):
+                    window = len(speed_values)
+                
+                # Создаем ядро свертки (равномерные веса)
+                kernel = np.ones(window) / window
+                # Сглаживаем. 'same' сохраняет исходный размер массива
+                speed_values = np.convolve(speed_values, kernel, mode='same')
+            
+            label_text = f"Ribosome speed (smooth window = {args.smooth})" if args.smooth > 1 else "Instantaneous speed"
+            plt.plot(x_speed, speed_values, color='darkorange', marker='x', markersize=2, 
+                     label=label_text, alpha=0.8)
+            plt.title(f"Ribosome Speed Trend (Teta = {end_x})")
             plt.ylabel("Speed (nucleotides / time)")
+            plt.legend()
         else:
-            # Обычный график движения
             plt.plot(x_rib, np.array(rib_values), color='firebrick', marker='o', markersize=3, 
                      label="Ribosome position", alpha=0.8)
             plt.title(f"Ribosome Movement (Teta = {end_x})")
@@ -226,6 +236,48 @@ def main():
         plt.title(f"Dist progression (Teta = {end_x})")
         plt.xlabel("Coordinate (0 to Teta)")
         plt.ylabel("Value")
+
+    elif args.ribpassed:
+        try:
+            times = []
+            with open("rib_passed.txt", "r") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    # Защита от текста: берем только правую часть после знака '='
+                    if '=' in line:
+                        part = line.split('=')[-1]
+                    else:
+                        part = line
+                    
+                    # Ищем любые числа (целые или с точкой)
+                    matches = re.findall(r"[\d.]+", part)
+                    for m in matches:
+                        try:
+                            times.append(float(m))
+                        except ValueError:
+                            pass
+            
+            if not times:
+                print("Ошибка: в файле rib_passed.txt не найдено числовых данных.")
+                sys.exit(1)
+            
+            # Фильтруем значения строго в промежутке от 0 до Teta (end_x)
+            times = [t for t in times if 0 <= t <= end_x]
+            if not times:
+                print(f"Предупреждение: нет данных в промежутке от 0 до Teta ({end_x}).")
+                sys.exit(1)
+            
+            # Строим гистограмму
+            plt.hist(times, bins=80, range=(0, end_x), color='purple', edgecolor='black', alpha=0.7)
+            plt.title(f"Ribosome Passing Times Histogram (0 to Teta = {end_x})")
+            plt.xlabel("Time (seconds)")
+            plt.ylabel("Frequency / Count")
+            
+        except FileNotFoundError:
+            print("Ошибка: файл rib_passed.txt не найден.")
+            sys.exit(1)
 
     elif args.hist:
         if not pairs_hist_values:

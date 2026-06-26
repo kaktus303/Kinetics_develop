@@ -22,6 +22,8 @@ std::vector<double> grow_graph;
 std::vector<double> distance_graph;
 std::vector<std::vector<double>> ribo_hists_global;
 std::vector<std::vector<double>> poly_hists_global;
+std::vector<std::vector<double>> history;
+int now_run;
 // ====================== RIBOSOME ======================
 double ribo_speed = 0.0; // по умолчанию выключена
 int ribo_footprint = 30;

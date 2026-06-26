@@ -45,6 +45,7 @@ public:
     // --- Управление логированием ---
     bool verbose = true;
     int cur_length = 0;
+    std::vector<double> precomputed_codon_speeds;
 public:
     structure(std::shared_ptr<heliset> in_heliset,
               int length,

@@ -1,18 +1,18 @@
 # Основные параметры симуляции
 
 # Последовательность нуклеотидов
-main_sequence = AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCGCGCAAAGCGCGCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA;
+main_sequence = AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGGGGAAACCCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA;
 # Время можедирования
-Teta = 3.0
+Teta = 8.0
 # Колличество запусков
-M = 100
+M = 1000
 # Колличество точек на графике
 graph_step = 300
 
 # Параметры рибосомы
 
 # Скорость рибосомы
-ribo_speed = 20.0
+ribo_speed = 60.0
 # Колличество нуклеотидов, которые закрывает рибосома
 ribo_footprint = 30
 # Множитель для прохождения спаренных нуклеотидов

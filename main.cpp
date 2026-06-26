@@ -30,6 +30,9 @@ void clear_files()
 
     file.open("run_info.txt", std::ios::trunc);
     file.close();
+
+    file.open("rib_passed.txt", std::ios::trunc);
+    file.close();
 }
 std::string reverseString(std::string text)
 {
@@ -235,6 +238,147 @@ void to_lower_case(std::string &s)
                    [](unsigned char c)
                    { return std::tolower(c); });
 }
+#include <iostream>
+#include <iomanip>
+#include <vector>
+#include <cmath>
+
+// Структура для хранения статистик (определена ранее)
+struct Stats {
+    std::vector<double> mean;
+    std::vector<double> variance;
+    std::vector<double> sem;
+    std::vector<double> ci_lower;
+    std::vector<double> ci_upper;
+};
+
+// Функция вычисления статистик (приведена выше)
+Stats computeStats(const std::vector<std::vector<double>>& history) {
+    Stats stats;
+    if (history.empty()) return stats;
+    size_t M = history.size();
+    size_t K = history[0].size();
+    stats.mean.assign(K, 0.0);
+    stats.variance.assign(K, 0.0);
+    stats.sem.assign(K, 0.0);
+    stats.ci_lower.assign(K, 0.0);
+    stats.ci_upper.assign(K, 0.0);
+    // Первый проход: суммы
+    for (size_t m = 0; m < M; ++m)
+        for (size_t j = 0; j < K; ++j)
+            stats.mean[j] += history[m][j];
+    for (size_t j = 0; j < K; ++j)
+        stats.mean[j] /= static_cast<double>(M);
+    // Второй проход: дисперсия
+    if (M > 1) {
+        for (size_t m = 0; m < M; ++m)
+            for (size_t j = 0; j < K; ++j) {
+                double diff = history[m][j] - stats.mean[j];
+                stats.variance[j] += diff * diff;
+            }
+        for (size_t j = 0; j < K; ++j) {
+            stats.variance[j] /= static_cast<double>(M - 1);
+            stats.sem[j] = std::sqrt(stats.variance[j] / static_cast<double>(M));
+            const double z = 1.96;
+            stats.ci_lower[j] = stats.mean[j] - z * stats.sem[j];
+            stats.ci_upper[j] = stats.mean[j] + z * stats.sem[j];
+        }
+    } else {
+        for (size_t j = 0; j < K; ++j) {
+            stats.variance[j] = 0.0;
+            stats.sem[j] = 0.0;
+            stats.ci_lower[j] = stats.mean[j];
+            stats.ci_upper[j] = stats.mean[j];
+        }
+    }
+    return stats;
+}
+
+/**
+ * Выводит статистики в консоль в виде таблицы.
+ * 
+ * @param history Двумерный массив размером M x K.
+ * @param bin_width Опционально, ширина временного бина (для отображения времени).
+ *                  Если не указана, выводится номер бина.
+ */
+void printStatsToConsole(double bin_width = -1.0) {
+    if (history.empty()) {
+        std::cout << "Нет данных для вывода статистик." << std::endl;
+        return;
+    }
+    
+    Stats stats = computeStats(history);
+    size_t K = stats.mean.size();
+    
+    // Устанавливаем формат вывода
+    std::cout << std::fixed << std::setprecision(6);
+    
+    // Ширина столбцов
+    const int w_time = 12;
+    const int w_mean = 12;
+    const int w_var  = 14;
+    const int w_sem  = 12;
+    const int w_ci   = 14;
+    
+    // Заголовок таблицы
+    std::cout << "\n============================================================"
+              << "=================================\n";
+    std::cout << "Статистика по ансамблю траекторий (M = " << history.size() << " прогонов)\n";
+    std::cout << "------------------------------------------------------------"
+              << "---------------------------------\n";
+    
+    if (bin_width > 0) {
+        std::cout << std::setw(w_time) << "Время (с)"
+                  << std::setw(w_mean) << "Среднее"
+                  << std::setw(w_var)  << "Дисперсия"
+                  << std::setw(w_sem)  << "SEM"
+                  << std::setw(w_ci)   << "CI нижн."
+                  << std::setw(w_ci)   << "CI верхн."
+                  << "\n";
+    } else {
+        std::cout << std::setw(w_time) << "Бин №"
+                  << std::setw(w_mean) << "Среднее"
+                  << std::setw(w_var)  << "Дисперсия"
+                  << std::setw(w_sem)  << "SEM"
+                  << std::setw(w_ci)   << "CI нижн."
+                  << std::setw(w_ci)   << "CI верхн."
+                  << "\n";
+    }
+    std::cout << "------------------------------------------------------------"
+              << "---------------------------------\n";
+    
+    for (size_t j = 0; j < K; ++j) {
+        if (bin_width > 0) {
+            double time_left = j * bin_width;
+            double time_right = (j + 1) * bin_width;
+            std::cout << std::setw(w_time) << (time_left + time_right) / 2.0;  // середина бина
+        } else {
+            std::cout << std::setw(w_time) << j;
+        }
+        std::cout << std::setw(w_mean) << stats.mean[j]
+                  << std::setw(w_var)  << stats.variance[j]
+                  << std::setw(w_sem)  << stats.sem[j]
+                  << std::setw(w_ci)   << stats.ci_lower[j]
+                  << std::setw(w_ci)   << stats.ci_upper[j]
+                  << "\n";
+    }
+    std::cout << "============================================================"
+              << "=================================\n";
+}
+
+// Пример использования
+/*
+int main() {
+    // Пример заполнения history (M=3, K=5)
+    std::vector<std::vector<double>> history = {
+        {0.1, 0.2, 0.3, 0.4, 0.5},
+        {0.2, 0.3, 0.4, 0.5, 0.6},
+        {0.15, 0.25, 0.35, 0.45, 0.55}
+    };
+    printStatsToConsole(history, 1.0);  // бины по 1 секунде
+    return 0;
+}
+*/
 void calculate_folding_temporal_variance(double threshold_time)
 {
     // 1. Проверяем, что список состояний не пуст и целевое состояние существует
@@ -246,7 +390,7 @@ void calculate_folding_temporal_variance(double threshold_time)
 
     // ВНИМАНИЕ: Замените 'graph_time' на реальное имя вектора внутри вашего класса foldings!
     // Например, если у вас там вектор называется 'graph' или 'time_profile', укажите его.
-    const std::vector<double>& target_graph = foldings_list[0]->time_graph; 
+    const std::vector<double> &target_graph = foldings_list[0]->time_graph;
 
     if (target_graph.empty())
     {
@@ -263,7 +407,7 @@ void calculate_folding_temporal_variance(double threshold_time)
     // Защита от выхода за границы массива
     if (start_idx >= graph_step)
     {
-        std::cout << "Ошибка: Пороговое время " << threshold_time 
+        std::cout << "Ошибка: Пороговое время " << threshold_time
                   << " сек выходит за пределы времени симуляции Teta (" << Teta << " сек).\n";
         return;
     }
@@ -278,7 +422,8 @@ void calculate_folding_temporal_variance(double threshold_time)
         count++;
     }
 
-    if (count == 0) return; // На всякий случай
+    if (count == 0)
+        return; // На всякий случай
     double mean = sum / count;
 
     // 5. Считаем выборочную дисперсию для этих элементов
@@ -289,7 +434,7 @@ void calculate_folding_temporal_variance(double threshold_time)
         sq_sum += diff * diff;
     }
 
-    // Используем count - 1 для несмещенной дисперсии. 
+    // Используем count - 1 для несмещенной дисперсии.
     // Если элементов очень много, можно делить просто на count (принципиальной разницы не будет)
     double variance = (count > 1) ? (sq_sum / (count - 1)) : 0.0;
 
@@ -301,7 +446,8 @@ void calculate_folding_temporal_variance(double threshold_time)
     std::cout << "Среднее значение вероятности на этом интервале: " << mean << std::endl;
     std::cout << "Дисперсия (Variance) чисел в массиве: " << variance << std::endl;
     std::cout << "Стандартное отклонение (Sigma): " << std::sqrt(variance) << std::endl;
-    std::cout << "=========================================\n" << std::endl;
+    std::cout << "=========================================\n"
+              << std::endl;
 }
 int main(int argc, char *argv[])
 {
@@ -315,7 +461,7 @@ int main(int argc, char *argv[])
     graph_step = 100;
     k_gr = 60;
     bool logs = false;
-    
+
     bool traj = false;
     bool see = false;
     bool pairs = false;
@@ -408,6 +554,8 @@ int main(int argc, char *argv[])
     // В конструкторе structure::structure
     poly_hists_global.assign(3, std::vector<double>(main_sequence.length() + 1, 0.0));
     ribo_hists_global.assign(3, std::vector<double>(main_sequence.length() + 1, 0.0));
+    history.assign(M, std::vector<double>(graph_step+1, 0.0));
+    std::cout << "\nPPP = " << history.size() << " " << history[0].size();
     // =========================Моделирование=========================
     auto heliset1 = std::make_shared<heliset>(sequence); // Heliset для крупнозернистого моделирования
     auto hell = std::make_shared<heliset>(sequence, 0);  // Heliset для мелкозернистого моделирования
@@ -428,24 +576,24 @@ int main(int argc, char *argv[])
     // {
     //     std::cout << pairset1->potentialy_neibors[4][i] << " ";
     // }
-    //exists[2] = true;
+    // exists[2] = true;
     std::cout << "\n";
-    //foldings f = foldings(exists, hell, pairset1);
-    //print_folding(f, sequence);
+    // foldings f = foldings(exists, hell, pairset1);
+    // print_folding(f, sequence);
     std::cout << "\n";
-    //f.generate_perehods_with_pairs();
-    // for (int i = 0; i < f.perehody.size(); ++i)
-    // {
-    //     std::cout << f.perehody[i]->structure->bracket_dots(main_sequence.length())
-    //               << "\n"
-    //               << std::fixed << std::setprecision(2) << f.perehody[i]->constant << "\n";
-    // }
-    //std::cout << f.perehody.size() << "\n";
-    // for (int i = 0; i < pairset1->chained_pairs[23].size(); ++i)
-    // {
-    //     std::cout << "\n"
-    //               << pairset1->chained_pairs[23][i];
-    // }
+    // f.generate_perehods_with_pairs();
+    //  for (int i = 0; i < f.perehody.size(); ++i)
+    //  {
+    //      std::cout << f.perehody[i]->structure->bracket_dots(main_sequence.length())
+    //                << "\n"
+    //                << std::fixed << std::setprecision(2) << f.perehody[i]->constant << "\n";
+    //  }
+    // std::cout << f.perehody.size() << "\n";
+    //  for (int i = 0; i < pairset1->chained_pairs[23].size(); ++i)
+    //  {
+    //      std::cout << "\n"
+    //                << pairset1->chained_pairs[23][i];
+    //  }
 
     // =========================Начало Моделирования=========================
     auto global_start = std::chrono::high_resolution_clock::now();
@@ -453,6 +601,7 @@ int main(int argc, char *argv[])
     std::cout << "Start Modeling\n";
     for (int i = 0; i < M; ++i)
     {
+        now_run = i;
         if (pairs)
         {
             structure s = structure(hell, sequence.length(), "test", pairset1);
@@ -501,8 +650,6 @@ int main(int argc, char *argv[])
                       << " (expected " << expected_size << ")\n";
         }
     }
-
-
 
     // Метрики
     for (int i = 0; i < foldings_list.size(); ++i)
@@ -601,9 +748,11 @@ int main(int argc, char *argv[])
         }
         file3.close();
     }
-    for (int k = 0; k < 3; ++k) {
+    for (int k = 0; k < 3; ++k)
+    {
         std::ofstream file("poly_hist_interval_" + std::to_string(k) + ".txt");
-        for (int i = 0; i <= main_sequence.length(); ++i) {
+        for (int i = 0; i <= main_sequence.length(); ++i)
+        {
             // Нормировка: накопленное время / (кол-во запусков * длительность интервала)
             double prob = poly_hists_global[k][i] / (M * interval_duration);
             file << i << "\t" << prob << "\n";
@@ -618,6 +767,7 @@ int main(int argc, char *argv[])
 
     std::cout << "\nProgram finished successfully.\n";
     calculate_folding_temporal_variance(0.5);
-    std::cout << "\nNumber of algoright ierations = " << global_iter << "\n" ;
+    std::cout << "\nNumber of algoright ierations = " << global_iter << "\n";
+    printStatsToConsole(Teta/graph_step);
     return 0;
 }

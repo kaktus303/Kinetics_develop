@@ -156,14 +156,14 @@ foldings::foldings(std::vector<bool> exists1, std::shared_ptr<heliset> in_helise
     outside_const.resize(heliset_size);
     exists_pairs = exists1;
     // exists уже должен быть заполнен в get_index_with_pairs через кэш
-// поэтому здесь просто пропускаем, если exists уже есть
-if (exists.empty())
-    exists = reconstruct_helices_from_bool(pairset1);
+    // поэтому здесь просто пропускаем, если exists уже есть
+    if (exists.empty())
+        exists = reconstruct_helices_from_bool(pairset1);
     down_loop.resize(heliset_size);
     up_loop.resize(heliset_size);
     loops_add();
 
-    for(int i = 0; i < exists_pairs.size(); ++i) 
+    for (int i = 0; i < exists_pairs.size(); ++i)
         number_of_pairs += exists_pairs[i];
 
     livetime = 0.0;
@@ -172,8 +172,9 @@ if (exists.empty())
     double ms = std::chrono::duration<double, std::milli>(end - start).count();
 
     static int constructor_count = 0;
-    if (++constructor_count % 50 == 0 || ms > 2.0) {
-        // std::cout << "[TIME] foldings constructor took " << ms 
+    if (++constructor_count % 50 == 0 || ms > 2.0)
+    {
+        // std::cout << "[TIME] foldings constructor took " << ms
         //           << " ms (call #" << constructor_count << ")\n";
     }
 }
@@ -387,8 +388,10 @@ void foldings::add_to_graph(double CurrTime, double LiveTime)
         return;
 
     double EndTime = CurrTime + LiveTime;
-    if (CurrTime >= Teta) return;
-    if (EndTime > Teta) EndTime = Teta; // ограничиваем общим временем
+    if (CurrTime >= Teta)
+        return;
+    if (EndTime > Teta)
+        EndTime = Teta; // ограничиваем общим временем
 
     double dt = Teta / graph_step; // длина одного бина
 
@@ -396,43 +399,73 @@ void foldings::add_to_graph(double CurrTime, double LiveTime)
     int bin_start = static_cast<int>(CurrTime / dt);
     int bin_end = static_cast<int>(EndTime / dt);
 
-    if (bin_start == bin_end) {
+    if (bin_start == bin_end)
+    {
         // Состояние целиком внутри одного бина
         if (bin_start < graph_step)
+        {
             time_graph[bin_start] += (EndTime - CurrTime);
-    } else {
+            // if (exists_pairs[2] == 1 && exists_pairs[4] == 1 && exists_pairs[6] == 1)
+            // {
+            //     history[now_run][bin_start] += (EndTime - CurrTime);
+            // }
+        }
+    }
+    else
+    {
         // Состояние пересекает границы бинов
         // 1. Добавляем кусочек в первый бин
         if (bin_start < graph_step)
+        {
             time_graph[bin_start] += (dt * (bin_start + 1) - CurrTime);
-
+            // if (exists_pairs[2] == 1 && exists_pairs[4] == 1 && exists_pairs[6] == 1)
+            // {
+            //     history[now_run][bin_start] += (dt * (bin_start + 1) - CurrTime);
+            // }
+        }
         // 2. Заполняем промежуточные бины целиком
-        for (int i = bin_start + 1; i < bin_end && i < graph_step; ++i) {
+        for (int i = bin_start + 1; i < bin_end && i < graph_step; ++i)
+        {
             time_graph[i] += dt;
+            // if (exists_pairs[2] == 1 && exists_pairs[4] == 1 && exists_pairs[6] == 1)
+            // {
+            //     history[now_run][i] += dt;
+            // }
         }
 
         // 3. Добавляем остаток в последний бин
         if (bin_end < graph_step)
+        {
             time_graph[bin_end] += (EndTime - dt * bin_end);
+            // if (exists_pairs[2] == 1 && exists_pairs[4] == 1 && exists_pairs[6] == 1)
+            // {
+            //     history[now_run][bin_end] += (EndTime - dt * bin_end);
+            
+            // }
+        }
     }
 }
 void foldings::normalize_graph()
 {
-    if (time_graph.empty()) return;
+    if (time_graph.empty())
+        return;
 
     const size_t original_expected = static_cast<size_t>(graph_step);
 
     // 1. Если размер уже graph_step + 1 — значит уже нормализован, просто выходим
-    if (time_graph.size() == original_expected + 1) {
+    if (time_graph.size() == original_expected + 1)
+    {
         return;
     }
 
     // 2. Если размер graph_step — нормализуем и добавляем 0
-    if (time_graph.size() == original_expected) {
+    if (time_graph.size() == original_expected)
+    {
         double dt = Teta / graph_step;
         double norm_factor = static_cast<double>(M) * dt;
 
-        for (double &v : time_graph) {
+        for (double &v : time_graph)
+        {
             v /= norm_factor;
         }
 
@@ -441,20 +474,22 @@ void foldings::normalize_graph()
     }
 
     // 3. Неизвестный размер — выводим предупреждение и пытаемся исправить
-    std::cerr << "WARNING: normalize_graph() - unexpected time_graph size = " 
-              << time_graph.size() << " (expected " << original_expected 
+    std::cerr << "WARNING: normalize_graph() - unexpected time_graph size = "
+              << time_graph.size() << " (expected " << original_expected
               << " or " << original_expected + 1 << ")\n";
 
     // Пытаемся нормализовать то, что есть
     double dt = Teta / graph_step;
     double norm_factor = static_cast<double>(M) * dt;
 
-    for (double &v : time_graph) {
+    for (double &v : time_graph)
+    {
         v /= norm_factor;
     }
 
     // Добавляем 0, если его нет в начале
-    if (time_graph[0] != 0.0) {
+    if (time_graph[0] != 0.0)
+    {
         time_graph.insert(time_graph.begin(), 0.0);
     }
 }
@@ -558,7 +593,7 @@ std::vector<bool> foldings::reconstruct_helices_from_bool(std::shared_ptr<pairse
     // exists = result;
     return result;
 }
-bool foldings::can_be_now_pairs(std::vector<int> not_now_pairs,std::vector<bool> buff_exists)
+bool foldings::can_be_now_pairs(std::vector<int> not_now_pairs, std::vector<bool> buff_exists)
 {
     for (int i = 0; i < not_now_pairs.size(); ++i)
     {

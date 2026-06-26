@@ -21,6 +21,8 @@ structure::structure(std::shared_ptr<heliset> in_heliset, int length,
         auto sh = in_heliset->get(i);
         helix_rs2[i] = sh->D;
     }
+    precomputed_codon_speeds.resize(main_sequence.length(), 1.0);
+
     // if (ribo_speed > 0.0)
     // // {
     // //     ribo_trajectory.open("ribosome_trajectory.txt", std::ios::out | std::ios::trunc);
@@ -159,8 +161,9 @@ double structure::check_ribosom_step(int rib_end, int cur_length, bool rib_init)
         int sum = 0.0;
         for (int i = 0; i < 3; ++i)
         {
-            next_pairs.push_back(check_exist_pair(rib_end + 1 + i));
-            sum += check_exist_pair(rib_end + 1 + i);
+            int pair_val = check_exist_pair(rib_end + 1 + i);
+            next_pairs.push_back(pair_val);
+            sum += pair_val;
         }
 
         if (sum == -3)
@@ -175,15 +178,16 @@ double structure::check_ribosom_step(int rib_end, int cur_length, bool rib_init)
                 if (next_pairs[i] != -1)
                     new_exists[next_pairs[i]] = false;
             }
-            foldings temp_state(new_exists, heliset1, pairset1);
-            k1 = k0 * exp((folding->folding_energy - temp_state.folding_energy - 2700) / RT);
-            static std::mt19937 gen(std::random_device{}());
-            std::uniform_real_distribution<> dis(0.0, 1.0);
+            std::vector<int> not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
+            int now_index = get_or_create_state(new_exists, not_now_pairs, heliset1, pairset1);
+            // foldings temp_state(new_exists, heliset1, pairset1);
+            k1 = k0 * exp((folding->folding_energy - foldings_list[now_index]->folding_energy - 2700) / RT);
         }
         std::string codon = main_sequence.substr(rib_end - 14, 3);
         for (char &c : codon)
             c = std::toupper(c);
         double k2 = ribo_speed * get_codon_speed(codon) * 64;
+        // double k2 = ribo_speed * precomputed_codon_speeds[rib_end - 14]* 64;
         // for (int i = 0; i < pairset1->chained_pairs[rib_end + 1].size(); ++i)
         // {
         //     if (folding->exists_pairs[pairset1->chained_pairs[rib_end + 1][i]] == 1)
@@ -194,7 +198,7 @@ double structure::check_ribosom_step(int rib_end, int cur_length, bool rib_init)
         //     }
         // }
         // std::cout << "\nK1 = " << k1 << "\n";
-        //std::cout << "\nK1 = " << k1 << "\nK2 = " << k2 << "\nK = " << k1 * k2 / (k1 + k2) << "\n";
+        // std::cout << "\nK1 = " << k1 << "\nK2 = " << k2 << "\nK = " << k1 * k2 / (k1 + k2) << "\n";
         if (k1 == 1)
             return k2;
 
@@ -232,7 +236,7 @@ std::vector<int> structure::get_not_now_pairs(int cur_length, int rib_start, int
 }
 double structure::check_grow_slow()
 {
-    if (cur_length >= main_sequence.length())
+    if (cur_length >= main_sequence.length() || k_gr <= 0)
     {
         return 0.0;
     }
@@ -432,6 +436,13 @@ double structure::make_rna_grow(double suma)
 }
 void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
 {
+    for (int i = 0; i < cur_length - 3; i += 3)
+    {
+        std::string codon = main_sequence.substr(i, 3);
+        for (char &c : codon)
+            c = std::toupper(c);
+        precomputed_codon_speeds[i] = get_codon_speed(codon);
+    }
     // std::vector<int> rib_graph(graph_step, -500);
     std::vector<int> grow_graph_local(graph_step, -500);
     std::vector<int> rib_graph_local(graph_step, -500);
@@ -441,6 +452,8 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
     double LiveTime;
     GlobalCount = 0.0;
     ribosome_inishilesd = false;
+    bool shpilka_passed = false;
+    double shpilka_time = -1.0;
     std::vector<bool> exists_pairs;
     int cur_length_old = -1;
     bool now_flag = end_flag;
@@ -486,6 +499,11 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
             folding = foldings_list[index_first];
             index = index_first;
         }
+        if (rib_end > 48 && ribosome_inishilesd && !shpilka_passed)
+        {
+            shpilka_time = time;
+            shpilka_passed = true;
+        }
         // index = get_or_create_state(exists_pairs, not_now_pairs, heliset1, pairset1);
         // folding = foldings_list[index];
         // folding->make_now_perehods_with_pairs(not_now_pairs);
@@ -510,10 +528,6 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
                 std::uniform_real_distribution<> dis(0.0, total_rate);
                 // Рибосома может двигаться
                 double r = dis(gen);
-
-                // double tau_grow = get_Livetime(now_grow_speed);
-                // double tau_rib = get_Livetime(now_ribo_speed);
-                // double tau_per = get_Livetime(folding->total_rate);
                 // Выпал рост цепи
                 if (r > folding->total_rate && r <= folding->total_rate + now_grow_speed)
                 {
@@ -670,7 +684,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
             poly_hists_local[interval][cur_length] += LiveTime;
         }
 
-        //std::cout << "This is the end Time = " << time << " Gloabalcount = " << GlobalCount << " Folding = " << folding->bracket_dots(main_sequence.length()) << " Folding energy = " << folding->folding_energy << " " << " Cur_leanght = " << cur_length << " Rib_end = " << rib_end << "\n";
+        // std::cout << "This is the end Time = " << time << " Gloabalcount = " << GlobalCount << " Folding = " << folding->bracket_dots(main_sequence.length()) << " Folding energy = " << folding->folding_energy << " " << " Cur_leanght = " << cur_length << " Rib_end = " << rib_end << "\n";
     }
     std::cout << "\n***" << end_flag << "";
     // if (now_flag)
@@ -735,5 +749,16 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
     //     file << grow_graph[i] << " ";
     // }
     file.close(); // закрываем файл
+    std::ofstream file1("rib_passed.txt", std::ios::app);
+
+    if (shpilka_passed)
+    {
+        file1 << shpilka_time << " ";
+    }
+    else
+    {
+        file1 << Teta << " ";
+    }
+    file1.close();
     // std::cout << GlobalCount << "\n";
 }

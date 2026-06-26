@@ -31,6 +31,8 @@ extern std::vector<std::vector<double>> poly_hists_global;
 extern std::map<std::string, double> codon_multipliers;
 extern double default_codon_mult;
 extern int global_iter;
+extern std::vector<std::vector<double>> history;
+extern int now_run;
 // Новое
 using StateKey = std::vector<uint64_t>;
 
