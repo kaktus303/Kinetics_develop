@@ -20,7 +20,7 @@ namespace GlobalConstants
     inline constexpr bool print_only_helix_index = true; // print helices in full form
     inline constexpr bool for_site = true;               // site version or not// скорость образования пары
     inline constexpr double R = 1.987;                   // газовая постоянная (кал/моль·K)
-    inline constexpr double T = 310.0;                   // температура в Кельвинах
+    inline constexpr double T = 310.15;                   // температура в Кельвинах
     inline constexpr double RT = R * T;                  // произведение R*T
     // energy variation parameters
     inline constexpr double helix_energy_var = 0; // stacking energy variation (0-40%)

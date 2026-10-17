@@ -453,7 +453,9 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
     GlobalCount = 0.0;
     ribosome_inishilesd = false;
     bool shpilka_passed = false;
+    bool shpilka_dostignuta = false;
     double shpilka_time = -1.0;
+    double shpilka_dostignuta_time = -1.0;
     std::vector<bool> exists_pairs;
     int cur_length_old = -1;
     bool now_flag = end_flag;
@@ -499,10 +501,15 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
             folding = foldings_list[index_first];
             index = index_first;
         }
-        if (rib_end > 48 && ribosome_inishilesd && !shpilka_passed)
+        if (rib_end > 41 && ribosome_inishilesd && !shpilka_passed)
         {
             shpilka_time = time;
             shpilka_passed = true;
+        }
+        if (rib_end > 29 && ribosome_inishilesd && !shpilka_dostignuta)
+        {
+            shpilka_dostignuta_time = time;
+            shpilka_dostignuta = true;
         }
         // index = get_or_create_state(exists_pairs, not_now_pairs, heliset1, pairset1);
         // folding = foldings_list[index];
@@ -753,7 +760,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
 
     if (shpilka_passed)
     {
-        file1 << shpilka_time << " ";
+        file1 << shpilka_time - shpilka_dostignuta_time << " ";
     }
     else
     {
