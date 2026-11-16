@@ -501,7 +501,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
             folding = foldings_list[index_first];
             index = index_first;
         }
-        if (rib_end > 41 && ribosome_inishilesd && !shpilka_passed)
+        if (rib_end > 37 && ribosome_inishilesd && !shpilka_passed)
         {
             shpilka_time = time;
             shpilka_passed = true;
