@@ -134,7 +134,7 @@ int structure::check_exist_pair(int l)
 {
     if (l > cur_length - 1)
     {
-        std::cout << "check_exist_pair massive out\n";
+       // std::cout << "check_exist_pair massive out\n";
     }
     else
         for (int i = 0; i < pairset1->chained_pairs[l].size(); ++i)
@@ -154,7 +154,7 @@ double structure::check_ribosom_step(int rib_end, int cur_length, bool rib_init)
 
     bool flag;
     double k1;
-    if ((rib_end + 1 <= cur_length - 1) && rib_init)
+    if ((rib_end + 3 <= cur_length - 1) && rib_init)
     {
         // std::cout << "Проверка2";
         std::vector<int> next_pairs;
