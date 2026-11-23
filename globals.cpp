@@ -2,10 +2,16 @@
 #include "globals.hpp"
 #include <chrono>
 // Здесь создаём сам объект
-std::map<std::vector<int>, std::shared_ptr<loop>> loops_list;
-std::vector<std::shared_ptr<foldings>> foldings_list;
-std::unordered_map<StateKey, int, StateKeyHash, StateKeyEqual> state_map;
-std::unordered_map<StateKey, std::vector<bool>, StateKeyHash, StateKeyEqual> helix_cache;
+thread_local std::map<std::vector<int>, std::shared_ptr<loop>> loops_list;
+thread_local std::vector<std::shared_ptr<foldings>> foldings_list;
+thread_local std::unordered_map<StateKey, int, StateKeyHash, StateKeyEqual> state_map;
+thread_local std::unordered_map<StateKey, std::vector<bool>, StateKeyHash, StateKeyEqual> helix_cache;
+// Кэш энергий состояний (см. generate_perehod.cpp). При -O2 экономит
+// основную часть конструирований временных foldings.
+thread_local std::unordered_map<StateKey, double, StateKeyHash, StateKeyEqual> energy_cache;
+// Общие структуры для слияния результатов потоков
+std::vector<std::shared_ptr<foldings>> merged_foldings_list;
+std::unordered_map<StateKey, int, StateKeyHash, StateKeyEqual> merged_state_map;
 std::string main_sequence;
 double Teta;
 int M;
@@ -22,8 +28,7 @@ std::vector<double> grow_graph;
 std::vector<double> distance_graph;
 std::vector<std::vector<double>> ribo_hists_global;
 std::vector<std::vector<double>> poly_hists_global;
-std::vector<std::vector<double>> history;
-int now_run;
+thread_local int now_run;
 // ====================== RIBOSOME ======================
 double ribo_speed = 0.0; // по умолчанию выключена
 int ribo_footprint = 30;
@@ -221,5 +226,39 @@ int get_or_create_state(const std::vector<bool> &next_mask, std::vector<int> not
     foldings_list.push_back(new_f);
     state_map[key] = new_idx;
 
+    // Энергия этого состояния уже посчитана в конструкторе —
+    // кладём в кэш, чтобы соседние состояния не пересчитывали её заново
+    energy_cache[key] = new_f->folding_energy;
+
     return new_idx;
+}
+// ============================================================================
+// Слияние пространства состояний потока в общий список.
+// Вызывается один раз на поток в конце параллельной секции, строго
+// внутри #pragma omp critical. Энергии/структуры у одинаковых масок
+// идентичны (детерминированы), поэтому достаточно сложить time_graph
+// (накопленное время пребывания) и livetime.
+// ============================================================================
+void merge_thread_foldings()
+{
+    for (auto &f : foldings_list)
+    {
+        StateKey key = make_state_key(f->exists_pairs);
+        auto it = merged_state_map.find(key);
+
+        if (it == merged_state_map.end())
+        {
+            int idx = static_cast<int>(merged_foldings_list.size());
+            merged_state_map[key] = idx;
+            merged_foldings_list.push_back(f);
+        }
+        else
+        {
+            auto &dst = merged_foldings_list[it->second];
+            size_t n = std::min(dst->time_graph.size(), f->time_graph.size());
+            for (size_t j = 0; j < n; ++j)
+                dst->time_graph[j] += f->time_graph[j];
+            dst->livetime += f->livetime;
+        }
+    }
 }

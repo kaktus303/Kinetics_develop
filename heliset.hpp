@@ -3,6 +3,7 @@
 #include <string>
 #include <memory>
 #include <algorithm>
+#include <cstdint>
 #include "helix.hpp"
 #include "pair.hpp"
 #include "globals.hpp"
@@ -11,7 +12,9 @@ class pairset
 {
     public:
     std::vector<std::shared_ptr<Kinetics::pair>> pairs;
-    std::vector<std::vector<int>> Compatible;
+    // int8_t вместо int: значения только -1/0/1, минус 4x памяти,
+    // строки матрицы лучше помещаются в кэш (горячие циклы совместимости)
+    std::vector<std::vector<int8_t>> Compatible;
     int pairset_size;
     
     pairset();
@@ -22,7 +25,8 @@ class pairset
 class heliset
 {
 public:
-    std::vector<std::vector<int>> Compatible;
+    // int8_t вместо int: значения только -1/0/1
+    std::vector<std::vector<int8_t>> Compatible;
     std::vector<std::vector<int>> bind_pairs;
     int heliset_size = 0;
 

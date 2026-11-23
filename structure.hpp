@@ -46,6 +46,14 @@ public:
     bool verbose = true;
     int cur_length = 0;
     std::vector<double> precomputed_codon_speeds;
+
+    // Кэш результата get_not_now_pairs: список заблокированных пар
+    // перевычисляется только при изменении (cur_length, rib_start, rib_end).
+    // На шагах "переход между состояниями" эти трои не меняются -> кэш-хит.
+    int nnp_cache_cl = -1;
+    int nnp_cache_rs = -2;
+    int nnp_cache_re = -2;
+    std::vector<int> nnp_cache_result;
 public:
     structure(std::shared_ptr<heliset> in_heliset,
               int length,

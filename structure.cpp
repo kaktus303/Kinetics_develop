@@ -44,9 +44,8 @@ int structure::chooseNextState(const std::vector<double> &probabilities)
         std::cerr << "Error: empty probability vector\n";
         return -1;
     }
-    // Генератор случайных чисел
-    // static thread_local std::mt19937 gen(std::random_device{}());
-    static std::mt19937 gen(std::random_device{}());
+    // Генератор случайных чисел (thread_local — иначе гонка при OpenMP)
+    static thread_local std::mt19937 gen(std::random_device{}());
 
     // Генерируем случайное число от 0 до sum
     std::uniform_real_distribution<> dis(0.0, 1.0);
@@ -70,8 +69,7 @@ int structure::chooseNextState(const std::vector<double> &probabilities)
 // Получаем время жизни структуры
 double structure::get_Livetime(double lambda)
 {
-    // static thread_local std::mt19937 gen(std::random_device{}());
-    static std::mt19937 gen(std::random_device{}());
+    static thread_local std::mt19937 gen(std::random_device{}());
 
     std::exponential_distribution<double> dist(lambda);
     return dist(gen);
@@ -134,7 +132,7 @@ int structure::check_exist_pair(int l)
 {
     if (l > cur_length - 1)
     {
-        std::cout << "check_exist_pair massive out\n";
+        //std::cout << "check_exist_pair massive out\n";
     }
     else
         for (int i = 0; i < pairset1->chained_pairs[l].size(); ++i)
@@ -183,11 +181,24 @@ double structure::check_ribosom_step(int rib_end, int cur_length, bool rib_init)
             // foldings temp_state(new_exists, heliset1, pairset1);
             k1 = k0 * exp((folding->folding_energy - foldings_list[now_index]->folding_energy - 2700) / RT);
         }
-        std::string codon = main_sequence.substr(rib_end - 14, 3);
-        for (char &c : codon)
-            c = std::toupper(c);
-        double k2 = ribo_speed * get_codon_speed(codon) * 64;
-        // double k2 = ribo_speed * precomputed_codon_speeds[rib_end - 14]* 64;
+        // Кодонная скорость: берём из предвычисленного массива
+        // (заполняется на всю последовательность в run_with_pairs),
+        // fallback на старый путь только при невыровненной позиции
+        int codon_pos = rib_end - 14;
+        double codon_mult;
+        if (codon_pos >= 0 && codon_pos % 3 == 0 &&
+            codon_pos < static_cast<int>(precomputed_codon_speeds.size()))
+        {
+            codon_mult = precomputed_codon_speeds[codon_pos];
+        }
+        else
+        {
+            std::string codon = main_sequence.substr(codon_pos, 3);
+            for (char &c : codon)
+                c = std::toupper(c);
+            codon_mult = get_codon_speed(codon);
+        }
+        double k2 = ribo_speed * codon_mult * 64;
         // for (int i = 0; i < pairset1->chained_pairs[rib_end + 1].size(); ++i)
         // {
         //     if (folding->exists_pairs[pairset1->chained_pairs[rib_end + 1][i]] == 1)
@@ -210,6 +221,11 @@ double structure::check_ribosom_step(int rib_end, int cur_length, bool rib_init)
 }
 std::vector<int> structure::get_not_now_pairs(int cur_length, int rib_start, int rib_end)
 {
+    // Результат зависит только от этой тройки параметров (pairset фиксирован),
+    // поэтому кэшируем: на большинстве шагов Гиллеспи окружение не меняется
+    if (cur_length == nnp_cache_cl && rib_start == nnp_cache_rs && rib_end == nnp_cache_re)
+        return nnp_cache_result;
+
     std::vector<int> result;
     for (int i = 0; i < pairset1->pairset_size; ++i)
     {
@@ -232,6 +248,11 @@ std::vector<int> structure::get_not_now_pairs(int cur_length, int rib_start, int
         if (blocked_by_transcription || blocked_by_ribosome)
             result.push_back(i);
     }
+
+    nnp_cache_cl = cur_length;
+    nnp_cache_rs = rib_start;
+    nnp_cache_re = rib_end;
+    nnp_cache_result = result;
     return result;
 }
 double structure::check_grow_slow()
@@ -253,13 +274,11 @@ double structure::check_grow_slow()
         return k_gr;
     }
 }
-void renew_foldings_list_with_pairs(std::vector<int> not_now_pairs)
-{
-    for (int i = 0; i < foldings_list.size(); ++i)
-    {
-        foldings_list[i]->make_now_perehods_with_pairs(not_now_pairs);
-    }
-}
+// renew_foldings_list_with_pairs УДАЛЁН: раньше на каждый шаг роста цепи
+// и транслокации пересчитывались now_perehody у ВСЕХ когда-либо созданных
+// состояний — O(F * P). Это избыточно: состояние пересчитывается при входе
+// в него (get_or_create_state / явный вызов после переключения folding).
+// Достаточно точечно обновлять ТЕКУЩЕЕ состояние, если оно не менялось.
 double structure::make_next_state_perehod(double suma)
 {
     double LiveTime = 0.0;
@@ -325,21 +344,22 @@ double structure::make_ribosome_move(double now_ribo_speed, double suma)
     foldings_list[index]->add_to_graph(time_start, LiveTime);
     time = time_end;
     std::vector<int> next_pairs;
-    int sum = 0.0;
+    int sum = 0;
     for (int i = 0; i < 3; ++i)
     {
-        next_pairs.push_back(check_exist_pair(rib_end + 1 + i));
-        sum += check_exist_pair(rib_end + 1 + i);
+        int pv = check_exist_pair(rib_end + 1 + i);
+        next_pairs.push_back(pv);
+        sum += pv;
     }
 
     if (sum == -3) // rib_end += 3;
     // rib_start += 3;
     {
-        double k1 = 1;
         rib_end += 3;
         rib_start += 3;
         std::vector<int> not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
-        renew_foldings_list_with_pairs(not_now_pairs);
+        // Состояние не меняется — обновляем доступные переходы только у текущего
+        folding->make_now_perehods_with_pairs(not_now_pairs);
     }
     else
     {
@@ -358,7 +378,6 @@ double structure::make_ribosome_move(double now_ribo_speed, double suma)
         // 5. Просто переключаем указатель на объект из глобального списка
         folding = foldings_list[index];
         foldings_list[index]->make_now_perehods_with_pairs(not_now_pairs);
-        renew_foldings_list_with_pairs(not_now_pairs);
     }
 
     // std::vector<int> next_pairs;
@@ -431,12 +450,16 @@ double structure::make_rna_grow(double suma)
         rib_end = 14;
     }
     std::vector<int> not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
-    renew_foldings_list_with_pairs(not_now_pairs);
+    // Состояние не меняется — обновляем доступные переходы только у текущего
+    folding->make_now_perehods_with_pairs(not_now_pairs);
     return LiveTime;
 }
 void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
 {
-    for (int i = 0; i < cur_length - 3; i += 3)
+    // Предвычисляем кодонные скорости на ВСЮ последовательность сразу:
+    // при растущей цепи cur_length на старте мал, и старый цикл
+    // "до cur_length - 3" оставлял позиции незаполненными (= 1.0)
+    for (int i = 0; i + 2 < static_cast<int>(main_sequence.length()); i += 3)
     {
         std::string codon = main_sequence.substr(i, 3);
         for (char &c : codon)
@@ -519,6 +542,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
         if (cur_length == static_cast<int>(main_sequence.length()) && end_flag)
         {
             end_flag = false;
+#pragma omp critical(io)
             print_lim_if_file(time);
         }
         // Растет и РНК и движется рибосома
@@ -528,7 +552,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
             if (cur_length < main_sequence.length())
             {
 
-                static std::mt19937 gen(std::random_device{}());
+                static thread_local std::mt19937 gen(std::random_device{}());
                 double total_rate = folding->total_rate + now_grow_speed + now_ribo_speed;
                 // std::cout << "\ntotal = " << folding->total_rate << "\n";
                 //   Генерируем случайное число от 0 до sum
@@ -558,7 +582,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
             else
             {
                 // Цепь закончила свой рост
-                static std::mt19937 gen(std::random_device{}());
+                static thread_local std::mt19937 gen(std::random_device{}());
                 double total_rate = folding->total_rate + now_ribo_speed;
                 // Генерируем случайное число от 0 до sum
                 std::uniform_real_distribution<> dis(0.0, total_rate);
@@ -581,7 +605,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
             if (k_gr < 0 && ribo_speed > 0)
             {
 
-                static std::mt19937 gen(std::random_device{}());
+                static thread_local std::mt19937 gen(std::random_device{}());
                 double total_rate = folding->total_rate + now_ribo_speed;
                 // std::cout << "||| " << total_rate << "|||\n";
                 //  Генерируем случайное число от 0 до sum
@@ -606,7 +630,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
                     if (cur_length < main_sequence.length())
                     {
                         // Цепь растет, РНК не движется
-                        static std::mt19937 gen(std::random_device{}());
+                        static thread_local std::mt19937 gen(std::random_device{}());
                         double total_rate = folding->total_rate + now_grow_speed;
                         // Генерируем случайное число от 0 до sum
                         std::uniform_real_distribution<> dis(0.0, total_rate);
@@ -693,7 +717,6 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
 
         // std::cout << "This is the end Time = " << time << " Gloabalcount = " << GlobalCount << " Folding = " << folding->bracket_dots(main_sequence.length()) << " Folding energy = " << folding->folding_energy << " " << " Cur_leanght = " << cur_length << " Rib_end = " << rib_end << "\n";
     }
-    std::cout << "\n***" << end_flag << "";
     // if (now_flag)
     // {
     //     std::ofstream file("run_info.txt", std::ios::app);
@@ -708,6 +731,11 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
     //     }
     //     file.close(); // закрываем файл
     // }
+    // === Слияние локальных аккумуляторов в общие графы ===
+    // Короткая критическая секция один раз за прогон (дешёвая):
+    // глобальные графы разделяются между потоками
+#pragma omp critical(accum)
+    {
     for (int i = 0; i < graph_step; ++i)
     {
         if (rib_graph_local[i] != -500)
@@ -767,5 +795,6 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
         file1 << Teta << " ";
     }
     file1.close();
+    } // конец critical(accum)
     // std::cout << GlobalCount << "\n";
 }

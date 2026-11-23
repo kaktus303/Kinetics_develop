@@ -1,196 +1,189 @@
 #include "perehod.hpp"
+#include "globals.hpp"
 #include <memory>
 #include <vector>
 #include <iostream>
 #include <cmath>
 #include <chrono>
-void foldings::generate_perehods_with_pairs()
+
+// ============================================================================
+// Энергия состояния детерминированно зависит ТОЛЬКО от маски пар
+// (heliset/pairset и конфигурация фиксированы на протяжении запуска),
+// поэтому энергии кэшируются глобально (globals.cpp: energy_cache).
+// Кэш общий для всех M прогонов и всех состояний — каждая уникальная
+// маска считается ровно один раз за весь запуск.
+// ВНИМАНИЕ: кэш валиден, пока в процессе используется один heliset/pairset
+// для моделирования (сейчас это так: симуляция идёт только на "hell").
+// ============================================================================
+static double get_state_energy(const std::vector<bool> &mask,
+                               std::shared_ptr<heliset> hs,
+                               std::shared_ptr<pairset> ps)
 {
-    auto start_time = std::chrono::high_resolution_clock::now();
-    // std::cout << "go go go\n";
-    //  Очистим старые переходы
-    perehody.clear();
-    std::vector<bool> new_exists;
-    double k;
-    now_consts.clear();
-    // total_rate = 0.0;
-    //   Генерация новых спиралей
-    //  std::cout << "Start Generating " << pairset1->pairset_size << "\n";
-    for (int i = 0; i < pairset1->pairset_size; ++i)
-    {
-        // std::cout << "Check pair " << i << "\n";
-        bool neibour = 0;
-        if (!exists_pairs[i])
-        {
-            // Проверяем совместимость с уже существующими спиралями
-            bool allow = true;
-            for (int j = 0; j < pairset1->pairset_size; ++j)
-            {
-                if (exists_pairs[j] && pairset1->Compatible[i][j] == 0)
-                {
-                    allow = false;
-                    break;
-                }
-            }
+    StateKey key = make_state_key(mask);
+    auto it = energy_cache.find(key);
+    if (it != energy_cache.end())
+        return it->second;
 
-            if (!allow)
-                continue;
-            for (int j = 0; j < pairset1->potentialy_neibors[i].size(); ++j)
-            {
-                if (exists_pairs[pairset1->potentialy_neibors[i][j]] == 1)
-                {
-                    neibour = 1;
-                }
-            }
-            // Создаём новую конфигурацию с добавленной спиралью
-            new_exists = exists_pairs;
-            new_exists[i] = true;
-
-            foldings temp_state(new_exists, heliset1, pairset1);
-            // Константа перехода (энергия образования)
-            if (neibour == 1)
-            {
-                // std::cout << "Zashly v sosedey\n";
-                k = k0;
-            }
-            else
-            {
-                k = k0 *
-                    exp((folding_energy - temp_state.folding_energy) / RT);
-            } // std::cout << "Created helix " << i << " formation, energy: " << k << "\n";
-
-            // Сразу создаём shared_ptr
-            perehody.emplace_back(i, true, k);
-        }
-    }
-    // std::cout<< "Destroy heisec\n";
-    //   Разрушение существующих спиралей
-    for (int i = 0; i < pairset1->pairset_size; ++i)
-    {
-        int neibour = 0;
-        if (exists_pairs[i])
-        {
-            // std::cout << "Destroying helix " << i << "\n";
-            for (int j = 0; j < pairset1->potentialy_neibors[i].size(); ++j)
-            {
-                if (exists_pairs[pairset1->potentialy_neibors[i][j]] == 1)
-                {
-                    neibour += 1;
-                }
-            }
-            if (neibour >= 2)
-            {
-                continue;
-            }
-            new_exists = exists_pairs;
-            new_exists[i] = false;
-
-            foldings temp_state(new_exists, heliset1, pairset1);
-            if (neibour == 1)
-            {
-                k = k0 *
-                    exp((folding_energy - temp_state.folding_energy) / RT);
-                // std::cout << "K = " << ((folding_energy - loops_energy) - (next_state->folding_energy - next_state->loops_energy)) << "\n";
-            }
-            else
-            {
-                k = k0;
-            }
-            // Константа расплетания — абсолютная величина энергии
-
-            // std::cout << "Konst =  " << (folding_energy-loops_energy) - (next_state->folding_energy - next_state->loops_energy) / RT << '\n';
-            perehody.emplace_back(i, false, k);
-        }
-    }
-    auto end_time = std::chrono::high_resolution_clock::now();
-    double ms = std::chrono::duration<double, std::milli>(end_time - start_time).count();
-
-    static int call_count = 0;
-    if (++call_count % 50 == 0 || ms > 5.0)
-    {
-        // std::cout << "[TIME] generate_perehods_with_pairs() took " << ms
-        //           << " ms (call #" << call_count << ")\n";
-    }
-    // std::cout << "[TIME] generate_perehods_with_pairs() took " << ms
-    //               << " ms (call #" << call_count << ")\n";
+    foldings temp_state(mask, hs, ps);
+    double e = temp_state.folding_energy;
+    energy_cache.emplace(std::move(key), e);
+    return e;
 }
 
-// void foldings::make_now_perehods_with_pairs(const std::vector<int> not_now_pairs)
-// {
-//     // Очищаем списки текущих доступных переходов
-//     now_perehody.clear();
-//     now_consts.clear();
-//     total_rate = 0.0;
+void foldings::generate_perehods_with_pairs()
+{
+    perehody.clear();
+    now_consts.clear();
 
-//     // Проходим по всем заранее сгенерированным переходам
-//     for (const auto& p : perehody)
-//     {
-//         // Проверяем, не входит ли индекс изменяемой пары в список заблокированных (not_now_pairs)
-//         // (not_now_pairs обычно содержит индексы пар, которые под рибосомой или еще не синтезированы)
-//         bool is_blocked = false;
-        
-//         // Быстрый поиск в векторе заблокированных индексов
-//         for (int blocked_idx : not_now_pairs) {
-//             if (p.target_index == blocked_idx) {
-//                 is_blocked = true;
-//                 break;
-//             }
-//         }
+    // Одна рабочая копия маски: включаем/выключаем в ней бит кандидата,
+    // вместо копирования всего вектора на каждый переход.
+    std::vector<bool> new_exists = exists_pairs;
 
-//         // Если пара не заблокирована, этот переход возможен прямо сейчас
-//         if (!is_blocked)
-//         {
-//             now_perehody.push_back(p);
-//             total_rate += p.constant;
-//         }
-//     }
+    // ------------------- Образование новых пар -------------------
+    for (int i = 0; i < pairset1->pairset_size; ++i)
+    {
+        if (exists_pairs[i])
+            continue;
 
-//     // Нормализуем константы, чтобы превратить их в вероятности (сумма = 1.0)
-//     // Это нужно для функции chooseNextState (рулетки Гиллеспи)
-//     if (total_rate > 0.0)
-//     {
-//         now_consts.reserve(now_perehody.size());
-//         for (const auto& p : now_perehody)
-//         {
-//             now_consts.push_back(p.constant / total_rate);
-//         }
-//     }
-// }
+        // Проверяем совместимость с уже существующими парами
+        bool allow = true;
+        for (int j = 0; j < pairset1->pairset_size; ++j)
+        {
+            if (exists_pairs[j] && pairset1->Compatible[i][j] == 0)
+            {
+                allow = false;
+                break;
+            }
+        }
+        if (!allow)
+            continue;
+
+        bool neibour = false;
+        for (int j : pairset1->potentialy_neibors[i])
+        {
+            if (exists_pairs[j])
+            {
+                neibour = true;
+                break;
+            }
+        }
+
+        double k;
+        if (neibour)
+        {
+            // Зипpering: соседняя пара уже есть — энергия не нужна вовсе
+            k = k0;
+        }
+        else
+        {
+            new_exists[i] = true;
+            double e_new = get_state_energy(new_exists, heliset1, pairset1);
+            new_exists[i] = false;
+            k = k0 * exp((folding_energy - e_new) / RT);
+        }
+        perehody.emplace_back(i, true, k);
+    }
+
+    // ------------------- Разрушение существующих пар -------------------
+    for (int i = 0; i < pairset1->pairset_size; ++i)
+    {
+        if (!exists_pairs[i])
+            continue;
+
+        int neibour = 0;
+        for (int j : pairset1->potentialy_neibors[i])
+        {
+            if (exists_pairs[j])
+                ++neibour;
+        }
+        if (neibour >= 2)
+            continue; // пара внутри стека — не разрушается с краю
+
+        double k;
+        if (neibour == 1)
+        {
+            new_exists[i] = false;
+            double e_new = get_state_energy(new_exists, heliset1, pairset1);
+            new_exists[i] = true;
+            k = k0 * exp((folding_energy - e_new) / RT);
+        }
+        else
+        {
+            k = k0;
+        }
+        perehody.emplace_back(i, false, k);
+    }
+}
 
 void foldings::make_now_perehods_with_pairs(std::vector<int> not_now_pairs)
 {
     now_perehody.clear();
     now_consts.clear();
     total_rate = 0.0;
-    //std::vector<bool> exists_buff = exists_pairs;
-    //exists_buff[]
-    for (int i = 0; i < perehody.size(); ++i)
+
+    const int P = static_cast<int>(exists_pairs.size());
+
+    // Битовая маска заблокированных пар вместо O(P*B) проверок с копиями
+    std::vector<char> blocked(P, 0);
+    for (int idx : not_now_pairs)
     {
-        bool flag = true;
-        std::vector<bool> exists_buff = exists_pairs;
-        exists_buff[perehody[i].target_index] = perehody[i].is_forming;
-        for(int j = 0; j < not_now_pairs.size(); ++j)
+        if (idx >= 0 && idx < P)
+            blocked[idx] = 1;
+    }
+
+    // Инвариант модели: текущее состояние не содержит заблокированных пар
+    // (переходы в такие состояния отфильтровываются). Если он выполнен, то
+    //  - переход "образование i" запрещён <=> пара i заблокирована;
+    //  - переход "разрушение i" разрешён всегда.
+    bool current_is_clean = true;
+    for (int idx : not_now_pairs)
+    {
+        if (idx >= 0 && idx < P && exists_pairs[idx])
         {
-            if(exists_buff[not_now_pairs[j]] == 1)
-            {
-                flag = false;
-                break;
-            }
-        }
-        if (flag)
-        {
-            now_perehody.push_back(perehody[i]);
-            now_consts.push_back(perehody[i].constant);
-            total_rate += perehody[i].constant;
+            current_is_clean = false;
+            break;
         }
     }
-    // for (int i = 0; i < this->now_perehody.size(); ++i)
-    // {
-    //     now_consts.push_back(this->now_perehody[i]->constant);
-    //     total_rate += this->now_perehody[i]->constant;
-    // }
-    for (int i = 0; i < this->now_perehody.size(); ++i)
+
+    if (current_is_clean)
     {
-        now_consts[i] /= total_rate;
+        for (const auto &p : perehody)
+        {
+            if (p.is_forming && blocked[p.target_index])
+                continue;
+            now_perehody.push_back(p);
+            total_rate += p.constant;
+        }
+    }
+    else
+    {
+        // Консервативный fallback: старая семантика (проверка маски целиком)
+        for (const auto &p : perehody)
+        {
+            std::vector<bool> exists_buff = exists_pairs;
+            exists_buff[p.target_index] = p.is_forming;
+            bool flag = true;
+            for (int idx : not_now_pairs)
+            {
+                if (idx >= 0 && idx < P && exists_buff[idx])
+                {
+                    flag = false;
+                    break;
+                }
+            }
+            if (flag)
+            {
+                now_perehody.push_back(p);
+                total_rate += p.constant;
+            }
+        }
+    }
+
+    // Защита от деления на ноль (тупиковое состояние: переходов нет)
+    if (total_rate > 0.0)
+    {
+        now_consts.reserve(now_perehody.size());
+        for (const auto &p : now_perehody)
+            now_consts.push_back(p.constant / total_rate);
     }
 }

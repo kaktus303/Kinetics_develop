@@ -13,7 +13,9 @@
 #include <fstream>
 #include <chrono>
 #include "approxim.hpp"
-//  #include <omp.h>
+#ifdef _OPENMP
+#include <omp.h>
+#endif
 using namespace GlobalConstants;
 void clear_files()
 {
@@ -243,142 +245,6 @@ void to_lower_case(std::string &s)
 #include <vector>
 #include <cmath>
 
-// Структура для хранения статистик (определена ранее)
-struct Stats {
-    std::vector<double> mean;
-    std::vector<double> variance;
-    std::vector<double> sem;
-    std::vector<double> ci_lower;
-    std::vector<double> ci_upper;
-};
-
-// Функция вычисления статистик (приведена выше)
-Stats computeStats(const std::vector<std::vector<double>>& history) {
-    Stats stats;
-    if (history.empty()) return stats;
-    size_t M = history.size();
-    size_t K = history[0].size();
-    stats.mean.assign(K, 0.0);
-    stats.variance.assign(K, 0.0);
-    stats.sem.assign(K, 0.0);
-    stats.ci_lower.assign(K, 0.0);
-    stats.ci_upper.assign(K, 0.0);
-    // Первый проход: суммы
-    for (size_t m = 0; m < M; ++m)
-        for (size_t j = 0; j < K; ++j)
-            stats.mean[j] += history[m][j];
-    for (size_t j = 0; j < K; ++j)
-        stats.mean[j] /= static_cast<double>(M);
-    // Второй проход: дисперсия
-    if (M > 1) {
-        for (size_t m = 0; m < M; ++m)
-            for (size_t j = 0; j < K; ++j) {
-                double diff = history[m][j] - stats.mean[j];
-                stats.variance[j] += diff * diff;
-            }
-        for (size_t j = 0; j < K; ++j) {
-            stats.variance[j] /= static_cast<double>(M - 1);
-            stats.sem[j] = std::sqrt(stats.variance[j] / static_cast<double>(M));
-            const double z = 1.96;
-            stats.ci_lower[j] = stats.mean[j] - z * stats.sem[j];
-            stats.ci_upper[j] = stats.mean[j] + z * stats.sem[j];
-        }
-    } else {
-        for (size_t j = 0; j < K; ++j) {
-            stats.variance[j] = 0.0;
-            stats.sem[j] = 0.0;
-            stats.ci_lower[j] = stats.mean[j];
-            stats.ci_upper[j] = stats.mean[j];
-        }
-    }
-    return stats;
-}
-
-/**
- * Выводит статистики в консоль в виде таблицы.
- * 
- * @param history Двумерный массив размером M x K.
- * @param bin_width Опционально, ширина временного бина (для отображения времени).
- *                  Если не указана, выводится номер бина.
- */
-void printStatsToConsole(double bin_width = -1.0) {
-    if (history.empty()) {
-        std::cout << "Нет данных для вывода статистик." << std::endl;
-        return;
-    }
-    
-    Stats stats = computeStats(history);
-    size_t K = stats.mean.size();
-    
-    // Устанавливаем формат вывода
-    std::cout << std::fixed << std::setprecision(6);
-    
-    // Ширина столбцов
-    const int w_time = 12;
-    const int w_mean = 12;
-    const int w_var  = 14;
-    const int w_sem  = 12;
-    const int w_ci   = 14;
-    
-    // Заголовок таблицы
-    std::cout << "\n============================================================"
-              << "=================================\n";
-    std::cout << "Статистика по ансамблю траекторий (M = " << history.size() << " прогонов)\n";
-    std::cout << "------------------------------------------------------------"
-              << "---------------------------------\n";
-    
-    if (bin_width > 0) {
-        std::cout << std::setw(w_time) << "Время (с)"
-                  << std::setw(w_mean) << "Среднее"
-                  << std::setw(w_var)  << "Дисперсия"
-                  << std::setw(w_sem)  << "SEM"
-                  << std::setw(w_ci)   << "CI нижн."
-                  << std::setw(w_ci)   << "CI верхн."
-                  << "\n";
-    } else {
-        std::cout << std::setw(w_time) << "Бин №"
-                  << std::setw(w_mean) << "Среднее"
-                  << std::setw(w_var)  << "Дисперсия"
-                  << std::setw(w_sem)  << "SEM"
-                  << std::setw(w_ci)   << "CI нижн."
-                  << std::setw(w_ci)   << "CI верхн."
-                  << "\n";
-    }
-    std::cout << "------------------------------------------------------------"
-              << "---------------------------------\n";
-    
-    for (size_t j = 0; j < K; ++j) {
-        if (bin_width > 0) {
-            double time_left = j * bin_width;
-            double time_right = (j + 1) * bin_width;
-            std::cout << std::setw(w_time) << (time_left + time_right) / 2.0;  // середина бина
-        } else {
-            std::cout << std::setw(w_time) << j;
-        }
-        std::cout << std::setw(w_mean) << stats.mean[j]
-                  << std::setw(w_var)  << stats.variance[j]
-                  << std::setw(w_sem)  << stats.sem[j]
-                  << std::setw(w_ci)   << stats.ci_lower[j]
-                  << std::setw(w_ci)   << stats.ci_upper[j]
-                  << "\n";
-    }
-    std::cout << "============================================================"
-              << "=================================\n";
-}
-
-// Пример использования
-/*
-int main() {
-    // Пример заполнения history (M=3, K=5)
-    std::vector<std::vector<double>> history = {
-        {0.1, 0.2, 0.3, 0.4, 0.5},
-        {0.2, 0.3, 0.4, 0.5, 0.6},
-        {0.15, 0.25, 0.35, 0.45, 0.55}
-    };
-    printStatsToConsole(history, 1.0);  // бины по 1 секунде
-    return 0;
-}
-*/
 void calculate_folding_temporal_variance(double threshold_time)
 {
     // 1. Проверяем, что список состояний не пуст и целевое состояние существует
@@ -554,8 +420,6 @@ int main(int argc, char *argv[])
     // В конструкторе structure::structure
     poly_hists_global.assign(3, std::vector<double>(main_sequence.length() + 1, 0.0));
     ribo_hists_global.assign(3, std::vector<double>(main_sequence.length() + 1, 0.0));
-    history.assign(M, std::vector<double>(graph_step+1, 0.0));
-    std::cout << "\nPPP = " << history.size() << " " << history[0].size();
     // =========================Моделирование=========================
     auto heliset1 = std::make_shared<heliset>(sequence); // Heliset для крупнозернистого моделирования
     auto hell = std::make_shared<heliset>(sequence, 0);  // Heliset для мелкозернистого моделирования
@@ -599,28 +463,35 @@ int main(int argc, char *argv[])
     auto global_start = std::chrono::high_resolution_clock::now();
 
     std::cout << "Start Modeling\n";
-    for (int i = 0; i < M; ++i)
+    // ====================================================================
+    // M независимых прогонов распараллелены через OpenMP.
+    // Каждый поток владеет собственными кэшами состояний (thread_local,
+    // см. globals.hpp), поэтому горячий цикл идёт без блокировок.
+    // Общие данные (heliset/pairset, конфиг) только читаются.
+    // Запись в общие графы и файлы — в critical-секциях (structure.cpp).
+    // Число потоков: переменная окружения OMP_NUM_THREADS (по умолчанию =
+    // числу ядер). Без -fopenmp код работает последовательно, как раньше.
+    // ====================================================================
+#pragma omp parallel
     {
-        now_run = i;
-        if (pairs)
+#pragma omp for schedule(dynamic) nowait
+        for (int i = 0; i < M; ++i)
         {
+            now_run = i;
             structure s = structure(hell, sequence.length(), "test", pairset1);
-            if (i == 0)
-                s.run_with_pairs(traj, traj, true);
-            else
-                s.run_with_pairs(traj, traj, false);
+            s.run_with_pairs(traj, traj, i == 0);
+            if (see)
+            {
+#pragma omp critical(io)
+                std::cout << "run #" << i << "\n";
+            }
         }
-        else
-        {
-            structure s = structure(hell, sequence.length(), "test", pairset1);
-            if (i == 0)
-                s.run_with_pairs(traj, traj, true);
-            else
-                s.run_with_pairs(traj, traj, false);
-        }
-        if (see)
-            std::cout << "run #" << i << "\n";
+        // Сливаем пространство состояний потока в общий список
+#pragma omp critical(merge_states)
+        merge_thread_foldings();
     }
+    // Дальнейшая пост-обработка работает с объединённым списком состояний
+    foldings_list = merged_foldings_list;
     auto global_end = std::chrono::high_resolution_clock::now();
     auto global_duration = std::chrono::duration_cast<std::chrono::seconds>(global_end - global_start);
     into_log_global_time(global_duration);
@@ -768,6 +639,5 @@ int main(int argc, char *argv[])
     std::cout << "\nProgram finished successfully.\n";
     calculate_folding_temporal_variance(0.5);
     std::cout << "\nNumber of algoright ierations = " << global_iter << "\n";
-    printStatsToConsole(Teta/graph_step);
     return 0;
 }
