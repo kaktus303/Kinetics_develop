@@ -134,7 +134,7 @@ int structure::check_exist_pair(int l)
 {
     if (l > cur_length - 1)
     {
-       // std::cout << "check_exist_pair massive out\n";
+        //std::cout << "check_exist_pair massive out\n";
     }
     else
         for (int i = 0; i < pairset1->chained_pairs[l].size(); ++i)
@@ -154,7 +154,7 @@ double structure::check_ribosom_step(int rib_end, int cur_length, bool rib_init)
 
     bool flag;
     double k1;
-    if ((rib_end + 3 <= cur_length - 1) && rib_init)
+    if ((rib_end + 1 <= cur_length - 1) && rib_init)
     {
         // std::cout << "Проверка2";
         std::vector<int> next_pairs;
@@ -253,13 +253,11 @@ double structure::check_grow_slow()
         return k_gr;
     }
 }
-void renew_foldings_list_with_pairs(std::vector<int> not_now_pairs)
-{
-    for (int i = 0; i < foldings_list.size(); ++i)
-    {
-        foldings_list[i]->make_now_perehods_with_pairs(not_now_pairs);
-    }
-}
+// renew_foldings_list_with_pairs УДАЛЁН: раньше на каждый шаг роста цепи
+// и транслокации пересчитывались now_perehody у ВСЕХ когда-либо созданных
+// состояний — O(F * P). Это избыточно: состояние пересчитывается при входе
+// в него (get_or_create_state / явный вызов после переключения folding).
+// Достаточно точечно обновлять ТЕКУЩЕЕ состояние, если оно не менялось.
 double structure::make_next_state_perehod(double suma)
 {
     double LiveTime = 0.0;
@@ -325,21 +323,22 @@ double structure::make_ribosome_move(double now_ribo_speed, double suma)
     foldings_list[index]->add_to_graph(time_start, LiveTime);
     time = time_end;
     std::vector<int> next_pairs;
-    int sum = 0.0;
+    int sum = 0;
     for (int i = 0; i < 3; ++i)
     {
-        next_pairs.push_back(check_exist_pair(rib_end + 1 + i));
-        sum += check_exist_pair(rib_end + 1 + i);
+        int pv = check_exist_pair(rib_end + 1 + i);
+        next_pairs.push_back(pv);
+        sum += pv;
     }
 
     if (sum == -3) // rib_end += 3;
     // rib_start += 3;
     {
-        double k1 = 1;
         rib_end += 3;
         rib_start += 3;
         std::vector<int> not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
-        renew_foldings_list_with_pairs(not_now_pairs);
+        // Состояние не меняется — обновляем доступные переходы только у текущего
+        folding->make_now_perehods_with_pairs(not_now_pairs);
     }
     else
     {
@@ -358,7 +357,6 @@ double structure::make_ribosome_move(double now_ribo_speed, double suma)
         // 5. Просто переключаем указатель на объект из глобального списка
         folding = foldings_list[index];
         foldings_list[index]->make_now_perehods_with_pairs(not_now_pairs);
-        renew_foldings_list_with_pairs(not_now_pairs);
     }
 
     // std::vector<int> next_pairs;
@@ -431,7 +429,8 @@ double structure::make_rna_grow(double suma)
         rib_end = 14;
     }
     std::vector<int> not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
-    renew_foldings_list_with_pairs(not_now_pairs);
+    // Состояние не меняется — обновляем доступные переходы только у текущего
+    folding->make_now_perehods_with_pairs(not_now_pairs);
     return LiveTime;
 }
 void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)

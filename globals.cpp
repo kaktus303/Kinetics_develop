@@ -6,6 +6,9 @@ std::map<std::vector<int>, std::shared_ptr<loop>> loops_list;
 std::vector<std::shared_ptr<foldings>> foldings_list;
 std::unordered_map<StateKey, int, StateKeyHash, StateKeyEqual> state_map;
 std::unordered_map<StateKey, std::vector<bool>, StateKeyHash, StateKeyEqual> helix_cache;
+// Кэш энергий состояний (см. generate_perehod.cpp). При -O2 экономит
+// основную часть конструирований временных foldings.
+std::unordered_map<StateKey, double, StateKeyHash, StateKeyEqual> energy_cache;
 std::string main_sequence;
 double Teta;
 int M;
@@ -220,6 +223,10 @@ int get_or_create_state(const std::vector<bool> &next_mask, std::vector<int> not
     int new_idx = (int)foldings_list.size();
     foldings_list.push_back(new_f);
     state_map[key] = new_idx;
+
+    // Энергия этого состояния уже посчитана в конструкторе —
+    // кладём в кэш, чтобы соседние состояния не пересчитывали её заново
+    energy_cache[key] = new_f->folding_energy;
 
     return new_idx;
 }
