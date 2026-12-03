@@ -1,4 +1,3 @@
-
 #include <string>
 #include <vector>
 #include <cmath>
@@ -17,7 +16,12 @@ helix::helix(int A_par, int B_par, int C_par, int D_par, const std::string &seq)
     // Правая цепь (обратная)
     std::string temp = seq.substr(C, D - C + 1);
     Right.assign(temp.rbegin(), temp.rend());
-    energy = energy_calculation(Right, Left);
+    // Порядок аргументов (Left, Right): стекинг считается вдоль 5'->3'
+    // верхней нити, как в HelCalc/StaComp (rnaunit.c). Таблица стекинга
+    // зеркально-несимметрична (gc/cg=-3.4 ккал, cg/gc=-2.0 ккал), поэтому
+    // прежний вызов energy_calculation(Right, Left) давал энергию
+    // "зеркальной" спирали.
+    energy = energy_calculation(Left, Right);
     // k_break_calculation();
 }
 

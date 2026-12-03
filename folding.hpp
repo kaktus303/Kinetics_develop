@@ -45,7 +45,9 @@ public:
 
     void energy_calculation();
     void hairpin_energy(int loop_length);
-    void internal_energy(int loop_length);
+    // Модель AskDesign: выпячивание/внутренняя петля зависят от обеих сторон
+    // (l_loop — неспаренных нт слева, r_loop — справа), а не только от суммы.
+    void internal_energy(int l_loop, int r_loop);
     void sort();
 };
 
