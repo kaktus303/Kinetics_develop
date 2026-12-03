@@ -25,7 +25,6 @@ std::vector<double> grow_graph;
 std::vector<double> distance_graph;
 std::vector<std::vector<double>> ribo_hists_global;
 std::vector<std::vector<double>> poly_hists_global;
-std::vector<std::vector<double>> history;
 int now_run;
 // ====================== RIBOSOME ======================
 double ribo_speed = 0.0; // по умолчанию выключена
@@ -172,6 +171,8 @@ void loadConfig(const std::string &filename)
                 slow_grow_mult = std::stod(value);
             else if (key == "DEFAULT_CODON_MULT")
                 default_codon_mult = std::stod(value);
+            else if (key == "temperature")
+                GlobalConstants::set_temperature(std::stod(value));
 
             // 2. Кодоны (ключ из 3-х букв)
             else if (key.length() == 3)
@@ -187,6 +188,7 @@ void loadConfig(const std::string &filename)
 
     std::cout << "[INFO] Config loaded. Sequence length: " << main_sequence.length() << std::endl;
     std::cout << "[INFO] Codon multipliers loaded: " << codon_multipliers.size() << std::endl;
+    std::cout << "[INFO] Temperature = " << GlobalConstants::T_celsius << " C" << std::endl;
     normalize(codon_multipliers);
 
     double check = 0.0;

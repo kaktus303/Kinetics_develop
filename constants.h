@@ -2,11 +2,9 @@
 #pragma once
 #define Stock 1.75
 #define R_gas 1.987   /* ������� ���������� cal/mol*K*/
-#define CELSI 60.     /* � ������������� � G ������  */
 #define KELVIN 273.15 /* ���� �� ����� ��������      */
 namespace GlobalConstants
 {
-    inline constexpr double RTN = R_gas * (CELSI + KELVIN) / 1000.;
                   // chain growth rate constant (c^-1)
     inline constexpr double k0 = 1.e+7;                  // pair formation rate constant (c^-1)
     // inline constexpr double Teta = 5;                    // process termination time (c)            // number of runs
@@ -20,8 +18,26 @@ namespace GlobalConstants
     inline constexpr bool print_only_helix_index = true; // print helices in full form
     inline constexpr bool for_site = true;               // site version or not// скорость образования пары
     inline constexpr double R = 1.987;                   // газовая постоянная (кал/моль·K)
-    inline constexpr double T = 333.15;                   // температура в Кельвинах
-    inline constexpr double RT = R * T;                  // произведение R*T
+
+    // ==================== ТЕМПЕРАТУРА (внешний параметр) ====================
+    // Единая температура для всех RT-произведений в программе.
+    // Раньше было два независимых значения: CELSI=50 (в RTN) и T=323.15 (в RT).
+    // Задаётся через config.txt (temperature = 37) или флаг -temp 37.
+    // НЕ constexpr — значение меняется во время запуска до начала моделирования.
+    inline double T_celsius = 50.0;             // температура, °C (по умолчанию 50)
+    inline double T = T_celsius + KELVIN;       // температура в Кельвинах
+    inline double RT = R * T;                   // R*T, кал/моль
+    inline double RTN = R_gas * T / 1000.;      // R*T, ккал/моль (для lenght_energy)
+
+    // Пересчитывает все температурные величины. Вызывать ДО начала моделирования
+    // (парсинг флагов / loadConfig в main.cpp делают это автоматически).
+    inline void set_temperature(double celsius)
+    {
+        T_celsius = celsius;
+        T = celsius + KELVIN;
+        RT = R * T;
+        RTN = R_gas * T / 1000.;
+    }
     // energy variation parameters
     inline constexpr double helix_energy_var = 0; // stacking energy variation (0-40%)
     inline constexpr double loops_energy_var = 0; // loop energy variation

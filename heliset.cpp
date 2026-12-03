@@ -29,7 +29,7 @@ pairset::pairset()
         }
     }
     pairset_size = pairs.size();
-    Compatible.resize(pairs.size(), std::vector<int>(pairs.size(), 0));
+    Compatible.resize(pairs.size(), std::vector<int8_t>(pairs.size(), 0));
     for (int i = 0; i < pairs.size(); ++i)
     {
         for (int j = i; j < pairs.size(); ++j)
@@ -355,7 +355,7 @@ heliset::heliset(const std::string s)
     // }
 
     // Инициализация матрицы совместимости
-    Compatible.resize(heliset_size, std::vector<int>(heliset_size, 0));
+    Compatible.resize(heliset_size, std::vector<int8_t>(heliset_size, 0));
     for (int i = 0; i < heliset_size; i++)
     {
         for (int j = i + 1; j < heliset_size; j++)
@@ -460,7 +460,7 @@ heliset::heliset(const std::string s, int f) {
     heliset_size = helices.size();
 
     // 4. Инициализация матрицы совместимости
-    Compatible.assign(heliset_size, std::vector<int>(heliset_size, 0));
+    Compatible.assign(heliset_size, std::vector<int8_t>(heliset_size, 0));
     for (int i = 0; i < heliset_size; i++) {
         for (int j = i + 1; j < heliset_size; j++) {
             Compatible[i][j] = Compatible[j][i] = isCompatible(helices[i], helices[j]);

@@ -8,9 +8,10 @@ CXXFLAGS := -std=c++17 -Wall -Wextra
 # Если нужно переносить бинарь на другие машины — уберите -march=native
 CXXFLAGS += -O2 -march=native
 
-# OpenMP: флаг нужен И на компиляцию, И на линковку
-# (в старом Makefile он был только на линковке)
-OPENMP := -fopenmp
+# OpenMP пока отключён (код последовательный, состояние "шаг 2").
+# Если вернётесь к параллельной версии из папки optimized — верните флаг:
+# OPENMP := -fopenmp
+OPENMP :=
 
 INCLUDES := -I.
 
@@ -52,6 +53,11 @@ $(TARGET): $(OBJ)
 	$(CXX) $(CXXFLAGS) $(INCLUDES) $(OPENMP) -c $< -o $@
 
 # ======= Служебные цели =======
+# Температуры серии из run_temperatures.sh — папки T<t>.
+# Держать в синхронизации с TEMPS=(...) в run_temperatures.sh!
+TEMPS := 25 30 37 45 50 55 60
+TEMP_DIRS := $(addprefix T,$(TEMPS))
+
 clean:
 	-rm -f $(OBJ) $(TARGET)
 	-rm -f output.txt
@@ -68,6 +74,12 @@ clean:
 	-rm -f ribo_hist_interval_0.txt
 	-rm -f ribo_hist_interval_1.txt
 	-rm -f ribo_hist_interval_2.txt
+	# Папки с результатами серии запусков по температурам (T25, T30, ...)
+	-rm -rf $(TEMP_DIRS)
+
+# Удалить только температурные папки (сборка и текущие txt не трогаются)
+clean_temps:
+	-rm -rf $(TEMP_DIRS)
 
 clean_work:
 	-rm -f $(OBJ) $(TARGET)
@@ -83,4 +95,4 @@ profile_run: $(TARGET)
 	perf record -g ./$(TARGET)
 
 # ======= Фиктивные цели =======
-.PHONY: all clean clean_work rebuild run profile_run
+.PHONY: all clean clean_temps clean_work rebuild run profile_run
