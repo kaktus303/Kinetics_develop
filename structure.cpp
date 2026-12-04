@@ -44,8 +44,8 @@ int structure::chooseNextState(const std::vector<double> &probabilities)
         std::cerr << "Error: empty probability vector\n";
         return -1;
     }
-    // Генератор случайных чисел
-    static std::mt19937 gen(std::random_device{}());
+    // Генератор случайных чисел (thread_local — иначе гонка при OpenMP)
+    static thread_local std::mt19937 gen(std::random_device{}());
 
     // Генерируем случайное число от 0 до sum
     std::uniform_real_distribution<> dis(0.0, 1.0);
@@ -69,7 +69,7 @@ int structure::chooseNextState(const std::vector<double> &probabilities)
 // Получаем время жизни структуры
 double structure::get_Livetime(double lambda)
 {
-    static std::mt19937 gen(std::random_device{}());
+    static thread_local std::mt19937 gen(std::random_device{}());
 
     std::exponential_distribution<double> dist(lambda);
     return dist(gen);
@@ -524,7 +524,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
             folding = foldings_list[index_first];
             index = index_first;
         }
-        if (rib_end > 35 && ribosome_inishilesd && !shpilka_passed)
+        if (rib_end > 37 && ribosome_inishilesd && !shpilka_passed)
         {
             shpilka_time = time;
             shpilka_passed = true;
@@ -542,6 +542,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
         if (cur_length == static_cast<int>(main_sequence.length()) && end_flag)
         {
             end_flag = false;
+#pragma omp critical(io)
             print_lim_if_file(time);
         }
         // Растет и РНК и движется рибосома
@@ -551,7 +552,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
             if (cur_length < main_sequence.length())
             {
 
-                static std::mt19937 gen(std::random_device{}());
+                static thread_local std::mt19937 gen(std::random_device{}());
                 double total_rate = folding->total_rate + now_grow_speed + now_ribo_speed;
                 // std::cout << "\ntotal = " << folding->total_rate << "\n";
                 //   Генерируем случайное число от 0 до sum
@@ -581,7 +582,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
             else
             {
                 // Цепь закончила свой рост
-                static std::mt19937 gen(std::random_device{}());
+                static thread_local std::mt19937 gen(std::random_device{}());
                 double total_rate = folding->total_rate + now_ribo_speed;
                 // Генерируем случайное число от 0 до sum
                 std::uniform_real_distribution<> dis(0.0, total_rate);
@@ -604,7 +605,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
             if (k_gr < 0 && ribo_speed > 0)
             {
 
-                static std::mt19937 gen(std::random_device{}());
+                static thread_local std::mt19937 gen(std::random_device{}());
                 double total_rate = folding->total_rate + now_ribo_speed;
                 // std::cout << "||| " << total_rate << "|||\n";
                 //  Генерируем случайное число от 0 до sum
@@ -629,7 +630,7 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
                     if (cur_length < main_sequence.length())
                     {
                         // Цепь растет, РНК не движется
-                        static std::mt19937 gen(std::random_device{}());
+                        static thread_local std::mt19937 gen(std::random_device{}());
                         double total_rate = folding->total_rate + now_grow_speed;
                         // Генерируем случайное число от 0 до sum
                         std::uniform_real_distribution<> dis(0.0, total_rate);
@@ -730,6 +731,11 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
     //     }
     //     file.close(); // закрываем файл
     // }
+    // === Слияние локальных аккумуляторов в общие графы ===
+    // Короткая критическая секция один раз за прогон (дешёвая):
+    // глобальные графы разделяются между потоками
+#pragma omp critical(accum)
+    {
     for (int i = 0; i < graph_step; ++i)
     {
         if (rib_graph_local[i] != -500)
@@ -789,5 +795,6 @@ void structure::run_with_pairs(bool logging, bool now_logging, bool end_flag)
         file1 << Teta << " ";
     }
     file1.close();
+    } // конец critical(accum)
     // std::cout << GlobalCount << "\n";
 }

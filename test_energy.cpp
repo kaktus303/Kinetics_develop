@@ -1,14 +1,23 @@
 // ============================================================================
-//  Тест совпадения энергетической модели: новая реализация
-//  (energy_calculations.cpp) против независимого эталона, написанного
-//  напрямую по energy.c / rnaunit.c (AskDesign).
+//  Тест энергетических моделей (обеих: energy_model = 1 и 0).
 //
-//  Эталон (функции ref_*) написан отдельно от основного кода и работает
-//  со списком спиралей (A,B,C,D) напрямую — как их CalcEnergy/GraEner.
+//  НОВАЯ модель (AskDesign): сверяется с независимым эталоном, написанным
+//  напрямую по energy.c / rnaunit.c (AskDesign). Эталон (функции ref_*)
+//  написан отдельно от основного кода и работает со списком спиралей
+//  (A,B,C,D) напрямую — как их CalcEnergy/GraEner.
+//
+//  СТАРАЯ модель: сверяется с историческими числами исходной программы,
+//  измеренными отдельным бинарём, собранным из исходников до переделки
+//  (юнит gc/cg = -2000, T1 = +1600, T3 = +5300 и т.д.).
+//
 //  Пользовательский путь: heliset -> foldings(exists) -> loops_add ->
 //  energy_calculation — то есть продакшен-механизм целиком.
 //
-//  Единицы: кал/моль, стабилизирующая энергия < 0 (в обеих реализациях).
+//  Единицы: кал/моль, стабилизирующая энергия < 0.
+//  Сборка (из папки проекта):
+//    g++ -std=c++17 -O2 -o test_energy test_energy.cpp globals.cpp pair.cpp \
+//        helix.cpp heliset.cpp energy_calculations.cpp folding.cpp \
+//        generate_perehod.cpp perehod.cpp -fopenmp
 // ============================================================================
 #include <iostream>
 #include <iomanip>
@@ -292,11 +301,17 @@ static int find_helix(std::shared_ptr<heliset> hs, int A, int B, int C, int D)
 
 static int g_failed = 0;
 
+// expected_old — значение энергии структуры в СТАРОЙ модели, измеренное
+// на исходном коде (бинарь old_check из исходников до переделки).
 static void run_case(const char *name, const std::string &seq,
-                     const std::vector<RH> &struct_helices)
+                     const std::vector<RH> &struct_helices, double expected_old)
 {
     main_sequence = seq;
-    loops_list.clear(); // глобальный кэш петель — чистим между случаями!
+    // Кэши зависят от модели энергии — чистим между случаями и между
+    // переключениями модели!
+    loops_list.clear();
+    energy_cache.clear();
+    helix_cache.clear();
 
     auto hs = std::make_shared<heliset>(seq);
     std::vector<bool> mask(hs->heliset_size, false);
@@ -321,13 +336,16 @@ static void run_case(const char *name, const std::string &seq,
 
     foldings f(mask, hs);
     double user_e = f.folding_energy;
-    double ref_e = ref_structure_energy(seq, struct_helices);
+    // Новая модель — сверяем с независимой эталонной реализацией AskDesign;
+    // старая — с историческими числами исходной программы.
+    double ref_e = (energy_model == 0) ? expected_old
+                                       : ref_structure_energy(seq, struct_helices);
 
     bool pass = std::fabs(user_e - ref_e) < 1e-6;
     if (!pass)
         g_failed++;
     std::cout << (pass ? "  [OK]  " : "  [РАСХОЖДЕНИЕ] ") << name
-              << "  пользовательский = " << std::setw(10) << user_e
+              << "  программа = " << std::setw(10) << user_e
               << "   эталон = " << std::setw(10) << ref_e << " кал/моль\n";
 }
 
@@ -351,63 +369,63 @@ static std::string build_seq(int L, std::vector<PL> pairs,
     return s;
 }
 
-int main()
+// Прогон всех тестов для текущего значения energy_model.
+// Для energy_model == 1 эталон — независимая реализация AskDesign;
+// для energy_model == 0 — исторические числа исходной программы
+// (измерены бинарём old_check, собранным из исходников до переделки).
+static void run_all_cases()
 {
-    graph_step = 10;
-    Teta = 5.0;
-    M = 1;
-
-    std::cout << std::fixed << std::setprecision(1);
+    // Ожидаемые значения юнит-проверок стекинга: {gc/cg, gu/ug}
+    const double exp_gc = (energy_model == 0) ? -2000.0 : -3400.0;
+    const double exp_gu = (energy_model == 0) ?   600.0 :  -500.0;
 
     // --- Юнит-проверки стекинга напрямую ---
     {
         helix h(0, 1, 4, 5, "gcuugc"); // пары (0,5) g-c, (1,4) c-g
-        std::cout << (std::fabs(h.energy - (-3400.0)) < 1e-9 ? "  [OK]  " : "  [РАСХОЖДЕНИЕ] ")
-                  << "юнит: стекинг gc/cg = " << h.energy << " (ожидается -3400)\n";
-        if (std::fabs(h.energy - (-3400.0)) > 1e-9) g_failed++;
+        std::cout << (std::fabs(h.energy - exp_gc) < 1e-9 ? "  [OK]  " : "  [РАСХОЖДЕНИЕ] ")
+                  << "юнит: стекинг gc/cg = " << h.energy << " (ожидается " << exp_gc << ")\n";
+        if (std::fabs(h.energy - exp_gc) > 1e-9) g_failed++;
 
-        // GU-wobble: в их таблице gu/ug = -0.5 ккал (стабилизирующий;
-        // в старом коде здесь было +0.5 — расхождение со старой версией!)
         helix h2(0, 1, 4, 5, "guuugu"); // пары (0,5) g-u, (1,4) u-g
-        std::cout << (std::fabs(h2.energy - (-500.0)) < 1e-9 ? "  [OK]  " : "  [РАСХОЖДЕНИЕ] ")
-                  << "юнит: стекинг gu/ug = " << h2.energy << " (ожидается -500)\n";
-        if (std::fabs(h2.energy - (-500.0)) > 1e-9) g_failed++;
+        std::cout << (std::fabs(h2.energy - exp_gu) < 1e-9 ? "  [OK]  " : "  [РАСХОЖДЕНИЕ] ")
+                  << "юнит: стекинг gu/ug = " << h2.energy << " (ожидается " << exp_gu << ")\n";
+        if (std::fabs(h2.energy - exp_gu) > 1e-9) g_failed++;
     }
 
     // T1: одиночная шпилька, петля 6 нт
-    run_case("T1 шпилька l=6",
+    run_case("T1 шпилька l=6      ",
              build_seq(18, {{3, 14, 'c', 'g'}, {4, 13, 'g', 'c'}, {5, 12, 'c', 'g'}}),
-             {{3, 5, 12, 14}});
+             {{3, 5, 12, 14}}, 1600.0);
 
-    // T2: тетралуп GAAA (бонус -2.0 ккал)
-    run_case("T2 тетралуп gaaa",
+    // T2: тетралуп GAAA (в новой модели бонус -2.0 ккал)
+    run_case("T2 тетралуп gaaa    ",
              build_seq(16, {{3, 12, 'g', 'c'}, {4, 11, 'c', 'g'}, {5, 10, 'g', 'c'}},
                        {{6, 'g'}, {7, 'a'}, {8, 'a'}, {9, 'a'}}),
-             {{3, 5, 10, 12}});
+             {{3, 5, 10, 12}}, 1700.0);
 
     // T3: симметричная внутренняя петля 2+2
-    run_case("T3 внутренняя 2+2",
+    run_case("T3 внутренняя 2+2   ",
              build_seq(25, {{2, 22, 'c', 'g'}, {3, 21, 'g', 'c'}, {4, 20, 'c', 'g'},
                             {7, 17, 'c', 'g'}, {8, 16, 'g', 'c'}, {9, 15, 'c', 'g'}}),
-             {{2, 4, 20, 22}, {7, 9, 15, 17}});
+             {{2, 4, 20, 22}, {7, 9, 15, 17}}, 5300.0);
 
-    // T4: асимметричная внутренняя петля 1+3 (штраф асимметрии)
-    run_case("T4 внутренняя 1+3",
+    // T4: асимметричная внутренняя петля 1+3 (в новой модели штраф асимметрии)
+    run_case("T4 внутренняя 1+3   ",
              build_seq(24, {{2, 21, 'c', 'g'}, {3, 20, 'g', 'c'}, {4, 19, 'c', 'g'},
                             {6, 15, 'c', 'g'}, {7, 14, 'g', 'c'}, {8, 13, 'c', 'g'}}),
-             {{2, 4, 19, 21}, {6, 8, 13, 15}});
+             {{2, 4, 19, 21}, {6, 8, 13, 15}}, 5900.0);
 
     // T5: выпячивание 3 нт
-    run_case("T5 выпячивание 3",
+    run_case("T5 выпячивание 3    ",
              build_seq(23, {{2, 20, 'c', 'g'}, {3, 19, 'g', 'c'}, {4, 18, 'c', 'g'},
                             {8, 17, 'c', 'g'}, {9, 16, 'g', 'c'}, {10, 15, 'c', 'g'}}),
-             {{2, 4, 18, 20}, {8, 10, 15, 17}});
+             {{2, 4, 18, 20}, {8, 10, 15, 17}}, 4900.0);
 
-    // T6: выпячивание 1 нт (сохранение стекинга)
-    run_case("T6 выпячивание 1",
+    // T6: выпячивание 1 нт (в новой модели сохранение стекинга)
+    run_case("T6 выпячивание 1    ",
              build_seq(22, {{2, 19, 'c', 'g'}, {3, 18, 'g', 'c'}, {4, 17, 'c', 'g'},
                             {6, 16, 'g', 'c'}, {7, 15, 'c', 'g'}, {8, 14, 'g', 'c'}}),
-             {{2, 4, 17, 19}, {6, 8, 14, 16}});
+             {{2, 4, 17, 19}, {6, 8, 14, 16}}, 8400.0);
 
     // T7: коаксиальный стекинг (петля 0+0). Через foldings не собрать:
     // heliset склеивает непрерывный стек в одну длинную спираль.
@@ -417,36 +435,57 @@ int main()
                                          {5, 15, 'g', 'c'}, {6, 14, 'c', 'g'}, {7, 13, 'g', 'c'}});
         main_sequence = seq;
         loops_list.clear();
+        energy_cache.clear();
+        helix_cache.clear();
         auto hs = std::make_shared<heliset>(seq);
         int base = hs->heliset_size;
         hs->add_helix(2, 4, 16, 18, seq);
         hs->add_helix(5, 7, 13, 15, seq);
         auto lp = std::make_shared<loop>(base, std::vector<int>{base + 1}, hs);
         double user_e = lp->energy;
-        double ref_e = -100.0 * ref_stack(seq, 4, 16, 5, 15); // чистый стекинг
+        double ref_e = (energy_model == 0)
+                           ? 13000.0                       // старая модель (old_check)
+                           : -100.0 * ref_stack(seq, 4, 16, 5, 15); // чистый стекинг
         bool pass = std::fabs(user_e - ref_e) < 1e-6;
         if (!pass) g_failed++;
         std::cout << (pass ? "  [OK]  " : "  [РАСХОЖДЕНИЕ] ")
-                  << "T7 стекинг 0+0  пользовательский = " << std::setw(10) << user_e
+                  << "T7 стекинг 0+0       программа = " << std::setw(10) << user_e
                   << "   эталон = " << std::setw(10) << ref_e << " кал/моль\n";
     }
 
     // T8: мультипетля, 2 ветви
-    run_case("T8 мультипетля 2 ветви",
+    run_case("T8 мультипетля 2    ",
              build_seq(35, {{2, 32, 'c', 'g'}, {3, 31, 'g', 'c'}, {4, 30, 'g', 'c'},
                             {7, 17, 'c', 'g'}, {8, 16, 'g', 'c'}, {9, 15, 'c', 'g'},
                             {20, 28, 'c', 'g'}, {21, 27, 'g', 'c'}, {22, 26, 'c', 'g'}}),
-             {{2, 4, 30, 32}, {7, 9, 15, 17}, {20, 22, 26, 28}});
+             {{2, 4, 30, 32}, {7, 9, 15, 17}, {20, 22, 26, 28}}, 1300.0);
 
     // T9: мультипетля, 3 ветви, висячие концы
-    run_case("T9 мультипетля 3 ветви",
+    run_case("T9 мультипетля 3    ",
              build_seq(45, {{2, 42, 'c', 'g'}, {3, 41, 'g', 'c'}, {4, 40, 'g', 'c'},
                             {6, 14, 'c', 'g'}, {7, 13, 'g', 'c'}, {8, 12, 'c', 'g'},
                             {15, 23, 'c', 'g'}, {16, 22, 'g', 'c'}, {17, 21, 'c', 'g'},
                             {25, 33, 'c', 'g'}, {26, 32, 'g', 'c'}, {27, 31, 'c', 'g'}}),
-             {{2, 4, 40, 42}, {6, 8, 12, 14}, {15, 17, 21, 23}, {25, 27, 31, 33}});
+             {{2, 4, 40, 42}, {6, 8, 12, 14}, {15, 17, 21, 23}, {25, 27, 31, 33}}, -1100.0);
+}
 
-    std::cout << (g_failed == 0 ? "\nВСЕ ТЕСТЫ ПРОШЛИ\n"
+int main()
+{
+    graph_step = 10;
+    Teta = 5.0;
+    M = 1;
+
+    std::cout << std::fixed << std::setprecision(1);
+
+    std::cout << "===== Новая модель (AskDesign / Jaeger-Turner) =====\n";
+    energy_model = 1;
+    run_all_cases();
+
+    std::cout << "\n===== Старая модель (исходная) =====\n";
+    energy_model = 0;
+    run_all_cases();
+
+    std::cout << (g_failed == 0 ? "\nВСЕ ТЕСТЫ ПРОШЛИ (обе модели)\n"
                                 : "\nЕСТЬ РАСХОЖДЕНИЯ: " + std::to_string(g_failed) + "\n");
     return g_failed == 0 ? 0 : 1;
 }

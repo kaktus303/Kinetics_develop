@@ -5,7 +5,7 @@ main_sequence = AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCGCGCAAAGCGCGCAAAAAAAAAAAAAAAA
 # Время можедирования
 Teta = 8.0
 # Колличество запусков
-M = 1000
+M = 100
 # Колличество точек на графике
 graph_step = 300
 

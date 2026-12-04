@@ -60,7 +60,7 @@ def main():
         return
 
     # 3. Выделение хвоста и сдвиг
-    cutoff = 0.005
+    cutoff = 0.0
     print(f"\n🔍 Выделение хвоста распределения (t > {cutoff} с)...")
     
     tail_times = filtered_times[filtered_times > cutoff]

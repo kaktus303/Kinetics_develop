@@ -75,9 +75,135 @@ static int stack_index(char a1, char r1, char a2, char r2)
     return 6 * o + i;
 }
 
+// ===================== СТАРАЯ МОДЕЛЬ СПИРАЛИ (исходная, if-цепочки) =====================
+// Сохранена для режима energy_model = 0: воспроизводит энергии программы
+// до перехода на модель AskDesign (включая прежний порядок вызова в
+// конструкторе helix — см. helix.cpp).
+static double old_helix_energy(const std::string &Left, const std::string &Right)
+{
+    double en = 0.0;
+    std::vector<double> energy_helix_coef(50, 1);
+    for (size_t i = 0; i + 1 < Left.length(); ++i)
+    {
+        char l1 = Left[i];
+        char r1 = Right[i];
+        char l2 = Left[i + 1];
+        char r2 = Right[i + 1];
+
+        if (l1 == 'a' && r1 == 'u')
+        {
+            if (l2 == 'a' && r2 == 'u')
+                en -= 0.9;
+            if (l2 == 'u' && r2 == 'a')
+                en -= 0.9;
+            if (l2 == 'c' && r2 == 'g')
+                en -= 2.1;
+            if (l2 == 'g' && r2 == 'c')
+                en -= 1.7;
+            if (l2 == 'u' && r2 == 'g')
+                en -= 0.7;
+            if (l2 == 'g' && r2 == 'u')
+                en -= 0.5;
+            continue;
+        }
+
+        if (l1 == 'u' && r1 == 'a')
+        {
+            if (l2 == 'a' && r2 == 'u')
+                en -= 1.1;
+            if (l2 == 'u' && r2 == 'a')
+                en -= 0.9;
+            if (l2 == 'c' && r2 == 'g')
+                en -= 2.3;
+            if (l2 == 'g' && r2 == 'c')
+                en -= 1.8;
+            if (l2 == 'u' && r2 == 'g')
+                en -= 0.5;
+            if (l2 == 'g' && r2 == 'u')
+                en -= 0.7;
+            continue;
+        }
+
+        if (l1 == 'g' && r1 == 'c')
+        {
+            if (l2 == 'a' && r2 == 'u')
+                en -= 2.3;
+            if (l2 == 'u' && r2 == 'a')
+                en -= 2.1;
+            if (l2 == 'c' && r2 == 'g')
+                en -= 3.4;
+            if (l2 == 'g' && r2 == 'c')
+                en -= 2.9 * energy_helix_coef[15];
+            if (l2 == 'u' && r2 == 'g')
+                en -= 1.9 * energy_helix_coef[16];
+            if (l2 == 'g' && r2 == 'u')
+                en -= 1.9 * energy_helix_coef[17];
+            continue;
+        }
+
+        if (l1 == 'c' && r1 == 'g')
+        {
+            if (l2 == 'a' && r2 == 'u')
+                en -= 1.8 * energy_helix_coef[18];
+            if (l2 == 'u' && r2 == 'a')
+                en -= 1.7 * energy_helix_coef[19];
+            if (l2 == 'c' && r2 == 'g')
+                en -= 2.9 * energy_helix_coef[20];
+            if (l2 == 'g' && r2 == 'c')
+                en -= 2.0 * energy_helix_coef[21];
+            if (l2 == 'u' && r2 == 'g')
+                en -= 1.5 * energy_helix_coef[22];
+            if (l2 == 'g' && r2 == 'u')
+                en -= 1.5 * energy_helix_coef[23];
+            continue;
+        }
+
+        if (l1 == 'g' && r1 == 'u')
+        {
+            if (l2 == 'a' && r2 == 'u')
+                en -= 0.5 * energy_helix_coef[24];
+            if (l2 == 'u' && r2 == 'a')
+                en -= 0.7 * energy_helix_coef[25];
+            if (l2 == 'c' && r2 == 'g')
+                en -= 1.9 * energy_helix_coef[26];
+            if (l2 == 'g' && r2 == 'c')
+                en -= 1.5 * energy_helix_coef[27];
+            if (l2 == 'u' && r2 == 'g')
+                en += 0.5 * energy_helix_coef[28];
+            if (l2 == 'g' && r2 == 'u')
+                en -= 0.5 * energy_helix_coef[29];
+            continue;
+        }
+
+        if (l1 == 'u' && r1 == 'g')
+        {
+            if (l2 == 'a' && r2 == 'u')
+                en -= 0.7 * energy_helix_coef[30];
+            if (l2 == 'u' && r2 == 'a')
+                en -= 0.5 * energy_helix_coef[31];
+            if (l2 == 'c' && r2 == 'g')
+                en -= 1.3 * energy_helix_coef[32];
+            if (l2 == 'g' && r2 == 'c')
+                en -= 1.5 * energy_helix_coef[33];
+            if (l2 == 'u' && r2 == 'g')
+                en -= 0.5 * energy_helix_coef[34];
+            if (l2 == 'g' && r2 == 'u')
+                en += 0.6 * energy_helix_coef[35];
+            continue;
+        }
+    }
+
+    return en * 1000.0; // энергия в кал/моль
+}
+
 double helix::energy_calculation(const std::string Left, const std::string Right)
 {
-    // Сумма стекингов ближайших соседей вдоль спирали (= -100 * HelCalc).
+    // Режим старой модели — исходные if-цепочки.
+    if (energy_model == 0)
+        return old_helix_energy(Left, Right);
+
+    // Новая модель: сумма стекингов ближайших соседей вдоль спирали
+    // (= -100 * HelCalc из AskDesign).
     double en = 0.0;
     for (size_t i = 0; i + 1 < Left.length(); ++i)
         en -= 100.0 * FreeEnergy[stack_index(Left[i], Right[i], Left[i + 1], Right[i + 1])];
@@ -247,8 +373,35 @@ static double multiloop_gain(int unpaired, int n_helices)
 
 // ===================== ПЕТЛИ =====================
 
+// ---------- Старая модель петель (исходная, energy_model = 0) ----------
+// Воспроизводит исходный код: одна шпилечная таблица на все типы петель,
+// мисматчи через helix::mismatchpartin/out (с их прежними индексами),
+// мультипетля = внутренняя петля от суммарной длины.
+static void old_hairpin_energy(loop *lp, int loop_lenght)
+{
+    if (loop_lenght <= 3)
+        lp->energy = -(lenght_energy(loop_lenght)) * 100;
+    else
+        lp->energy = -(lenght_energy(loop_lenght) + lp->heliset1->get(lp->input_helix)->mismatchpartin()) * 100;
+}
+
+static void old_internal_energy(loop *lp, int loop_length)
+{
+    int out_index = lp->output_helix[0];
+    int now_energy = 0;
+    now_energy += lenght_energy(loop_length);
+    now_energy += lp->heliset1->get(lp->input_helix)->mismatchpartin();
+    now_energy += lp->heliset1->get(out_index)->mismatchpartout();
+    lp->energy = -now_energy * 100;
+}
+
 void loop::hairpin_energy(int loop_lenght)
 {
+    if (energy_model == 0)
+    {
+        old_hairpin_energy(this, loop_lenght);
+        return;
+    }
     // C (GraEner, лист графа): exp_S_H[l] + (l > 3 ? in_mm : 0) + тетралуп-бонус
     std::shared_ptr<helix> in = heliset1->get(input_helix);
     double gain = lenght_energy(loop_lenght);
@@ -260,6 +413,13 @@ void loop::hairpin_energy(int loop_lenght)
 
 void loop::internal_energy(int l_loop, int r_loop)
 {
+    // Старая модель зависела только от суммарной длины петли.
+    if (energy_model == 0)
+    {
+        old_internal_energy(this, l_loop + r_loop);
+        return;
+    }
+
     // C: bulge(siz_A, siz_B, child, parent) — и выпячивание, и внутренняя петля
     std::shared_ptr<helix> in = heliset1->get(input_helix);       // родитель (их Hel[j])
     std::shared_ptr<helix> out = heliset1->get(output_helix[0]);  // ребёнок  (их Hel[i])
@@ -344,6 +504,29 @@ void loop::energy_calculation()
     default:
     {
         this->sort(); // сортируем выходные спирали по позиции
+
+        // ── Старая модель: мультипетля не выделялась, считалась как
+        // "внутренняя" петля: сумма непарных участков между ветвями
+        // плюс по 1 за каждую ветвь (учёт ветви в длине петли). ──
+        if (energy_model == 0)
+        {
+            loop_length = 0;
+            int in_B = in_helix->B, in_C = in_helix->C;
+            int output_count = (int)output_helix.size();
+            for (int i = 0; i < output_count; ++i)
+            {
+                std::shared_ptr<helix> out_helix = heliset1->get(output_helix[i]);
+                if (out_helix->A > in_B)
+                    loop_length += (out_helix->A - in_B - 1);
+                in_B = out_helix->D;
+            }
+            if ((in_C - in_B - 1) >= 0)
+                loop_length += (in_C - in_B - 1);
+            loop_length += output_count;
+            lenght_of_loop = loop_length;
+            old_internal_energy(this, loop_length);
+            break;
+        }
 
         int n = static_cast<int>(output_helix.size());
         std::vector<std::shared_ptr<helix>> out_h(n);

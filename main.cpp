@@ -13,7 +13,9 @@
 #include <fstream>
 #include <chrono>
 #include "approxim.hpp"
-//  #include <omp.h>
+#ifdef _OPENMP
+#include <omp.h>
+#endif
 using namespace GlobalConstants;
 void clear_files()
 {
@@ -412,11 +414,23 @@ int main(int argc, char *argv[])
                 std::cerr << "Ошибка: после -temp должно быть число (температура в °C)." << std::endl;
             }
         }
+        else if (arg == "-energy" && i + 1 < argc)
+        {
+            // Выбор энергетической модели: old (исходная) или new (AskDesign)
+            std::string v = argv[++i];
+            if (v == "old")
+                energy_model = 0;
+            else if (v == "new")
+                energy_model = 1;
+            else
+                std::cerr << "Ошибка: после -energy должно быть old или new." << std::endl;
+        }
     }
     loadConfig("config.txt");
     std::ofstream file("run_info.txt", std::ios::app);
     file << "Seq = " << main_sequence << "\nM = " << M << "\nTime = " << Teta;
     file << "\nTemperature = " << T_celsius << " C (" << T << " K)"
+         << "\nEnergy model = " << (energy_model == 0 ? "old" : "new (AskDesign/Jaeger-Turner)")
          << "\nRibo speed = " << ribo_speed
          << "\nRibo footprint = " << ribo_footprint << "\n";
     file.close(); // закрываем файл
@@ -473,14 +487,35 @@ int main(int argc, char *argv[])
     auto global_start = std::chrono::high_resolution_clock::now();
 
     std::cout << "Start Modeling\n";
-    for (int i = 0; i < M; ++i)
+    // ====================================================================
+    // M независимых прогонов распараллелены через OpenMP.
+    // Каждый поток владеет собственными кэшами состояний (thread_local,
+    // см. globals.hpp), поэтому горячий цикл идёт без блокировок.
+    // Общие данные (heliset/pairset, конфиг) только читаются.
+    // Запись в общие графы и файлы — в critical-секциях (structure.cpp).
+    // Число потоков: переменная окружения OMP_NUM_THREADS (по умолчанию =
+    // числу ядер). Без -fopenmp код работает последовательно, как раньше.
+    // ====================================================================
+#pragma omp parallel
     {
-        now_run = i;
-        structure s = structure(hell, sequence.length(), "test", pairset1);
-        s.run_with_pairs(traj, traj, i == 0);
-        if (see)
-            std::cout << "run #" << i << "\n";
+#pragma omp for schedule(dynamic) nowait
+        for (int i = 0; i < M; ++i)
+        {
+            now_run = i;
+            structure s = structure(hell, sequence.length(), "test", pairset1);
+            s.run_with_pairs(traj, traj, i == 0);
+            if (see)
+            {
+#pragma omp critical(io)
+                std::cout << "run #" << i << "\n";
+            }
+        }
+        // Сливаем пространство состояний потока в общий список
+#pragma omp critical(merge_states)
+        merge_thread_foldings();
     }
+    // Дальнейшая пост-обработка работает с объединённым списком состояний
+    foldings_list = merged_foldings_list;
     auto global_end = std::chrono::high_resolution_clock::now();
     auto global_duration = std::chrono::duration_cast<std::chrono::seconds>(global_end - global_start);
     into_log_global_time(global_duration);

@@ -585,7 +585,19 @@ std::vector<bool> foldings::reconstruct_helices_from_bool(std::shared_ptr<pairse
         }
         if (flag == false)
         {
-            std::cout << "Oh my god something wrong...";
+            // ВНИМАНИЕ: здесь происходит мутация ОБЩЕГО heliset.
+            // В параллельном режиме (OpenMP) это гонка данных!
+            // При мелкозернистом heliset (конструктор с флагом 0) все
+            // возможные стеки сгенерированы заранее, и эта ветка должна быть
+            // недостижима. Если сообщение появилось — соберитесь без
+            // -fopenmp и разбирайтесь с генерацией спиралей.
+#ifdef _OPENMP
+#pragma omp critical(io)
+#endif
+            std::cerr << "ERROR: dynamic helix (" << dynamic_helices[i]->A
+                      << ".." << dynamic_helices[i]->B << " "
+                      << dynamic_helices[i]->C << ".." << dynamic_helices[i]->D
+                      << ") not found in heliset — unsafe in parallel mode!\n";
             heliset1->add_helix(dynamic_helices[i]->A, dynamic_helices[i]->B, dynamic_helices[i]->C, dynamic_helices[i]->D, main_sequence);
             result.push_back(1);
         }

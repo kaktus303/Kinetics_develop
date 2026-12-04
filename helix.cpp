@@ -1,3 +1,4 @@
+
 #include <string>
 #include <vector>
 #include <cmath>
@@ -6,6 +7,8 @@
 #include <algorithm>
 #include "helix.hpp"
 #include "globals.hpp"
+
+using namespace GlobalConstants;
 
 // Конструктор без скользящей петли
 helix::helix(int A_par, int B_par, int C_par, int D_par, const std::string &seq)
@@ -16,12 +19,17 @@ helix::helix(int A_par, int B_par, int C_par, int D_par, const std::string &seq)
     // Правая цепь (обратная)
     std::string temp = seq.substr(C, D - C + 1);
     Right.assign(temp.rbegin(), temp.rend());
-    // Порядок аргументов (Left, Right): стекинг считается вдоль 5'->3'
+    // Порядок аргументов зависит от модели энергии.
+    // Новая модель (AskDesign): (Left, Right) — стекинг считается вдоль 5'->3'
     // верхней нити, как в HelCalc/StaComp (rnaunit.c). Таблица стекинга
-    // зеркально-несимметрична (gc/cg=-3.4 ккал, cg/gc=-2.0 ккал), поэтому
-    // прежний вызов energy_calculation(Right, Left) давал энергию
-    // "зеркальной" спирали.
-    energy = energy_calculation(Left, Right);
+    // зеркально-несимметрична (gc/cg=-3.4 ккал, cg/gc=-2.0 ккал).
+    // Старая модель: (Right, Left) — прежний порядок вызова, который давал
+    // энергию "зеркальной" спирали; оставлен для бит-в-бит совместимости
+    // со старыми результатами.
+    if (energy_model == 0)
+        energy = energy_calculation(Right, Left);
+    else
+        energy = energy_calculation(Left, Right);
     // k_break_calculation();
 }
 
