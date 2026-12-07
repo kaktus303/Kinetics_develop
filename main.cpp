@@ -496,18 +496,30 @@ int main(int argc, char *argv[])
     // Число потоков: переменная окружения OMP_NUM_THREADS (по умолчанию =
     // числу ядер). Без -fopenmp код работает последовательно, как раньше.
     // ====================================================================
+    // Длительность каждой траектории — диагностика балансировки нагрузки.
+    // Если одна траектория намного длиннее остальных, она ограничивает
+    // ускорение: время запуска не может быть меньше самой долгой траектории
+    // ни при каком числе потоков (T_N >= max_i t_i).
+    std::vector<double> run_times;
 #pragma omp parallel
     {
 #pragma omp for schedule(dynamic) nowait
         for (int i = 0; i < M; ++i)
         {
             now_run = i;
+            auto run_start = std::chrono::steady_clock::now();
             structure s = structure(hell, sequence.length(), "test", pairset1);
             s.run_with_pairs(traj, traj, i == 0);
-            if (see)
-            {
+            double run_sec = std::chrono::duration<double>(
+                                 std::chrono::steady_clock::now() - run_start)
+                                 .count();
 #pragma omp critical(io)
-                std::cout << "run #" << i << "\n";
+            {
+                run_times.push_back(run_sec);
+                if (see)
+                    // std::endl, а не "\n": принудительный flush, чтобы прогресс
+                    // был виден сразу, а не пачкой в конце (важно при редиректе вывода)
+                    std::cout << "run #" << i << "  (" << run_sec << " s)" << std::endl;
             }
         }
         // Сливаем пространство состояний потока в общий список
@@ -516,6 +528,28 @@ int main(int argc, char *argv[])
     }
     // Дальнейшая пост-обработка работает с объединённым списком состояний
     foldings_list = merged_foldings_list;
+
+    // Статистика длительности траекторий
+    if (!run_times.empty())
+    {
+        std::vector<double> rt = run_times;
+        std::sort(rt.begin(), rt.end());
+        double sum = 0.0;
+        for (double v : rt)
+            sum += v;
+        std::cout << "\nTrajectory times (s): min = " << rt.front()
+                  << "  median = " << rt[rt.size() / 2]
+                  << "  mean = " << (sum / rt.size())
+                  << "  max = " << rt.back()
+                  << "  (самая долгая = " << (sum > 0 ? rt.back() / sum * 100 : 0)
+                  << "% всей работы)\n";
+        // Суммарная CPU-работа. Сравнение этого числа при 1 и N потоках
+        // показывает, растёт ли объём работы от распараллеливания
+        // (дублирование thread_local-кэшей) или работа та же, но ядра
+        // просто медленнее под нагрузкой (частота, HT, память).
+        std::cout << "Total CPU work = " << sum
+                  << " s  (сравни с wall time: wall * потоки / CPU work = эффективность ядер)\n";
+    }
     auto global_end = std::chrono::high_resolution_clock::now();
     auto global_duration = std::chrono::duration_cast<std::chrono::seconds>(global_end - global_start);
     into_log_global_time(global_duration);
