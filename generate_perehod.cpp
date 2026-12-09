@@ -9,9 +9,12 @@
 // ============================================================================
 // Энергия состояния детерминированно зависит ТОЛЬКО от маски пар
 // (heliset/pairset и конфигурация фиксированы на протяжении запуска),
-// поэтому энергии кэшируются глобально (globals.cpp: energy_cache).
-// Кэш общий для всех M прогонов и всех состояний — каждая уникальная
-// маска считается ровно один раз за весь запуск.
+// поэтому энергии кэшируются глобально (globals.cpp: energy_cache_shared).
+// Кэш общий для всех потоков, всех M прогонов и всех состояний — каждая
+// уникальная маска считается ровно один раз за весь запуск процесса.
+// Промах: тяжёлый foldings строится БЕЗ удержания блокировки сегмента;
+// гонка двух потоков на одну маску безвредна (значение детерминировано,
+// emplace оставит одну запись).
 // ВНИМАНИЕ: кэш валиден, пока в процессе используется один heliset/pairset
 // для моделирования (сейчас это так: симуляция идёт только на "hell").
 // ============================================================================
@@ -20,13 +23,14 @@ static double get_state_energy(const std::vector<bool> &mask,
                                std::shared_ptr<pairset> ps)
 {
     StateKey key = make_state_key(mask);
-    auto it = energy_cache.find(key);
-    if (it != energy_cache.end())
-        return it->second;
+    double e;
+    if (energy_cache_shared.find(key, e))
+        return e;
 
+    // Промах — вычисляем вне блокировки (дорогая операция)
     foldings temp_state(mask, hs, ps);
-    double e = temp_state.folding_energy;
-    energy_cache.emplace(std::move(key), e);
+    e = temp_state.folding_energy;
+    energy_cache_shared.insert(key, e);
     return e;
 }
 

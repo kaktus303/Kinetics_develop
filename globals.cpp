@@ -1,14 +1,23 @@
 // globals.cpp
 #include "globals.hpp"
 #include <chrono>
+#include <iostream>
+#ifdef _OPENMP
+#include <omp.h>
+#endif
 // Здесь создаём сам объект
 thread_local std::map<std::vector<int>, std::shared_ptr<loop>> loops_list;
 thread_local std::vector<std::shared_ptr<foldings>> foldings_list;
 thread_local std::unordered_map<StateKey, int, StateKeyHash, StateKeyEqual> state_map;
-thread_local std::unordered_map<StateKey, std::vector<bool>, StateKeyHash, StateKeyEqual> helix_cache;
-// Кэш энергий состояний (см. generate_perehod.cpp). При -O2 экономит
-// основную часть конструирований временных foldings.
-thread_local std::unordered_map<StateKey, double, StateKeyHash, StateKeyEqual> energy_cache;
+// Общие шардированные кэши (одни на процесс, все потоки работают с ними
+// через shared_lock/unique_lock — см. globals.hpp).
+// Раньше были thread_local: каждый поток дублировал один и тот же
+// справочник, суммарный footprint рос пропорционально числу потоков и
+// выталкивал рабочие данные из LLC — главная причина просадки
+// масштабирования. Дублирование было бессмысленным: значения
+// детерминированы и неизменны после вставки.
+ShardedCache<double> energy_cache_shared;
+ShardedCache<std::vector<bool>> helix_cache_shared;
 // Общие структуры для слияния результатов потоков
 std::vector<std::shared_ptr<foldings>> merged_foldings_list;
 std::unordered_map<StateKey, int, StateKeyHash, StateKeyEqual> merged_state_map;
@@ -70,18 +79,18 @@ int get_index_with_pairs(std::shared_ptr<foldings> f, std::vector<int> not_now_p
     if (it != state_map.end())
         return it->second;
 
-    // === НОВОЕ: проверяем кэш helices ===
-    auto cache_it = helix_cache.find(key);
-    if (cache_it != helix_cache.end())
+    // === проверяем общий кэш helices ===
+    std::vector<bool> cached_exists;
+    if (helix_cache_shared.find(key, cached_exists))
     {
         // Используем уже готовый exists_helices
-        f->exists = cache_it->second;
+        f->exists = std::move(cached_exists);
     }
     else
     {
-        // Первый раз — делаем реконструкцию и сохраняем в кэш
+        // Первый раз — делаем реконструкцию (вне блокировки) и сохраняем
         f->exists = f->reconstruct_helices_from_bool(f->pairset1);
-        helix_cache[key] = f->exists;
+        helix_cache_shared.insert(key, f->exists);
     }
 
     f->generate_perehods_with_pairs();
@@ -242,8 +251,9 @@ int get_or_create_state(const std::vector<bool> &next_mask, std::vector<int> not
     state_map[key] = new_idx;
 
     // Энергия этого состояния уже посчитана в конструкторе —
-    // кладём в кэш, чтобы соседние состояния не пересчитывали её заново
-    energy_cache[key] = new_f->folding_energy;
+    // кладём в общий кэш, чтобы соседние состояния (и другие потоки)
+    // не пересчитывали её заново
+    energy_cache_shared.insert(key, new_f->folding_energy);
 
     return new_idx;
 }
@@ -256,6 +266,13 @@ int get_or_create_state(const std::vector<bool> &next_mask, std::vector<int> not
 // ============================================================================
 void merge_thread_foldings()
 {
+    // Диагностика потокового footprint: сколько уникальных состояний и петель
+    // накопил этот поток. Вызывается внутри critical — вывод не перемешается.
+#ifdef _OPENMP
+    std::cout << "[thread " << omp_get_thread_num() << "]"
+              << " состояний foldings_list: " << foldings_list.size()
+              << ", loops_list: " << loops_list.size() << "\n";
+#endif
     for (auto &f : foldings_list)
     {
         StateKey key = make_state_key(f->exists_pairs);
@@ -276,4 +293,44 @@ void merge_thread_foldings()
             dst->livetime += f->livetime;
         }
     }
+}
+
+// ============================================================================
+// Статистика общих шардированных кэшей: размеры, грубая оценка памяти,
+// hit-rate. Оценка памяти: на запись unordered_map в libstdc++ уходит
+// ~56 байт узла (next-указатель + хэш + pair<const K,V>) + доля bucket'ов
+// (~16 б) + куча ключа (8 б * слово) + куча значения (для vector<bool>).
+// Цифры ориентировочные — нужен порядок величин для сравнения с размером LLC.
+// ============================================================================
+void print_cache_stats()
+{
+    size_t e_entries = energy_cache_shared.size();
+    size_t h_entries = helix_cache_shared.size();
+    size_t key_words = energy_cache_shared.key_words_sample();
+    if (key_words == 0)
+        key_words = helix_cache_shared.key_words_sample();
+
+    size_t key_heap = key_words * 8;
+    double e_mb = e_entries * (56.0 + 16.0 + key_heap + 8.0) / (1024.0 * 1024.0);
+    // vector<bool> значение: бит на спираль; берём оценку 8 бит (1 байт) мин.
+    double h_mb = h_entries * (56.0 + 16.0 + key_heap + 16.0) / (1024.0 * 1024.0);
+
+    uint64_t e_hits = energy_cache_shared.hits.load(std::memory_order_relaxed);
+    uint64_t e_miss = energy_cache_shared.misses.load(std::memory_order_relaxed);
+    uint64_t h_hits = helix_cache_shared.hits.load(std::memory_order_relaxed);
+    uint64_t h_miss = helix_cache_shared.misses.load(std::memory_order_relaxed);
+
+    auto rate = [](uint64_t h, uint64_t m) -> double {
+        return (h + m) > 0 ? 100.0 * h / (h + m) : 0.0;
+    };
+
+    std::cout << "\n=== Общие кэши (один экземпляр на все потоки) ===\n"
+              << "energy_cache: " << e_entries << " записей, ~" << e_mb << " МБ"
+              << ", hit-rate = " << rate(e_hits, e_miss) << "%"
+              << " (hits = " << e_hits << ", misses = " << e_miss << ")\n"
+              << "helix_cache:  " << h_entries << " записей, ~" << h_mb << " МБ"
+              << ", hit-rate = " << rate(h_hits, h_miss) << "%"
+              << " (hits = " << h_hits << ", misses = " << h_miss << ")\n"
+              << "Сравнивай суммарные МБ с размером LLC процессора "
+                 "(i5-12500H: 18 МБ, i5-4460: 6 МБ)\n";
 }

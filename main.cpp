@@ -550,6 +550,8 @@ int main(int argc, char *argv[])
         std::cout << "Total CPU work = " << sum
                   << " s  (сравни с wall time: wall * потоки / CPU work = эффективность ядер)\n";
     }
+    // Размеры и hit-rate общих шардированных кэшей (диагностика footprint'а)
+    print_cache_stats();
     auto global_end = std::chrono::high_resolution_clock::now();
     auto global_duration = std::chrono::duration_cast<std::chrono::seconds>(global_end - global_start);
     into_log_global_time(global_duration);

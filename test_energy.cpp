@@ -310,8 +310,8 @@ static void run_case(const char *name, const std::string &seq,
     // Кэши зависят от модели энергии — чистим между случаями и между
     // переключениями модели!
     loops_list.clear();
-    energy_cache.clear();
-    helix_cache.clear();
+    energy_cache_shared.clear();
+    helix_cache_shared.clear();
 
     auto hs = std::make_shared<heliset>(seq);
     std::vector<bool> mask(hs->heliset_size, false);
@@ -435,8 +435,8 @@ static void run_all_cases()
                                          {5, 15, 'g', 'c'}, {6, 14, 'c', 'g'}, {7, 13, 'g', 'c'}});
         main_sequence = seq;
         loops_list.clear();
-        energy_cache.clear();
-        helix_cache.clear();
+        energy_cache_shared.clear();
+        helix_cache_shared.clear();
         auto hs = std::make_shared<heliset>(seq);
         int base = hs->heliset_size;
         hs->add_helix(2, 4, 16, 18, seq);
