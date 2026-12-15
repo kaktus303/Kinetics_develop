@@ -59,24 +59,13 @@ $(TARGET): $(OBJ)
 TEMPS := 25 30 37 45 50 55 60
 TEMP_DIRS := $(addprefix T,$(TEMPS))
 
-clean:
-	-rm -f $(OBJ) $(TARGET)
-	-rm -f output.txt
-	-rm -f logging.txt
-	-rm -f heliset.txt
-	-rm -f trajectory.txt
-	-rm -f run_info.txt
-	-rm -f heliset_result.txt
-	-rm -f pairset.txt
-	-rm -f rib_passed.txt
-	-rm -f poly_hist_interval_0.txt
-	-rm -f poly_hist_interval_1.txt
-	-rm -f poly_hist_interval_2.txt
-	-rm -f ribo_hist_interval_0.txt
-	-rm -f ribo_hist_interval_1.txt
-	-rm -f ribo_hist_interval_2.txt
-	# Папки с результатами серии запусков по температурам (T25, T30, ...)
-	-rm -rf $(TEMP_DIRS)
+# Полная очистка, включая все сохранённые серии экспериментов.
+clean: clean_work clean_temps
+	rm -f -- output.txt logging.txt heliset.txt trajectory.txt ribosome_trajectory.txt \
+		run_info.txt heliset_result.txt pairset.txt rib_passed.txt \
+		poly_hist_interval_[0-9]*.txt ribo_hist_interval_[0-9]*.txt
+	rm -f -- *.log bench_parallel_[0-9]*.csv openmp_comparison_M[0-9]*.csv perf.data perf.data.old
+	rm -rf -- results .ompcheck __pycache__
 
 # Удалить только температурные папки (сборка и текущие txt не трогаются)
 clean_temps:
@@ -85,7 +74,9 @@ clean_temps:
 clean_work:
 	-rm -f $(OBJ) $(TARGET)
 
-rebuild: clean all
+# Пересборка сохраняет результаты экспериментов.
+rebuild: clean_work
+	$(MAKE) all
 
 # ======= Отладка =======
 run: $(TARGET)
