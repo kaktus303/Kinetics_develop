@@ -245,10 +245,9 @@ static double internal_lenght_energy(int lenght)
 // Штраф за асимметрию внутренней петли (C: dop_S_I)
 static double asymmetry_gain(int n_min, int n_max)
 {
-    static const int fun[4] = {4, 3, 2, 1};
     int ind = std::min(60, n_max - n_min);
     int num = std::min(3, n_min - 1);
-    return -std::min(30, ind * fun[num]);
+    return -std::min(30, ind * Asymmetry[num]);
 }
 
 // ===================== ТЕРМИНАЛЬНЫЕ МИСМАТЧИ / ВИСЯЧИЕ КОНЦЫ =====================

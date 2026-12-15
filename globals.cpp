@@ -1,6 +1,10 @@
 // globals.cpp
 #include "globals.hpp"
 #include <chrono>
+#include <sstream>
+#include <stdexcept>
+#include <set>
+#include "constants.h"
 #include <iostream>
 #ifdef _OPENMP
 #include <omp.h>
@@ -183,6 +187,41 @@ void normalize(std::map<std::string, double> &codon_multipliers)
         val /= sum;
     }
 }
+namespace
+{
+struct EnergyRow
+{
+    int *values;
+    size_t size;
+};
+
+std::map<std::string, EnergyRow> energy_rows()
+{
+    using namespace GlobalConstants;
+    std::map<std::string, EnergyRow> rows;
+    rows["harpi_G"] = {harpi_G, std::size(harpi_G)};
+    rows["bulge_G"] = {bulge_G, std::size(bulge_G)};
+    rows["inter_G"] = {inter_G, std::size(inter_G)};
+    rows["Asymmetry"] = {Asymmetry, std::size(Asymmetry)};
+    const char *pairs[] = {"AU", "CG", "UG", "GU", "UA", "GC"};
+    for (int i = 0; i < 6; ++i)
+        rows[std::string("FreeEnergy.") + pairs[i]] = {FreeEnergy + 6 * i, 6};
+    rows["FreeEnergy.other"] = {FreeEnergy + 36, 1};
+
+    const std::string bases = "ACGU";
+    for (int i = 0; i < 4; ++i)
+        for (int j = 0; j < 4; ++j)
+        {
+            const std::string pair = bases.substr(i, 1) + bases[j];
+            rows["Dangl_5_EndGain." + pair] = {Dangl_5_EndGain[i][j], 4};
+            rows["Dangl_3_EndGain." + pair] = {Dangl_3_EndGain[i][j], 4};
+            for (int k = 0; k < 4; ++k)
+                rows["MismatchGain." + pair + bases[k]] = {MismatchGain[i][j][k], 4};
+        }
+    return rows;
+}
+}
+
 void loadConfig(const std::string &filename)
 {
     std::ifstream file(filename);
@@ -192,10 +231,40 @@ void loadConfig(const std::string &filename)
         return;
     }
 
+    const auto rows = energy_rows();
+    std::set<std::string> seen;
+    size_t line_number = 0;
     std::string line;
     while (std::getline(file, line))
     {
+        ++line_number;
         line = trim(line);
+        if (line.rfind("energy.", 0) == 0)
+        {
+            const auto sep = line.find_first_of("=:");
+            const auto key = trim(line.substr(0, sep));
+            const auto where = filename + ":" + std::to_string(line_number) + " " + key;
+            const auto it = rows.find(key.substr(7));
+            if (sep == std::string::npos || it == rows.end())
+                throw std::runtime_error(where + " — неизвестная строка или нет разделителя");
+            if (!seen.insert(key).second)
+                throw std::runtime_error(where + " — повтор строки");
+            const auto &row = it->second;
+            std::istringstream input(line.substr(sep + 1));
+            std::string token;
+            size_t n = 0;
+            while (input >> token && token.front() != '#')
+            {
+                int value;
+                std::istringstream number(token);
+                if (n == row.size || !(number >> value) || !number.eof())
+                    throw std::runtime_error(where + " — лишнее или неверное значение " + token);
+                row.values[n++] = value;
+            }
+            if (n != row.size)
+                throw std::runtime_error(where + " — ожидается чисел: " + std::to_string(row.size));
+            continue;
+        }
 
         // Пропускаем пустые строки и комментарии
         if (line.empty() || line[0] == '#')

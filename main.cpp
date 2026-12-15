@@ -320,7 +320,7 @@ int main(int argc, char *argv[])
 
     // std::vector<double> rib_graph(graph_step, -500);
     // =========================Обработка Флагов=========================
-    clear_files();
+
     main_sequence = "ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucggugguucaguccacucaggccuacca";
     M = 100;
     Teta = 5;
@@ -426,7 +426,16 @@ int main(int argc, char *argv[])
                 std::cerr << "Ошибка: после -energy должно быть old или new." << std::endl;
         }
     }
-    loadConfig("config.txt");
+    try
+    {
+        loadConfig("config.txt");
+    }
+    catch (const std::exception &error)
+    {
+        std::cerr << "Ошибка конфигурации: " << error.what() << '\n';
+        return 1;
+    }
+    clear_files();
     std::ofstream file("run_info.txt", std::ios::app);
     file << "Seq = " << main_sequence << "\nM = " << M << "\nTime = " << Teta;
     file << "\nTemperature = " << T_celsius << " C (" << T << " K)"

@@ -93,3 +93,130 @@ GAG: 27.8
 GGG: 6.7
 
 # и так далее
+
+# Энергетические таблицы. Значения в десятых долях ккал/моль.
+# Можно переопределить отдельные строки. Пропущенные берутся из constants.h.
+# Строка задаётся целиком, целые числа разделяются пробелами.
+# Стекинг (new). Суффикс — внешняя пара, столбцы — внутренняя.
+#                            AU CG UG GU UA GC
+energy.FreeEnergy.AU          =   9  21   7   5   9  17
+energy.FreeEnergy.CG          =  18  29  15  15  17  20
+energy.FreeEnergy.UG          =   7  13   5   6   5  15
+energy.FreeEnergy.GU          =   5  19   5   5   7  15
+energy.FreeEnergy.UA          =  11  23   5   7   9  18
+energy.FreeEnergy.GC          =  23  34  19  13  21  29
+energy.FreeEnergy.other       =   0
+
+# Длина петли от 0. Шпилька (обе модели), выпячивание и внутренняя петля (new).
+# Для длин от 10, 6 и 7 соответственно действуют прежние формулы экстраполяции.
+energy.harpi_G                = 100 100 100  45  55  49  51  52  55  58  59
+energy.bulge_G                = 100  39  31  35  42  48
+energy.inter_G                = 100  39  41  45  49  53  57
+
+# Dangl_5_EndGain (new). Суффикс — пара, столбцы — висячий нуклеотид.
+# Порядок столбцов A C G U
+energy.Dangl_5_EndGain.AA     =   0   0   0   0
+energy.Dangl_5_EndGain.AC     =   0   0   0   0
+energy.Dangl_5_EndGain.AG     =   0   0   0   0
+energy.Dangl_5_EndGain.AU     =   3   3   4   2
+energy.Dangl_5_EndGain.CA     =   0   0   0   0
+energy.Dangl_5_EndGain.CC     =   0   0   0   0
+energy.Dangl_5_EndGain.CG     =   5   3   2   1
+energy.Dangl_5_EndGain.CU     =   0   0   0   0
+energy.Dangl_5_EndGain.GA     =   0   0   0   0
+energy.Dangl_5_EndGain.GC     =   2   3   0   0
+energy.Dangl_5_EndGain.GG     =   0   0   0   0
+energy.Dangl_5_EndGain.GU     =   2   2   2   2
+energy.Dangl_5_EndGain.UA     =   3   1   2   2
+energy.Dangl_5_EndGain.UC     =   0   0   0   0
+energy.Dangl_5_EndGain.UG     =   2   2   2   2
+energy.Dangl_5_EndGain.UU     =   0   0   0   0
+
+# Dangl_3_EndGain (new). Суффикс — пара, столбцы — висячий нуклеотид.
+# Порядок столбцов A C G U
+energy.Dangl_3_EndGain.AA     =   0   0   0   0
+energy.Dangl_3_EndGain.AC     =   0   0   0   0
+energy.Dangl_3_EndGain.AG     =   0   0   0   0
+energy.Dangl_3_EndGain.AU     =   8   5   8   6
+energy.Dangl_3_EndGain.CA     =   0   0   0   0
+energy.Dangl_3_EndGain.CC     =   0   0   0   0
+energy.Dangl_3_EndGain.CG     =  17   8  17  12
+energy.Dangl_3_EndGain.CU     =   0   0   0   0
+energy.Dangl_3_EndGain.GA     =   0   0   0   0
+energy.Dangl_3_EndGain.GC     =  11   4  13   6
+energy.Dangl_3_EndGain.GG     =   0   0   0   0
+energy.Dangl_3_EndGain.GU     =   8   5   8   6
+energy.Dangl_3_EndGain.UA     =   7   1   7   1
+energy.Dangl_3_EndGain.UC     =   0   0   0   0
+energy.Dangl_3_EndGain.UG     =  12   4  12   6
+energy.Dangl_3_EndGain.UU     =   0   0   0   0
+
+# MismatchGain (обе модели). Суффикс задаёт первые три индекса, столбцы — четвёртый.
+# Порядок столбцов A C G U
+energy.MismatchGain.AAA       =   0   0   0   0
+energy.MismatchGain.AAC       =   0   0   0   0
+energy.MismatchGain.AAG       =   0   0   0   0
+energy.MismatchGain.AAU       =   0   0   0   0
+energy.MismatchGain.ACA       =   0   0   0   0
+energy.MismatchGain.ACC       =   0   0   0   0
+energy.MismatchGain.ACG       =   0   0   0   0
+energy.MismatchGain.ACU       =   0   0   0   0
+energy.MismatchGain.AGA       =   0   0   0   0
+energy.MismatchGain.AGC       =   0   0   0   0
+energy.MismatchGain.AGG       =   0   0   0   0
+energy.MismatchGain.AGU       =   0   0   0   0
+energy.MismatchGain.AUA       =   8  10  10  10
+energy.MismatchGain.AUC       =   7   7   7   7
+energy.MismatchGain.AUG       =   8  10  10  10
+energy.MismatchGain.AUU       =   8   8   8   8
+energy.MismatchGain.CAA       =   0   0   0   0
+energy.MismatchGain.CAC       =   0   0   0   0
+energy.MismatchGain.CAG       =   0   0   0   0
+energy.MismatchGain.CAU       =   0   0   0   0
+energy.MismatchGain.CCA       =   0   0   0   0
+energy.MismatchGain.CCC       =   0   0   0   0
+energy.MismatchGain.CCG       =   0   0   0   0
+energy.MismatchGain.CCU       =   0   0   0   0
+energy.MismatchGain.CGA       =  19  20  19  19
+energy.MismatchGain.CGC       =  10  11  10   8
+energy.MismatchGain.CGG       =  19  19  19  19
+energy.MismatchGain.CGU       =  14  15  14  12
+energy.MismatchGain.CUA       =   0   0   0   0
+energy.MismatchGain.CUC       =   0   0   0   0
+energy.MismatchGain.CUG       =   0   0   0   0
+energy.MismatchGain.CUU       =   0   0   0   0
+energy.MismatchGain.GAA       =   0   0   0   0
+energy.MismatchGain.GAC       =   0   0   0   0
+energy.MismatchGain.GAG       =   0   0   0   0
+energy.MismatchGain.GAU       =   0   0   0   0
+energy.MismatchGain.GCA       =  11  13  13  13
+energy.MismatchGain.GCC       =  11   6   6   5
+energy.MismatchGain.GCG       =  16  15  14  15
+energy.MismatchGain.GCU       =   8   8   8   7
+energy.MismatchGain.GGA       =   0   0   0   0
+energy.MismatchGain.GGC       =   0   0   0   0
+energy.MismatchGain.GGG       =   0   0   0   0
+energy.MismatchGain.GGU       =   0   0   0   0
+energy.MismatchGain.GUA       =   8  10  10  10
+energy.MismatchGain.GUC       =   7   7   7   7
+energy.MismatchGain.GUG       =   8  10  10  10
+energy.MismatchGain.GUU       =   8   8   8   8
+energy.MismatchGain.UAA       =  10   8  11   9
+energy.MismatchGain.UAC       =   7   6   3   5
+energy.MismatchGain.UAG       =  11   9  12   9
+energy.MismatchGain.UAU       =   3   6   3   5
+energy.MismatchGain.UCA       =   0   0   0   0
+energy.MismatchGain.UCC       =   0   0   0   0
+energy.MismatchGain.UCG       =   0   0   0   0
+energy.MismatchGain.UCU       =   0   0   0   0
+energy.MismatchGain.UGA       =  14  14  15  14
+energy.MismatchGain.UGC       =   8   8   6   6
+energy.MismatchGain.UGG       =  15  14  14  14
+energy.MismatchGain.UGU       =   8  10   8   8
+energy.MismatchGain.UUA       =   0   0   0   0
+energy.MismatchGain.UUC       =   0   0   0   0
+energy.MismatchGain.UUG       =   0   0   0   0
+energy.MismatchGain.UUU       =   0   0   0   0
+
+# Штраф за асимметрию (new), меньшая сторона 1, 2, 3, 4 и более.
+energy.Asymmetry = 4 3 2 1

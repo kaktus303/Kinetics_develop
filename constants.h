@@ -60,7 +60,9 @@ namespace GlobalConstants
     inline constexpr int minloop = 3;
     inline constexpr int min_energy = 1;
     inline constexpr int min_stack = 1;   // min paired nucleotides in structure
-    inline constexpr int FreeEnergy[37] = /* Turner D.H. and Sugimoto N. (1988)	*/
+    // Заполняются из config.txt до запуска OpenMP. Ниже значения по умолчанию.
+    inline int Asymmetry[4] = {4, 3, 2, 1};
+    inline int FreeEnergy[37] = /* Turner D.H. and Sugimoto N. (1988)	*/
         {
             /* RNA structure prediction				*/
             /* Ann.Rev.Biophys.Biophys.Chem. 17,	*/
@@ -86,7 +88,7 @@ namespace GlobalConstants
             /*CU*/ /*CG*/ /*CG*/ /*CU*/ /*CA*/ /*CC*/
             0                                  /* No complementarity */
     };
-    inline constexpr int harpi_G[] = {
+    inline int harpi_G[] = {
         /* Jaeger J.A., Turner D.H., Zuker M. PNAS */
         /*       (1989), v. 86, pp. 7706-7710      */
         100,
@@ -105,7 +107,7 @@ namespace GlobalConstants
     // Jaeger 1989; значения БЕЗ учёта стекинга через выпячивание
     // (стекинг для 1-нт выпячивания добавляется отдельно).
     // Используются индексы 0..5, дальше — log-формула (см. bulge_lenght_energy).
-    inline constexpr int bulge_G[] = {
+    inline int bulge_G[] = {
         /* Jaeger J.A., Turner D.H., Zuker M. PNAS (1989), v. 86, pp. 7706-7710 */
         100,
         39,
@@ -115,7 +117,7 @@ namespace GlobalConstants
         48,
     };
     // Энтропия внутренней петли, 0.1 ккал/моль (индексы 0..6, дальше log-формула)
-    inline constexpr int inter_G[] = {
+    inline int inter_G[] = {
         /* Jaeger J.A., Turner D.H., Zuker M. PNAS (1989), v. 86, pp. 7706-7710 */
         100,
         39,
@@ -128,7 +130,7 @@ namespace GlobalConstants
     // Висячие концы (dangling ends), 0.1 ккал/моль.
     // Порядок индексов: [нуклеотид пары][партнёр по паре][висячий нуклеотид]
     // (как в enrules.h / FillHel программы AskDesign)
-    inline constexpr int Dangl_5_EndGain[4][4][4] = {
+    inline int Dangl_5_EndGain[4][4][4] = {
         // 5' висячий конец:        X
         //                       5'-X A...   (X свисает с 5' стороны пары A-U)
         //                           U
@@ -141,7 +143,7 @@ namespace GlobalConstants
         {/*XU*/ {3, 1, 2, 2}, /*XU*/ {0, 0, 0, 0}, /*XU*/ {2, 2, 2, 2}, /*XU*/ {0, 0, 0, 0}},
         /* A*/ /* C*/ /* G*/ /* U*/
     };
-    inline constexpr int Dangl_3_EndGain[4][4][4] = {
+    inline int Dangl_3_EndGain[4][4][4] = {
         // 3' висячий конец:         A X-5'   (X свисает с 3' стороны пары A-U)
         //                           U
         {/*AX*/ {0, 0, 0, 0}, /*AX*/ {0, 0, 0, 0}, /*AX*/ {0, 0, 0, 0}, /*AX*/ {8, 5, 8, 6}},
@@ -167,7 +169,7 @@ namespace GlobalConstants
     // кинетике 3'-конец растёт, поэтому по умолчанию выключено; включайте
     // для сравнения со статическими структурами полной длины.
     inline constexpr bool use_exterior_energy = false;
-    inline constexpr int MismatchGain[4][4][4][4] =
+    inline int MismatchGain[4][4][4][4] =
         {   // order of INDEXES:
             //        1	   3
             //         \  /
