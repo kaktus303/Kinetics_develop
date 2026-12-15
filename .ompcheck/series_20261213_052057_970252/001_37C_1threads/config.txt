@@ -1,0 +1,96 @@
+# Основные параметры симуляции
+
+# Последовательность нуклеотидов
+main_sequence = AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCGCGCAAAGCGCGCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+# Время можедирования
+Teta = 0.1
+# Колличество запусков
+M = 2
+# Колличество точек на графике
+graph_step = 300
+
+# Параметры рибосомы
+
+# Скорость рибосомы
+ribo_speed = 60.0
+# Колличество нуклеотидов, которые закрывает рибосома
+ribo_footprint = 30
+# Множитель для прохождения спаренных нуклеотидов
+slow_ribosome_mult = 0.01
+
+# Константы скоростей
+
+# Скорость роста цепи 
+k_gr = -1.0
+# Множитель для движения при наличии якорной шпильки
+slow_grow_mult = 0.07
+
+# Множители для рибосомы при прохождении соответствующего кодона
+
+UUU: 13.3
+UCU: 11.0
+UAU: 7.4
+UGU: 2.3
+UUC: 22.8
+UCC: 21.5
+UAC: 14.7
+UGC: 4.1
+UUA: 5.1
+UCA: 8.2
+UAA: 1.7
+UGA: 0.5
+UUG: 19.6
+UCG: 7.6
+UAG: 1.0
+UGG: 14.1
+CUU: 16.6
+CCU: 11.3
+CAU: 6.7
+CGU: 13.7
+CUC: 21.8
+CCC: 9.7
+CAC: 14.2
+CGC: 25.0
+CUA: 5.8
+CCA: 16.9
+CAA: 13.0
+CGA: 6.6
+CUG: 27.7
+CCG: 10.4
+CAG: 20.7
+CGG: 4.9
+AUU: 21.8
+ACU: 12.6
+AAU: 10.9
+AGU: 4.9
+AUC: 34.2
+ACC: 32.6
+AAC: 21.8
+AGC: 10.3
+AUA: 1.8
+ACA: 7.6
+AAA: 13.8
+AGA: 2.2
+AUG: 22.2
+ACG: 8.8
+AAG: 20.9
+AGG: 3.2
+GUU: 20.8
+GCU: 25.5
+GAU: 33.0
+GGU: 24.3
+GUC: 22.2
+GCC: 27.2
+GAC: 26.4
+GGC: 34.1
+GUA: 8.1
+GCA: 31.4
+GAA: 35.8
+GGA: 15.2
+GUG: 29.0
+GCG: 23.2
+GAG: 27.8
+GGG: 6.7
+
+# и так далее
+temperature = 37.0

@@ -501,7 +501,8 @@ int main(int argc, char *argv[])
     // ускорение: время запуска не может быть меньше самой долгой траектории
     // ни при каком числе потоков (T_N >= max_i t_i).
     std::vector<double> run_times;
-#pragma omp parallel
+    long long out_of_range_checks = 0;
+#pragma omp parallel reduction(+:out_of_range_checks)
     {
 #pragma omp for schedule(dynamic) nowait
         for (int i = 0; i < M; ++i)
@@ -510,6 +511,7 @@ int main(int argc, char *argv[])
             auto run_start = std::chrono::steady_clock::now();
             structure s = structure(hell, sequence.length(), "test", pairset1);
             s.run_with_pairs(traj, traj, i == 0);
+            out_of_range_checks += s.out_of_range_checks;
             double run_sec = std::chrono::duration<double>(
                                  std::chrono::steady_clock::now() - run_start)
                                  .count();
@@ -527,6 +529,8 @@ int main(int argc, char *argv[])
         merge_thread_foldings();
     }
     // Дальнейшая пост-обработка работает с объединённым списком состояний
+    if (out_of_range_checks)
+        std::cout << "check_exist_pair massive out: " << out_of_range_checks << "\n";
     foldings_list = merged_foldings_list;
 
     // Статистика длительности траекторий

@@ -38,7 +38,7 @@ extern double slow_ribosome_mult;
 extern std::vector<std::vector<double>> poly_hists_global;
 extern std::map<std::string, double> codon_multipliers;
 extern double default_codon_mult;
-extern int global_iter;
+extern long long global_iter;
 extern thread_local int now_run;
 
 using StateKey = std::vector<uint64_t>;
@@ -63,6 +63,17 @@ struct StateKeyEqual {
 StateKey make_state_key(const std::vector<bool>& exists_pairs);
 StateKey make_state_key(const std::vector<int>& exists_pairs);
 
+// Быстрые версии БЕЗ выделения памяти: заполняют переиспользуемый
+// thread_local буфер и возвращают ссылку на него. Для горячего пути
+// (миллионы вызовов на прогон — heap-аллокация на каждый вызов была
+// заметной статьёй расходов).
+// ВНИМАНИЕ: буфер перезаписывается следующим вызовом! Если ключ нужен
+// ПОСЛЕ операций, которые сами могут вызвать make_state_key_tl
+// (например, конструирование foldings -> generate_perehods -> get_state_energy),
+// сначала сделайте копию: StateKey key_copy = key;
+const StateKey& make_state_key_tl(const std::vector<bool>& exists_pairs);
+const StateKey& make_state_key_tl(const std::vector<int>& exists_pairs);
+
 extern thread_local std::unordered_map<StateKey, int, StateKeyHash, StateKeyEqual> state_map;
 
 // ====================== ОБЩИЕ ШАРДИРОВАННЫЕ КЭШИ ======================
@@ -86,12 +97,13 @@ struct ShardedCache
     {
         mutable std::shared_mutex mtx;
         std::unordered_map<StateKey, V, StateKeyHash, StateKeyEqual> map;
+        // Счётчики — НА cache-линии своего сегмента: глобальные счётчики
+        // на всех потоках были бы точкой false sharing при каждом обращении.
+        std::atomic<uint64_t> hits{0};
+        std::atomic<uint64_t> misses{0};
     };
 
     Shard shards[CACHE_SHARDS];
-    // Статистика обращений (relaxed: нужен порядок величин, не точность)
-    std::atomic<uint64_t> hits{0};
-    std::atomic<uint64_t> misses{0};
 
     size_t shard_index(const StateKey &key) const
     {
@@ -108,11 +120,11 @@ struct ShardedCache
             if (it != shard.map.end())
             {
                 out = it->second;
-                hits.fetch_add(1, std::memory_order_relaxed);
+                shard.hits.fetch_add(1, std::memory_order_relaxed);
                 return true;
             }
         }
-        misses.fetch_add(1, std::memory_order_relaxed);
+        shard.misses.fetch_add(1, std::memory_order_relaxed);
         return false;
     }
 
@@ -130,9 +142,25 @@ struct ShardedCache
         {
             std::unique_lock<std::shared_mutex> lock(shard.mtx);
             shard.map.clear();
+            shard.hits.store(0, std::memory_order_relaxed);
+            shard.misses.store(0, std::memory_order_relaxed);
         }
-        hits.store(0, std::memory_order_relaxed);
-        misses.store(0, std::memory_order_relaxed);
+    }
+
+    uint64_t hits_total() const
+    {
+        uint64_t t = 0;
+        for (auto &shard : shards)
+            t += shard.hits.load(std::memory_order_relaxed);
+        return t;
+    }
+
+    uint64_t misses_total() const
+    {
+        uint64_t t = 0;
+        for (auto &shard : shards)
+            t += shard.misses.load(std::memory_order_relaxed);
+        return t;
     }
 
     size_t size() const
@@ -183,10 +211,10 @@ extern double ribo_speed;      // скорость рибосомы в нукл�
 extern int    ribo_footprint;  // сколько нуклеотидов перекрывает рибосома (обычно 3)
 extern double slow_grow_mult;
 int get_index(std::shared_ptr<foldings> f, std::vector<int> not_now_helices);
-int get_index_with_pairs(std::shared_ptr<foldings> f, std::vector<int> not_now_pairs);
+int get_index_with_pairs(std::shared_ptr<foldings> f, const std::vector<int> &not_now_pairs);
 void loadConfig(const std::string& filename);
-int get_or_create_state(const std::vector<bool>& next_mask, std::vector<int> not_now_pairs,
-                        std::shared_ptr<heliset> hs, std::shared_ptr<pairset> ps);
+int get_or_create_state(const std::vector<bool>& next_mask, const std::vector<int> &not_now_pairs,
+                        const std::shared_ptr<heliset> &hs, const std::shared_ptr<pairset> &ps);
 
 // ====================== СЛИЯНИЕ РЕЗУЛЬТАТОВ ПОТОКОВ ======================
 // Общий (shared) список состояний после параллельной секции.

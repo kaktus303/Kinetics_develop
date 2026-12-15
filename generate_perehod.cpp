@@ -22,12 +22,15 @@ static double get_state_energy(const std::vector<bool> &mask,
                                std::shared_ptr<heliset> hs,
                                std::shared_ptr<pairset> ps)
 {
-    StateKey key = make_state_key(mask);
+    const StateKey &key_ref = make_state_key_tl(mask);
     double e;
-    if (energy_cache_shared.find(key, e))
+    if (energy_cache_shared.find(key_ref, e))
         return e;
 
-    // Промах — вычисляем вне блокировки (дорогая операция)
+    // Промах — вычисляем вне блокировки (дорогая операция). Конструктор
+    // foldings сам по себе make_state_key_tl не вызывает (рекурсии нет:
+    // generate_perehods у temp_state не вызывается), но копия дешевле страховки.
+    StateKey key = key_ref;
     foldings temp_state(mask, hs, ps);
     e = temp_state.folding_energy;
     energy_cache_shared.insert(key, e);
@@ -119,7 +122,7 @@ void foldings::generate_perehods_with_pairs()
     }
 }
 
-void foldings::make_now_perehods_with_pairs(std::vector<int> not_now_pairs)
+void foldings::make_now_perehods_with_pairs(const std::vector<int> &not_now_pairs)
 {
     now_perehody.clear();
     now_consts.clear();
@@ -127,8 +130,11 @@ void foldings::make_now_perehods_with_pairs(std::vector<int> not_now_pairs)
 
     const int P = static_cast<int>(exists_pairs.size());
 
-    // Битовая маска заблокированных пар вместо O(P*B) проверок с копиями
-    std::vector<char> blocked(P, 0);
+    // Битовая маска заблокированных пар вместо O(P*B) проверок с копиями.
+    // Буфер переиспользуемый thread_local — функция вызывается на каждом
+    // шаге Гиллеспи, аллокация здесь была бы миллиардной за прогон.
+    static thread_local std::vector<char> blocked;
+    blocked.assign(P, 0);
     for (int idx : not_now_pairs)
     {
         if (idx >= 0 && idx < P)

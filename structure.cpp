@@ -2,6 +2,7 @@
 #include "globals.hpp"
 #include <iostream>
 #include <fstream>
+#include <array>
 structure::structure(std::shared_ptr<heliset> in_heliset, int length,
                      const std::string &ID_val, std::shared_ptr<pairset> in_pairset)
     : ID(ID_val)
@@ -132,7 +133,7 @@ int structure::check_exist_pair(int l)
 {
     if (l > cur_length - 1)
     {
-        //std::cout << "check_exist_pair massive out\n";
+        ++out_of_range_checks; // Выводим общий итог после параллельной секции.
     }
     else
         for (int i = 0; i < pairset1->chained_pairs[l].size(); ++i)
@@ -155,12 +156,14 @@ double structure::check_ribosom_step(int rib_end, int cur_length, bool rib_init)
     if ((rib_end + 1 <= cur_length - 1) && rib_init)
     {
         // std::cout << "Проверка2";
-        std::vector<int> next_pairs;
+        // Фиксированный массив вместо vector — функция вызывается на каждом
+        // шаге Гиллеспи, heap-аллокация здесь недопустима.
+        std::array<int, 3> next_pairs;
         int sum = 0.0;
         for (int i = 0; i < 3; ++i)
         {
             int pair_val = check_exist_pair(rib_end + 1 + i);
-            next_pairs.push_back(pair_val);
+            next_pairs[i] = pair_val;
             sum += pair_val;
         }
 
@@ -170,14 +173,16 @@ double structure::check_ribosom_step(int rib_end, int cur_length, bool rib_init)
         }
         else
         {
-            std::vector<bool> new_exists = folding->exists_pairs;
+            // Переиспользуемый буфер маски (функция нерекурсивна — безопасно)
+            static thread_local std::vector<bool> tls_new_exists;
+            tls_new_exists = folding->exists_pairs;
             for (int i = 0; i < 3; ++i)
             {
                 if (next_pairs[i] != -1)
-                    new_exists[next_pairs[i]] = false;
+                    tls_new_exists[next_pairs[i]] = false;
             }
-            std::vector<int> not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
-            int now_index = get_or_create_state(new_exists, not_now_pairs, heliset1, pairset1);
+            const auto &not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
+            int now_index = get_or_create_state(tls_new_exists, not_now_pairs, heliset1, pairset1);
             // foldings temp_state(new_exists, heliset1, pairset1);
             k1 = k0 * exp((folding->folding_energy - foldings_list[now_index]->folding_energy - 2700) / RT);
         }
@@ -219,10 +224,11 @@ double structure::check_ribosom_step(int rib_end, int cur_length, bool rib_init)
         return 0.0;
     // return ribo_speed;
 }
-std::vector<int> structure::get_not_now_pairs(int cur_length, int rib_start, int rib_end)
+const std::vector<int> &structure::get_not_now_pairs(int cur_length, int rib_start, int rib_end)
 {
     // Результат зависит только от этой тройки параметров (pairset фиксирован),
-    // поэтому кэшируем: на большинстве шагов Гиллеспи окружение не меняется
+    // поэтому кэшируем: на большинстве шагов Гиллеспи окружение не меняется.
+    // Возвращаем const-ссылку на кэш — нулевые аллокации на горячем пути.
     if (cur_length == nnp_cache_cl && rib_start == nnp_cache_rs && rib_end == nnp_cache_re)
         return nnp_cache_result;
 
@@ -252,8 +258,8 @@ std::vector<int> structure::get_not_now_pairs(int cur_length, int rib_start, int
     nnp_cache_cl = cur_length;
     nnp_cache_rs = rib_start;
     nnp_cache_re = rib_end;
-    nnp_cache_result = result;
-    return result;
+    nnp_cache_result = std::move(result);
+    return nnp_cache_result;
 }
 double structure::check_grow_slow()
 {
@@ -298,16 +304,20 @@ double structure::make_next_state_perehod(double suma)
         int chosen_idx = chooseNextState(folding->now_consts);
         auto chosen_p = folding->now_perehody[chosen_idx];
 
-        // 2. Формируем маску для БУДУЩЕГО состояния
-        std::vector<bool> next_mask = folding->exists_pairs;
-        next_mask[chosen_p.target_index] = chosen_p.is_forming;
+        // 2. Формируем маску для БУДУЩЕГО состояния.
+        // Переиспользуемый буфер: на каждом шаге раньше выделялась куча.
+        // Буфер нерекурсивен (make_next_state_perehod не вызывается из
+        // get_or_create_state), поэтому thread_local здесь безопасен.
+        static thread_local std::vector<bool> tls_next_mask;
+        tls_next_mask = folding->exists_pairs;
+        tls_next_mask[chosen_p.target_index] = chosen_p.is_forming;
 
         // 3. Получаем список заблокированных пар для текущего момента
-        std::vector<int> not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
+        const auto &not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
         // std::cout << "\nNOT NOW PAIRS SIZE = " << not_now_pairs.size() << "\n";
 
         // 4. Пытаемся найти или создать состояние (передаем маску!)
-        index = get_or_create_state(next_mask, not_now_pairs, heliset1, pairset1);
+        index = get_or_create_state(tls_next_mask, not_now_pairs, heliset1, pairset1);
 
         // 5. Просто переключаем указатель на объект из глобального списка
         folding = foldings_list[index];
@@ -357,7 +367,7 @@ double structure::make_ribosome_move(double now_ribo_speed, double suma)
     {
         rib_end += 3;
         rib_start += 3;
-        std::vector<int> not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
+        const auto &not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
         // Состояние не меняется — обновляем доступные переходы только у текущего
         folding->make_now_perehods_with_pairs(not_now_pairs);
     }
@@ -372,7 +382,7 @@ double structure::make_ribosome_move(double now_ribo_speed, double suma)
         // foldings temp_state(new_exists, heliset1, pairset1);
         rib_end += 3;
         rib_start += 3;
-        std::vector<int> not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
+        const auto &not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
         index = get_or_create_state(new_exists, not_now_pairs, heliset1, pairset1);
 
         // 5. Просто переключаем указатель на объект из глобального списка
@@ -449,7 +459,7 @@ double structure::make_rna_grow(double suma)
         rib_start = -15;
         rib_end = 14;
     }
-    std::vector<int> not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
+    const auto &not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
     // Состояние не меняется — обновляем доступные переходы только у текущего
     folding->make_now_perehods_with_pairs(not_now_pairs);
     return LiveTime;

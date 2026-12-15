@@ -102,6 +102,6 @@ public:
     std::vector<bool> reconstruct_helices_from_bool(std::shared_ptr<pairset> ps);
     std::vector<loop> detect_all_loops(std::shared_ptr<pairset> ps);
     void generate_perehods_with_pairs();
-    void make_now_perehods_with_pairs(std::vector<int> not_now_pairs);
+    void make_now_perehods_with_pairs(const std::vector<int> &not_now_pairs);
     bool can_be_now_pairs(std::vector<int> not_now_pairs,std::vector<bool> buff_exists);
 };

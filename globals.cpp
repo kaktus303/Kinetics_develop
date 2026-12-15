@@ -28,7 +28,7 @@ int graph_step;
 int k_gr;
 double slow_ribosome_mult = 0.11;
 double slow_grow_mult = 0.01;
-int global_iter = 0;
+long long global_iter = 0;
 std::map<std::string, double> codon_multipliers;
 double default_codon_mult = 1.0;
 std::vector<double> rib_graph;
@@ -70,14 +70,63 @@ StateKey make_state_key(const std::vector<int> &exists_pairs)
         tmp[i] = (exists_pairs[i] != 0);
     return make_state_key(tmp);
 }
-int get_index_with_pairs(std::shared_ptr<foldings> f, std::vector<int> not_now_pairs)
+
+// ============================================================================
+// Быстрые версии без аллокаций: переиспользуемый thread_local буфер.
+// Правила использования — см. globals.hpp: буфер перезаписывается каждым
+// вызовом, поэтому на путях с последующим конструированием foldings
+// (которое внутри снова вызывает make_state_key_tl через get_state_energy)
+// копию ключа надо сделать ДО конструирования.
+// ============================================================================
+static thread_local StateKey tls_state_key;
+
+const StateKey &make_state_key_tl(const std::vector<bool> &exists_pairs)
 {
-    StateKey key = make_state_key(f->exists_pairs);
+    size_t num_bits = exists_pairs.size();
+    size_t num_words = (num_bits + 63) / 64;
+    if (tls_state_key.size() != num_words)
+        tls_state_key.assign(num_words, 0ULL);
+    else
+        std::fill(tls_state_key.begin(), tls_state_key.end(), 0ULL);
+
+    for (size_t i = 0; i < num_bits; ++i)
+    {
+        if (exists_pairs[i])
+            tls_state_key[i / 64] |= (1ULL << (i % 64));
+    }
+    return tls_state_key;
+}
+
+const StateKey &make_state_key_tl(const std::vector<int> &exists_pairs)
+{
+    size_t num_bits = exists_pairs.size();
+    size_t num_words = (num_bits + 63) / 64;
+    if (tls_state_key.size() != num_words)
+        tls_state_key.assign(num_words, 0ULL);
+    else
+        std::fill(tls_state_key.begin(), tls_state_key.end(), 0ULL);
+
+    for (size_t i = 0; i < num_bits; ++i)
+    {
+        if (exists_pairs[i] != 0)
+            tls_state_key[i / 64] |= (1ULL << (i % 64));
+    }
+    return tls_state_key;
+}
+
+int get_index_with_pairs(std::shared_ptr<foldings> f, const std::vector<int> &not_now_pairs)
+{
+    const StateKey &key_ref = make_state_key_tl(f->exists_pairs);
 
     // Сначала проверяем обычный кэш состояний
-    auto it = state_map.find(key);
+    auto it = state_map.find(key_ref);
     if (it != state_map.end())
         return it->second;
+
+    // Промах: дальше может последовать generate_perehods_with_pairs ->
+    // get_state_energy -> make_state_key_tl, который перезапишет буфер.
+    // Делаем собственную копию ключа до любых таких вызовов.
+    StateKey key = key_ref;
 
     // === проверяем общий кэш helices ===
     std::vector<bool> cached_exists;
@@ -224,18 +273,22 @@ void loadConfig(const std::string &filename)
     std::cout << "Сумма после нормировки: " << check << '\n'; // Будет ≈ 1.0
     file.close();
 }
-int get_or_create_state(const std::vector<bool> &next_mask, std::vector<int> not_now_pairs,
-                        std::shared_ptr<heliset> hs, std::shared_ptr<pairset> ps)
+int get_or_create_state(const std::vector<bool> &next_mask, const std::vector<int> &not_now_pairs,
+                        const std::shared_ptr<heliset> &hs, const std::shared_ptr<pairset> &ps)
 {
-    // 1. Быстро создаем ключ из маски
-    StateKey key = make_state_key(next_mask);
+    // 1. Быстро создаем ключ из маски (без аллокации — tls буфер)
+    const StateKey &key_ref = make_state_key_tl(next_mask);
 
     // 2. Ищем в кэше состояний
-    auto it = state_map.find(key);
+    auto it = state_map.find(key_ref);
     if (it != state_map.end())
     {
         return it->second; // Нашли! Возвращаем индекс существующего объекта
     }
+
+    // Промах: конструирование foldings ниже внутри вызовет get_state_energy
+    // -> make_state_key_tl и перезапишет буфер — копируем ключ заранее.
+    StateKey key = key_ref;
 
     // 3. Только если НЕ нашли, создаем новый тяжелый объект
     auto new_f = std::make_shared<foldings>(next_mask, hs, ps);
@@ -315,10 +368,10 @@ void print_cache_stats()
     // vector<bool> значение: бит на спираль; берём оценку 8 бит (1 байт) мин.
     double h_mb = h_entries * (56.0 + 16.0 + key_heap + 16.0) / (1024.0 * 1024.0);
 
-    uint64_t e_hits = energy_cache_shared.hits.load(std::memory_order_relaxed);
-    uint64_t e_miss = energy_cache_shared.misses.load(std::memory_order_relaxed);
-    uint64_t h_hits = helix_cache_shared.hits.load(std::memory_order_relaxed);
-    uint64_t h_miss = helix_cache_shared.misses.load(std::memory_order_relaxed);
+    uint64_t e_hits = energy_cache_shared.hits_total();
+    uint64_t e_miss = energy_cache_shared.misses_total();
+    uint64_t h_hits = helix_cache_shared.hits_total();
+    uint64_t h_miss = helix_cache_shared.misses_total();
 
     auto rate = [](uint64_t h, uint64_t m) -> double {
         return (h + m) > 0 ? 100.0 * h / (h + m) : 0.0;

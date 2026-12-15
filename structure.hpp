@@ -38,7 +38,8 @@ public:
     std::vector<std::vector<double>> graph_3;
     int ExistIndex = -1;
     int CurPos = 0;
-    int GlobalCount = 0;
+    long long GlobalCount = 0;
+    long long out_of_range_checks = 0;
     int count_new = 0;
     double time = 0.0;
     bool ribosome_inishilesd;
@@ -66,7 +67,9 @@ public:
     double get_Livetime(double K);
     void get_foldings_false();
     std::vector<int> get_not_now_helices(int cur_lenght);
-    std::vector<int> get_not_now_pairs(int cur_lenght, int start_rib, int end_rib);
+    // Возвращает const-ссылку на кэшированный результат (без копирования).
+    // Ссылка валидна до следующего вызова get_not_now_pairs на ЭТОМ ЖЕ объекте.
+    const std::vector<int> &get_not_now_pairs(int cur_lenght, int start_rib, int end_rib);
     void run_with_pairs(bool logging, bool now_logging, bool end_flag);
     void write_ribosome_position(double current_time, int rib_start, int rib_end, double folding_energy);
     // bool check_ribosom_step(int rib_end, int cur_length, bool rib_init);
