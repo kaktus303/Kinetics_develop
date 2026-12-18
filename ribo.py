@@ -1,9 +1,12 @@
+"""Строит гистограмму времени прохождения шпильки рибосомой."""
+
 import re
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy.stats import gamma
 
 def main():
+    """Сравнивает распределение времени прохождения шпильки с гамма-плотностью."""
     # 1. Считываем значение Teta (Time) из файла run_info.txt
     teta = None
     try:

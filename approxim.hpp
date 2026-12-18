@@ -1,3 +1,4 @@
+// Аппроксимация временной зависимости вероятности состояния.
 #include <iostream>
 #include <vector>
 #include <cmath>
@@ -5,13 +6,12 @@
 
 class Point
 {
-public:
+  public:
     double t;
     double p;
 
     Point(double x, double y);
 };
-double approxim(std::vector<Point> data, int number);
+double approxim(std::vector<Point> data);
 double get_approxim(int n);
 double get_stacionar(int n);
-double get_Bolzman_factor(double n);

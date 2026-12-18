@@ -1,9 +1,12 @@
+"""Сравнивает частоты успешных прохождений в группах запусков с распределением Пуассона."""
+
 import os
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy.stats import poisson
 
 def main():
+    """Группирует запуски и сравнивает число прохождений до порога с законом Пуассона."""
     data_file = "rib_passed.txt"
     if not os.path.exists(data_file):
         print(f"❌ Файл {data_file} не найден.")

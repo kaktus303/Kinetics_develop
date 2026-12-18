@@ -15,6 +15,7 @@ FIELDS = ["Teta", "temperature", "main_sequence", "M", "threads"]
 
 
 def new_folder(label):
+    """Создаёт каталог с меткой времени, чтобы сохранить предыдущие серии."""
     folder = ROOT / "results" / f"{label}_{datetime.now():%Y%m%d_%H%M%S_%f}"
     folder.mkdir(parents=True)
     print(folder, flush=True)
@@ -22,6 +23,7 @@ def new_folder(label):
 
 
 def simulate(folder, base, threads, **params):
+    """Запускает симулятор с отдельным конфигом и проверяет количество траекторий."""
     # Заменяем все вхождения ключа, даже если он повторяется в исходном конфиге.
     for key, value in params.items():
         pattern = rf"^[ \t]*{key}[ \t]*[=:].*$"
@@ -51,6 +53,7 @@ def simulate(folder, base, threads, **params):
 
 
 def read_plan(path):
+    """Проверяет все строки CSV до начала первого эксперимента."""
     with path.open(encoding="utf-8-sig", newline="") as stream:
         reader = csv.reader(stream, skipinitialspace=True)
         if next(reader, []) != FIELDS:
@@ -78,6 +81,7 @@ def read_plan(path):
 
 
 def main():
+    """Выполняет план последовательно и сохраняет сводку после каждого запуска."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("plan", nargs="?", type=Path, default=ROOT / "experiments.csv")
     jobs = read_plan(parser.parse_args().plan)

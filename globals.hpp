@@ -1,4 +1,4 @@
-// global_data.hpp
+// Параметры запуска, кэши состояний и объединение результатов OpenMP.
 #pragma once
 #include <vector>
 #include <memory>
@@ -14,23 +14,8 @@ class loop;
 class foldings;
 class heliset;
 class pairset;
-struct VectorBoolHash {
-    std::size_t operator()(const std::vector<bool>& v) const {
-        std::size_t h = 0;
-        for (bool b : v) {
-            h ^= std::hash<bool>()(b) + 0x9e3779b9 + (h << 6) + (h >> 2);
-        }
-        return h;
-    }
-};
-// thread_local: foldings_list/state_map остаются ПОТОКОВЫМИ — объекты foldings
-// накапливают time_graph/livetime по ходу траектории, общими их делать нельзя
-// (гонки). Слияние результатов потоков выполняется один раз в конце
-// параллельной секции (merge_thread_foldings).
-// А вот кэши чистых функций состояния (энергия, реконструкция спиралей) —
-// ОБЩИЕ и шардированные, см. ShardedCache ниже: значения детерминированы и
-// неизменны после вставки, поэтому дублировать их по потокам нет смысла —
-// это лишь раздувает суммарный footprint в T раз и выталкивает всё из LLC.
+
+// Каждый поток накапливает время в собственных состояниях до merge_thread_foldings.
 extern thread_local std::map<std::vector<int>, std::shared_ptr<loop>> loops_list;
 extern thread_local std::vector<std::shared_ptr<foldings>> foldings_list;
 extern std::string main_sequence;
@@ -39,59 +24,44 @@ extern std::vector<std::vector<double>> poly_hists_global;
 extern std::map<std::string, double> codon_multipliers;
 extern double default_codon_mult;
 extern long long global_iter;
-extern thread_local int now_run;
 
 using StateKey = std::vector<uint64_t>;
 
-struct StateKeyHash {
-    std::size_t operator()(const StateKey& key) const {
+struct StateKeyHash
+{
+    /// Комбинирует слова битовой маски в хэш состояния.
+    std::size_t operator()(const StateKey &key) const
+    {
         std::size_t hash = 0;
-        for (uint64_t word : key) {
+        for (uint64_t word : key)
+        {
             hash ^= word + 0x9e3779b97f4a7c15ULL + (hash << 6) + (hash >> 2);
         }
         return hash;
     }
 };
 
-struct StateKeyEqual {
-    bool operator()(const StateKey& lhs, const StateKey& rhs) const {
+struct StateKeyEqual
+{
+    /// Сравнивает все слова масок, включая случай совпадения хэшей.
+    bool operator()(const StateKey &lhs, const StateKey &rhs) const
+    {
         return lhs == rhs;
     }
 };
 
 // Преобразование маски пар в компактный битовый ключ состояния
-StateKey make_state_key(const std::vector<bool>& exists_pairs);
-StateKey make_state_key(const std::vector<int>& exists_pairs);
+StateKey make_state_key(const std::vector<bool> &exists_pairs);
 
-// Быстрые версии БЕЗ выделения памяти: заполняют переиспользуемый
-// thread_local буфер и возвращают ссылку на него. Для горячего пути
-// (миллионы вызовов на прогон — heap-аллокация на каждый вызов была
-// заметной статьёй расходов).
-// ВНИМАНИЕ: буфер перезаписывается следующим вызовом! Если ключ нужен
-// ПОСЛЕ операций, которые сами могут вызвать make_state_key_tl
-// (например, конструирование foldings -> generate_perehods -> get_state_energy),
-// сначала сделайте копию: StateKey key_copy = key;
-const StateKey& make_state_key_tl(const std::vector<bool>& exists_pairs);
-const StateKey& make_state_key_tl(const std::vector<int>& exists_pairs);
+// Ссылка действительна до следующего вызова в том же потоке.
+const StateKey &make_state_key_tl(const std::vector<bool> &exists_pairs);
 
 extern thread_local std::unordered_map<StateKey, int, StateKeyHash, StateKeyEqual> state_map;
 
-// ====================== ОБЩИЕ ШАРДИРОВАННЫЕ КЭШИ ======================
-// Общий (один на процесс) кэш "маска состояния -> значение" для чистых
-// функций состояния. 64 независимых сегмента со своим shared_mutex:
-//  - чтения (подавляющее большинство обращений) идут параллельно даже в
-//    пределах одного сегмента (shared_lock);
-//  - запись блокирует только свой сегмент и только на время вставки —
-//    дорогое вычисление значения выполняется БЕЗ удержания блокировки
-//    (double-checked: emplace проигнорирует дубликат, значения и так
-//    детерминированы и совпадают);
-//  - alignas(64): сегменты не делят cache-линии (нет false sharing).
-// Хэш ключа вычисляется один раз и используется и для выбора сегмента,
-// и внутри unordered_map.
+// Каждый сегмент кэша допускает одновременное чтение. Вставка блокирует только свой сегмент.
 constexpr size_t CACHE_SHARDS = 64;
 
-template <typename V>
-struct ShardedCache
+template <typename V> struct ShardedCache
 {
     struct alignas(64) Shard
     {
@@ -105,6 +75,7 @@ struct ShardedCache
 
     Shard shards[CACHE_SHARDS];
 
+    /// Определяет сегмент для чтения и записи ключа.
     size_t shard_index(const StateKey &key) const
     {
         return StateKeyHash{}(key) % CACHE_SHARDS;
@@ -136,6 +107,7 @@ struct ShardedCache
         shard.map.emplace(key, value); // дубликат от другого потока — не страшен
     }
 
+    /// Удаляет записи и обнуляет статистику сегментов.
     void clear()
     {
         for (auto &shard : shards)
@@ -147,6 +119,7 @@ struct ShardedCache
         }
     }
 
+    /// Суммирует попадания по всем сегментам.
     uint64_t hits_total() const
     {
         uint64_t t = 0;
@@ -155,6 +128,7 @@ struct ShardedCache
         return t;
     }
 
+    /// Суммирует промахи по всем сегментам.
     uint64_t misses_total() const
     {
         uint64_t t = 0;
@@ -163,6 +137,7 @@ struct ShardedCache
         return t;
     }
 
+    /// Подсчитывает сохранённые ключи под блокировками чтения.
     size_t size() const
     {
         size_t total = 0;
@@ -187,12 +162,10 @@ struct ShardedCache
     }
 };
 
-// Кэш энергий состояний: маска пар -> folding_energy. Общий на все потоки.
 // Валиден, пока в процессе один heliset/pairset и неизменный конфиг
 // (при смене energy_model/температуры между запусками вызывать clear()).
 extern ShardedCache<double> energy_cache_shared;
 
-// Кэш реконструкции спиралей: маска пар -> вектор exists спиралей. Общий.
 extern ShardedCache<std::vector<bool>> helix_cache_shared;
 
 // Печать статистики общих кэшей (размеры, оценка памяти, hit-rate).
@@ -206,17 +179,14 @@ extern std::vector<double> rib_graph;
 extern std::vector<double> grow_graph;
 extern std::vector<double> distance_graph;
 extern std::vector<std::vector<double>> ribo_hists_global;
-// ====================== RIBOSOME ======================
-extern double ribo_speed;      // скорость рибосомы в нуклеотидах за единицу времени (Teta)
-extern int    ribo_footprint;  // сколько нуклеотидов перекрывает рибосома (обычно 3)
+
+extern double ribo_speed;  // скорость рибосомы в нуклеотидах за единицу времени (Teta)
+extern int ribo_footprint; // сколько нуклеотидов перекрывает рибосома (обычно 3)
 extern double slow_grow_mult;
-int get_index(std::shared_ptr<foldings> f, std::vector<int> not_now_helices);
-int get_index_with_pairs(std::shared_ptr<foldings> f, const std::vector<int> &not_now_pairs);
-void loadConfig(const std::string& filename);
-int get_or_create_state(const std::vector<bool>& next_mask, const std::vector<int> &not_now_pairs,
+void loadConfig(const std::string &filename);
+int get_or_create_state(const std::vector<bool> &next_mask, const std::vector<int> &not_now_pairs,
                         const std::shared_ptr<heliset> &hs, const std::shared_ptr<pairset> &ps);
 
-// ====================== СЛИЯНИЕ РЕЗУЛЬТАТОВ ПОТОКОВ ======================
 // Общий (shared) список состояний после параллельной секции.
 extern std::vector<std::shared_ptr<foldings>> merged_foldings_list;
 extern std::unordered_map<StateKey, int, StateKeyHash, StateKeyEqual> merged_state_map;

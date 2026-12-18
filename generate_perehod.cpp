@@ -1,3 +1,4 @@
+// Генерация переходов и фильтрация по текущим ограничениям цепи.
 #include "perehod.hpp"
 #include "globals.hpp"
 #include <memory>
@@ -10,17 +11,17 @@
 // Энергия состояния детерминированно зависит ТОЛЬКО от маски пар
 // (heliset/pairset и конфигурация фиксированы на протяжении запуска),
 // поэтому энергии кэшируются глобально (globals.cpp: energy_cache_shared).
-// Кэш общий для всех потоков, всех M прогонов и всех состояний — каждая
-// уникальная маска считается ровно один раз за весь запуск процесса.
+// Кэш общий для всех потоков, всех M прогонов и всех состояний — повторные обращения
+// используют ранее вычисленное значение, если оно уже записано.
 // Промах: тяжёлый foldings строится БЕЗ удержания блокировки сегмента;
 // гонка двух потоков на одну маску безвредна (значение детерминировано,
 // emplace оставит одну запись).
 // ВНИМАНИЕ: кэш валиден, пока в процессе используется один heliset/pairset
-// для моделирования (сейчас это так: симуляция идёт только на "hell").
+// для моделирования (сейчас это так: симуляция идёт только на одном наборе спиралей).
 // ============================================================================
-static double get_state_energy(const std::vector<bool> &mask,
-                               std::shared_ptr<heliset> hs,
-                               std::shared_ptr<pairset> ps)
+
+/// Получает энергию маски пар из общего кэша или рассчитывает её при промахе.
+static double get_state_energy(const std::vector<bool> &mask, std::shared_ptr<heliset> hs, std::shared_ptr<pairset> ps)
 {
     const StateKey &key_ref = make_state_key_tl(mask);
     double e;
@@ -37,6 +38,7 @@ static double get_state_energy(const std::vector<bool> &mask,
     return e;
 }
 
+/// Перечисляет допустимые образования и разрушения пар и вычисляет скорости.
 void foldings::generate_perehods_with_pairs()
 {
     perehody.clear();
@@ -122,6 +124,7 @@ void foldings::generate_perehods_with_pairs()
     }
 }
 
+/// Отбирает доступные сейчас события и нормирует их вероятности.
 void foldings::make_now_perehods_with_pairs(const std::vector<int> &not_now_pairs)
 {
     now_perehody.clear();

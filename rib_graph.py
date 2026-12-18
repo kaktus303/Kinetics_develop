@@ -1,3 +1,5 @@
+"""Сопоставляет времена прохождения шпильки с гамма-распределением."""
+
 import os
 import re
 import numpy as np
@@ -18,6 +20,7 @@ def get_teta_from_run_info():
     return None
 
 def main():
+    """Сопоставляет полную гистограмму с кривой, подобранной по фильтрованной выборке."""
     data_file = "rib_passed.txt"
     if not os.path.exists(data_file):
         print(f"❌ ОШИБКА: Файл {data_file} не найден в текущей директории!")

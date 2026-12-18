@@ -1,25 +1,15 @@
+// Параметры модели и исходные значения энергетических таблиц для загрузки конфигурации.
 #include <string>
 #pragma once
 #define Stock 1.75
-#define R_gas 1.987   /* ������� ���������� cal/mol*K*/
-#define KELVIN 273.15 /* ���� �� ����� ��������      */
+#define R_gas 1.987 // Газовая постоянная, кал/(моль·К)
+#define KELVIN 273.15 // Смещение шкалы Цельсия относительно Кельвина
 namespace GlobalConstants
 {
-                  // chain growth rate constant (c^-1)
     inline constexpr double k0 = 1.e+7;                  // pair formation rate constant (c^-1)
-    // inline constexpr double Teta = 5;                    // process termination time (c)            // number of runs
-    inline constexpr double threshold_dis = 1.e+4;       // threshold for folding groups
-    inline constexpr double threshold_form = 1.e+4;      // threshold for folding groups
-    inline constexpr double group_perehod = 1.e-2;       // threshold for group transitions
-    // inline constexpr int graph_step = 10;                // time step size for graphs 1 and 2
-    // inline constexpr int graph_seq = 5;                  // number of time slices for graph 3
-    inline constexpr double grown_time = 0;              // time when full sequence grew
-    inline constexpr bool print_graph = true;            // whether to print graphs
-    inline constexpr bool print_only_helix_index = true; // print helices in full form
-    inline constexpr bool for_site = true;               // site version or not// скорость образования пары
+
     inline constexpr double R = 1.987;                   // газовая постоянная (кал/моль·K)
 
-    // ==================== ТЕМПЕРАТУРА (внешний параметр) ====================
     // Единая температура для всех RT-произведений в программе.
     // Раньше было два независимых значения: CELSI=50 (в RTN) и T=323.15 (в RT).
     // Задаётся через config.txt (temperature = 37) или флаг -temp 37.
@@ -29,10 +19,9 @@ namespace GlobalConstants
     inline double RT = R * T;                   // R*T, кал/моль
     inline double RTN = R_gas * T / 1000.;      // R*T, ккал/моль (для lenght_energy)
 
-    // ==================== ВЫБОР ЭНЕРГЕТИЧЕСКОЙ МОДЕЛИ ====================
     // 0 = старая модель (исходные if-цепочки и старые формулы петель,
-    //     воспроизводит поведение программы до перехода на AskDesign,
-    //     включая прежний порядок аргументов в конструкторе спирали);
+    //     совместимость с результатами до перехода на AskDesign).
+
     // 1 = новая модель (Jaeger-Turner 1989 в редакции AskDesign).
     // Задаётся через config.txt (energy_model = old|new) или флаг -energy old|new.
     // НЕ constexpr — устанавливается при старте до построения heliset.
@@ -49,17 +38,11 @@ namespace GlobalConstants
         RT = R * T;
         RTN = R_gas * T / 1000.;
     }
-    // energy variation parameters
-    inline constexpr double helix_energy_var = 0; // stacking energy variation (0-40%)
-    inline constexpr double loops_energy_var = 0; // loop energy variation
     // helix set parameters
     inline constexpr int minhelix = 1;                // minimal helix size
-    inline constexpr int minpartialhelix = 1;         // minimal helix fragment size
-    inline constexpr double helix_threshold = 700000; // helix cutoff threshold
     inline constexpr bool if_GU_val = false;           // allow terminal GU pairs
     inline constexpr int minloop = 3;
     inline constexpr int min_energy = 1;
-    inline constexpr int min_stack = 1;   // min paired nucleotides in structure
     // Заполняются из config.txt до запуска OpenMP. Ниже значения по умолчанию.
     inline int Asymmetry[4] = {4, 3, 2, 1};
     inline int FreeEnergy[37] = /* Turner D.H. and Sugimoto N. (1988)	*/
@@ -155,9 +138,9 @@ namespace GlobalConstants
         {/*UX*/ {7, 1, 7, 1}, /*UX*/ {0, 0, 0, 0}, /*UX*/ {12, 4, 12, 6}, /*UX*/ {0, 0, 0, 0}},
         /*A */ /*C */ /*G */ /*U */
     };
-    // ==================== Совместимость с AskDesign (energy.c) ====================
+
     // В их Jaeger1989MultiLoopEner стоит множитель 500:
-    //     return 500 * (-46 - 4 * size - hels);
+
     // (оригинальная формула Jaeger 1989 — без множителя, она же закомментирована
     // в их коде). 500 выглядит как отладочный хак: мультипетля из 0 нт и 3
     // спиралей получила бы штраф ~2300 ккал/моль. По умолчанию используем

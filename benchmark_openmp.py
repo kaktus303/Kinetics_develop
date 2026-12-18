@@ -6,6 +6,7 @@ from run_experiments import ROOT, new_folder, simulate
 
 
 def benchmark(base, repeats, energy=None):
+    """Сравнивает медианы времени для разных чисел потоков с однопоточным запуском."""
     folder = new_folder(f"openmp_{energy}" if energy else "openmp")
     params = {"energy_model": energy} if energy else {}
     baseline = None

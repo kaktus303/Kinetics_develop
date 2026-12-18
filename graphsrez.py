@@ -1,3 +1,5 @@
+"""Показывает смену преобладающих структур РНК во времени."""
+
 import matplotlib.pyplot as plt
 import re
 import numpy as np

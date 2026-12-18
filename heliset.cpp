@@ -1,3 +1,4 @@
+// Каталоги допустимых пар и спиралей для заданной последовательности.
 #include <vector>
 #include <string>
 #include <memory>
@@ -7,6 +8,8 @@
 #include "heliset.hpp"
 
 using namespace GlobalConstants;
+
+/// Индексирует пары, их совместимость и связи с позициями цепи.
 pairset::pairset()
 {
     chained_pairs.resize(main_sequence.size());
@@ -15,17 +18,18 @@ pairset::pairset()
         for (int j = i + 1; j < main_sequence.length(); ++j)
         {
             if (((main_sequence[i] == 'c' && main_sequence[j] == 'g') ||
-                (main_sequence[i] == 'g' && main_sequence[j] == 'c') ||
-                (main_sequence[i] == 'a' && main_sequence[j] == 'u') ||
-                (main_sequence[i] == 'u' && main_sequence[j] == 'a') ||
-                (main_sequence[i] == 'g' && main_sequence[j] == 'u') ||
-                (main_sequence[i] == 'u' && main_sequence[j] == 'g')) && (j - i) > minloop)
-                {
+                 (main_sequence[i] == 'g' && main_sequence[j] == 'c') ||
+                 (main_sequence[i] == 'a' && main_sequence[j] == 'u') ||
+                 (main_sequence[i] == 'u' && main_sequence[j] == 'a') ||
+                 (main_sequence[i] == 'g' && main_sequence[j] == 'u') ||
+                 (main_sequence[i] == 'u' && main_sequence[j] == 'g')) &&
+                (j - i) > minloop)
+            {
 
                 pairs.push_back(std::make_shared<Kinetics::pair>(i, j));
-                //std::cout << i << ", " << j << "\n";
-                chained_pairs[i].push_back(pairs.size()-1);
-                }
+
+                chained_pairs[i].push_back(pairs.size() - 1);
+            }
         }
     }
     pairset_size = pairs.size();
@@ -36,9 +40,7 @@ pairset::pairset()
         {
             if (i == j)
                 Compatible[i][j] = 0;
-            else if (pairs[i]->A == pairs[j]->A ||
-                     pairs[i]->B == pairs[j]->B ||
-                     pairs[i]->B == pairs[j]->A ||
+            else if (pairs[i]->A == pairs[j]->A || pairs[i]->B == pairs[j]->B || pairs[i]->B == pairs[j]->A ||
                      pairs[i]->A == pairs[j]->B)
             {
                 Compatible[i][j] = 0;
@@ -58,21 +60,24 @@ pairset::pairset()
         }
     }
     potentialy_neibors.resize(pairs.size());
-    for(int i = 0; i < pairset_size; ++i)
+    for (int i = 0; i < pairset_size; ++i)
     {
-        for(int j = 0; j < pairset_size;++j)
+        for (int j = 0; j < pairset_size; ++j)
         {
-            if((pairs[i]->A == pairs[j]->A + 1) && (pairs[i]->B == pairs[j]->B-1) ||
-            (pairs[i]->A == pairs[j]->A - 1) && (pairs[i]->B == pairs[j]->B+1))
-            potentialy_neibors[i].push_back(j);
+            if ((pairs[i]->A == pairs[j]->A + 1) && (pairs[i]->B == pairs[j]->B - 1) ||
+                (pairs[i]->A == pairs[j]->A - 1) && (pairs[i]->B == pairs[j]->B + 1))
+                potentialy_neibors[i].push_back(j);
         }
     }
-
 }
+
+/// Находит пару по её индексу в каталоге.
 std::shared_ptr<Kinetics::pair> pairset::get(int i)
 {
     return pairs[i];
 }
+
+/// Ищет спирали по диагоналям матрицы комплементарности и фильтрует их.
 heliset::heliset(const std::string s)
 {
 
@@ -86,8 +91,8 @@ heliset::heliset(const std::string s)
         for (int j = sl - 1; j > i; j--)
         {
             char chi = s[i], chj = s[j];
-            if (((chi == 'a') && (chj == 'u')) || ((chi == 'u') && (chj == 'a')) ||
-                ((chi == 'c') && (chj == 'g')) || ((chi == 'g') && (chj == 'c')))
+            if (((chi == 'a') && (chj == 'u')) || ((chi == 'u') && (chj == 'a')) || ((chi == 'c') && (chj == 'g')) ||
+                ((chi == 'g') && (chj == 'c')))
             {
                 match[i][j] = match[j][i] = 2;
             }
@@ -110,8 +115,7 @@ heliset::heliset(const std::string s)
         int counter = 0;
         for (int j = 0; 2 * j <= i; j++)
         {
-            if (((match[i - j][j] == 0) && (counter == 0)) ||
-                ((match[i - j][j] == 1) && (counter == 0)))
+            if (((match[i - j][j] == 0) && (counter == 0)) || ((match[i - j][j] == 1) && (counter == 0)))
                 continue;
 
             if ((match[i - j][j] == 2) && (counter == 0))
@@ -175,8 +179,7 @@ heliset::heliset(const std::string s)
         int counter = 0;
         for (int k = 0; k < i - j; k++)
         {
-            if (((match[i - k][j + k] == 0) && (counter == 0)) ||
-                ((match[i - k][j + k] == 1) && (counter == 0)))
+            if (((match[i - k][j + k] == 0) && (counter == 0)) || ((match[i - k][j + k] == 1) && (counter == 0)))
                 continue;
 
             if ((match[i - k][j + k] == 2) && (counter == 0))
@@ -250,8 +253,7 @@ heliset::heliset(const std::string s)
         for (size_t j = i + 1; j < helices.size(); j++)
         {
             auto sh1 = helices[j];
-            if ((sh->A == sh1->C) && (sh->B == sh1->D) &&
-                (sh->C == sh1->A) && (sh->D == sh1->B))
+            if ((sh->A == sh1->C) && (sh->B == sh1->D) && (sh->C == sh1->A) && (sh->D == sh1->B))
             {
                 helices.erase(helices.begin() + j--);
             }
@@ -311,49 +313,6 @@ heliset::heliset(const std::string s)
     sort();
     heliset_size = helices.size();
 
-    // // Поиск скользящих спиралей
-    // slid_heliset_process.push_back(nullptr);
-
-    // for (int i = 0; i < heliset_size; i++)
-    // {
-    //     auto helix1 = helices[i];
-    //     int A1 = helix1->A, B1 = helix1->B, C1 = helix1->C, D1 = helix1->D;
-
-    //     for (int j = 0; j < heliset_size; j++)
-    //     {
-    //         auto helix2 = helices[j];
-    //         int A2 = helix2->A, B2 = helix2->B, C2 = helix2->C, D2 = helix2->D;
-
-    //         // Логика поиска скользящих спиралей
-    //         if ((A2 - A1 < D1 - D2) &&
-    //             (D1 >= C2) && (C2 > C1) &&
-    //             (C2 - C1 >= minpartialhelix) &&
-    //             (D2 - D1 >= minpartialhelix))
-    //         {
-    //             // Добавляем скользящую спираль
-    //             // slid_heliset_process.push_back(std::make_shared<slid_helix>(i, j, helix1, helix2, false));
-    //             continue;
-    //         }
-
-    //         if ((A2 - A1 > D1 - D2) &&
-    //             (B1 > B2) && (B2 >= A1) &&
-    //             (B1 - B2 >= minpartialhelix) &&
-    //             (A1 - A2 >= minpartialhelix))
-    //         {
-    //             // slid_heliset_process.push_back(std::make_shared<slid_helix>(i, j, helix1, helix2, false));
-    //             continue;
-    //         }
-
-    //         if ((A2 > C1) && (A2 <= D1) && (B2 > D1) &&
-    //             (A2 - C1 >= minpartialhelix) &&
-    //             (B2 - D1 >= minpartialhelix))
-    //         {
-    //             // slid_heliset_process.push_back(std::make_shared<slid_helix>(i, j, helix1, helix2, true));
-    //             continue;
-    //         }
-    //     }
-    // }
-
     // Инициализация матрицы совместимости
     Compatible.resize(heliset_size, std::vector<int8_t>(heliset_size, 0));
     for (int i = 0; i < heliset_size; i++)
@@ -374,9 +333,7 @@ heliset::heliset(const std::string s)
             {
                 for (int k = 0; k < heliset_size; k++)
                 {
-                    if (k != i && k != j &&
-                        Compatible[i][k] == -1 &&
-                        Compatible[j][k] == -1)
+                    if (k != i && k != j && Compatible[i][k] == -1 && Compatible[j][k] == -1)
                     {
                         // Логика определения связанных пар
                         bind_pairs[i][j] = bind_pairs[j][i] = k;
@@ -391,51 +348,67 @@ heliset::heliset(const std::string s)
     }
     heliset_size = helices.size();
 }
-heliset::heliset(const std::string s, int f) {
+
+/// Перечисляет также подспирали для моделирования отдельных пар.
+heliset::heliset(const std::string s, int /* all_subhelices */)
+{
     std::string seq = s;
     int sl = s.length();
     std::vector<std::vector<int>> match(sl, std::vector<int>(sl, 0));
 
     // 1. Заполнение матрицы match
-    for (int i = 0; i < sl; i++) {
-        for (int j = 0; j < sl; j++) {
-            if (i >= j) continue; // Нас интересует только верхний треугольник
+    for (int i = 0; i < sl; i++)
+    {
+        for (int j = 0; j < sl; j++)
+        {
+            if (i >= j)
+                continue; // Нас интересует только верхний треугольник
             char chi = s[i], chj = s[j];
-            if (((chi == 'a') && (chj == 'u')) || ((chi == 'u') && (chj == 'a')) ||
-                ((chi == 'c') && (chj == 'g')) || ((chi == 'g') && (chj == 'c'))) {
+            if (((chi == 'a') && (chj == 'u')) || ((chi == 'u') && (chj == 'a')) || ((chi == 'c') && (chj == 'g')) ||
+                ((chi == 'g') && (chj == 'c')))
+            {
                 match[i][j] = 2;
-            } else if (((chi == 'u') && (chj == 'g')) || ((chi == 'g') && (chj == 'u'))) {
+            }
+            else if (((chi == 'u') && (chj == 'g')) || ((chi == 'g') && (chj == 'u')))
+            {
                 match[i][j] = (GlobalConstants::if_GU_val) ? 2 : 1;
             }
         }
     }
 
     // 2. Честный перебор всех возможных начал спиралей
-    for (int i = 0; i < sl; i++) {
-        for (int j = i + GlobalConstants::minloop + 1; j < sl; j++) {
-            
+    for (int i = 0; i < sl; i++)
+    {
+        for (int j = i + GlobalConstants::minloop + 1; j < sl; j++)
+        {
+
             // Проверяем, может ли здесь начаться стек (хотя бы одна пара)
-            if (match[i][j] >= 1) {
+            if (match[i][j] >= 1)
+            {
                 int L = 0;
                 // Считаем МАКСИМАЛЬНУЮ длину стека от этой точки (i, j) внутрь
-                while (i + L < sl && j - L >= 0 && 
-                       (i + L) < (j - L) && // Не пересекаем центр
-                       match[i + L][j - L] >= 1) {
+                while (i + L < sl && j - L >= 0 && (i + L) < (j - L) && // Не пересекаем центр
+                       match[i + L][j - L] >= 1)
+                {
                     L++;
                 }
 
                 // Если нашли потенциальный стек длиной >= minhelix
-                if (L >= GlobalConstants::minhelix) {
+                if (L >= GlobalConstants::minhelix)
+                {
                     // Генерируем ВСЕ под-спирали внутри этого стека
-                    for (int len = GlobalConstants::minhelix; len <= L; ++len) {
-                        for (int shift = 0; shift <= L - len; ++shift) {
+                    for (int len = GlobalConstants::minhelix; len <= L; ++len)
+                    {
+                        for (int shift = 0; shift <= L - len; ++shift)
+                        {
                             int A = i + shift;
                             int B = A + len - 1;
                             int D = j - shift;
                             int C = D - len + 1;
 
                             // Физическая петля — это нуклеотиды МЕЖДУ B и C
-                            if ((C - B - 1) >= GlobalConstants::minloop) {
+                            if ((C - B - 1) >= GlobalConstants::minloop)
+                            {
                                 add_helix(A, B, C, D, seq);
                             }
                         }
@@ -446,40 +419,48 @@ heliset::heliset(const std::string s, int f) {
     }
 
     // 3. Очистка от дубликатов (обязательно, так как под-спирали могут пересекаться)
-    std::sort(helices.begin(), helices.end(), [](const std::shared_ptr<helix>& a, const std::shared_ptr<helix>& b) {
-        if (a->A != b->A) return a->A < b->A;
-        if (a->B != b->B) return a->B < b->B;
-        if (a->C != b->C) return a->C < b->C;
+    std::sort(helices.begin(), helices.end(), [](const std::shared_ptr<helix> &a, const std::shared_ptr<helix> &b) {
+        if (a->A != b->A)
+            return a->A < b->A;
+        if (a->B != b->B)
+            return a->B < b->B;
+        if (a->C != b->C)
+            return a->C < b->C;
         return a->D < b->D;
     });
 
-    helices.erase(std::unique(helices.begin(), helices.end(), [](const std::shared_ptr<helix>& a, const std::shared_ptr<helix>& b) {
-        return a->A == b->A && a->B == b->B && a->C == b->C && a->D == b->D;
-    }), helices.end());
+    helices.erase(std::unique(helices.begin(), helices.end(),
+                              [](const std::shared_ptr<helix> &a, const std::shared_ptr<helix> &b) {
+                                  return a->A == b->A && a->B == b->B && a->C == b->C && a->D == b->D;
+                              }),
+                  helices.end());
 
     heliset_size = helices.size();
 
     // 4. Инициализация матрицы совместимости
     Compatible.assign(heliset_size, std::vector<int8_t>(heliset_size, 0));
-    for (int i = 0; i < heliset_size; i++) {
-        for (int j = i + 1; j < heliset_size; j++) {
+    for (int i = 0; i < heliset_size; i++)
+    {
+        for (int j = i + 1; j < heliset_size; j++)
+        {
             Compatible[i][j] = Compatible[j][i] = isCompatible(helices[i], helices[j]);
         }
     }
 }
-// Вспомогательные методы
+/// Добавляет спираль с указанными границами плеч.
 void heliset::add_helix(int A, int B, int C, int D, const std::string &seq)
 {
     helices.push_back(std::make_shared<helix>(A, B, C, D, seq));
     heliset_size = helices.size();
 }
 
+/// Разворачивает правое плечо для сопоставления оснований.
 std::string heliset::reverse(const std::string &s)
 {
     return std::string(s.rbegin(), s.rend());
 }
 
-// Проверка спиралей на совместимость
+/// Определяет совместимость двух спиралей по взаимному расположению.
 int heliset::isCompatible(std::shared_ptr<helix> a, std::shared_ptr<helix> b)
 {
     if ((a->B <= b->A) && (b->A <= a->D) && (a->C <= b->D))
@@ -493,17 +474,14 @@ int heliset::isCompatible(std::shared_ptr<helix> a, std::shared_ptr<helix> b)
     return 0;
 }
 
-// Сортировка спиралей
+/// Упорядочивает каталог перед назначением индексов.
 void heliset::sort()
 {
     std::sort(helices.begin(), helices.end(),
-              [](const std::shared_ptr<helix> &a, const std::shared_ptr<helix> &b)
-              {
-                  return a->D < b->D;
-              });
+              [](const std::shared_ptr<helix> &a, const std::shared_ptr<helix> &b) { return a->D < b->D; });
 }
 
-// Получение спирали по индексу
+/// Возвращает спираль по индексу каталога.
 std::shared_ptr<helix> heliset::get(int index)
 {
     if (index >= 0 && index < heliset_size)
@@ -513,93 +491,14 @@ std::shared_ptr<helix> heliset::get(int index)
     return nullptr;
 }
 
-// Размер коллекции
+/// Возвращает количество спиралей.
 size_t heliset::size() const
 {
     return helices.size();
 }
 
-// Оператор доступа
+/// Предоставляет индексный доступ к спирали.
 std::shared_ptr<helix> heliset::operator[](int index)
 {
     return get(index);
 }
-
-// Добавление в график
-void heliset::add_to_graph(double CurrTime, double LiveTime, const std::vector<int> &exist_helises)
-{
-    double time_start = CurrTime;
-    double time_end = CurrTime + LiveTime;
-    if (time_end > Teta)
-        time_end = Teta;
-
-    int n_start = static_cast<int>((graph_step * time_start) / Teta);
-    int n_end = static_cast<int>((graph_step * time_end) / Teta);
-
-    for (int i = n_start; i <= n_end; i++)
-    {
-        double next_time = 0;
-        if (i + 1 < graph_step)
-        {
-            next_time = ((i + 1) * Teta) / graph_step;
-        }
-        else
-        {
-            double delta = (time_end > Teta) ? Teta - time_start : time_end - time_start;
-            for (int j : exist_helises)
-            {
-                if (auto helix1 = get(j))
-                {
-                    helix1->graph[graph_step - 1] += delta;
-                }
-            }
-            break;
-        }
-
-        if (next_time > time_end)
-        {
-            for (int j : exist_helises)
-            {
-                if (auto helix1 = get(j))
-                {
-                    helix1->graph[i] += (time_end - time_start);
-                }
-            }
-        }
-        else
-        {
-            for (int j : exist_helises)
-            {
-                if (auto helix1 = get(j))
-                {
-                    helix1->graph[i] += (next_time - time_start);
-                }
-            }
-            time_start = next_time;
-        }
-    }
-}
-
-// Поиск спирали в коллекции
-int heliset::contain(std::shared_ptr<helix> a)
-{
-    int A1 = a->A, B1 = a->B, C1 = a->C, D1 = a->D;
-    for (int i = 0; i < heliset_size; i++)
-    {
-        auto b = helices[i];
-        int A2 = b->A, B2 = b->B, C2 = b->C, D2 = b->D;
-
-        if (A1 == A2 && B1 == B2 && C1 == C2 && D1 == D2)
-            return i;
-        if (A1 == A2 && B1 <= B2 && C1 >= C2 && D1 == D2)
-            return i;
-        if (A1 >= A2 && B1 == B2 && C1 == C2 && D1 <= D2)
-            return i;
-        if (A1 >= A2 && D1 <= D2 && (A1 - A2 == D2 - D1) &&
-            B1 <= B2 && C1 >= C2 && (B2 - B1 == C1 - C2))
-            return i;
-    }
-    return -1;
-}
-
-// Базовые определения классов helix и slid_helix

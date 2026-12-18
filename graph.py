@@ -1,3 +1,5 @@
+"""Строит графики по выходным файлам симулятора."""
+
 import sys
 import argparse
 import matplotlib.pyplot as plt
@@ -5,6 +7,7 @@ import re
 import numpy as np
 
 def parse_args():
+    """Разбирает параметры выбора структуры, графика и сглаживания."""
     parser = argparse.ArgumentParser(
         description="Анализ результатов симуляции РНК")
     parser.add_argument("k", type=int, nargs='?', default=0,
@@ -50,6 +53,7 @@ def parse_args():
     return parser.parse_args()
 
 def get_run_info():
+    """Читает параметры серии и временные ряды из run_info.txt."""
     time_val = m_val = l_val = k_val = seq_end_val = teta_val = None
     metric_values = []
     pairs_hist_values = []
@@ -108,6 +112,7 @@ def get_run_info():
             metric_values, pairs_hist_values, rib_values, teta_val, size_values, dist_values)
 
 def get_data(k, use_hel_mode):
+    """Извлекает ряд вероятностей для спирали или структуры с номером k."""
     filename = "heliset_result.txt" if use_hel_mode else "output.txt"
     target_prefix = "Helix №" if use_hel_mode else "FOLDING №"
     try:
@@ -127,6 +132,7 @@ def get_data(k, use_hel_mode):
         sys.exit(1)
 
 def main():
+    """Выбирает данные по аргументам командной строки и строит указанные графики."""
     args = parse_args()
     (max_time, m_val, l_val, k_val, seq_end, 
      metric_values, pairs_hist_values, rib_values, teta_val, size_values, dist_values) = get_run_info()

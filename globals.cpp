@@ -1,4 +1,4 @@
-// globals.cpp
+// Параметры запуска, кэши состояний и объединение результатов OpenMP.
 #include "globals.hpp"
 #include <chrono>
 #include <sstream>
@@ -9,17 +9,11 @@
 #ifdef _OPENMP
 #include <omp.h>
 #endif
-// Здесь создаём сам объект
 thread_local std::map<std::vector<int>, std::shared_ptr<loop>> loops_list;
 thread_local std::vector<std::shared_ptr<foldings>> foldings_list;
 thread_local std::unordered_map<StateKey, int, StateKeyHash, StateKeyEqual> state_map;
 // Общие шардированные кэши (одни на процесс, все потоки работают с ними
 // через shared_lock/unique_lock — см. globals.hpp).
-// Раньше были thread_local: каждый поток дублировал один и тот же
-// справочник, суммарный footprint рос пропорционально числу потоков и
-// выталкивал рабочие данные из LLC — главная причина просадки
-// масштабирования. Дублирование было бессмысленным: значения
-// детерминированы и неизменны после вставки.
 ShardedCache<double> energy_cache_shared;
 ShardedCache<std::vector<bool>> helix_cache_shared;
 // Общие структуры для слияния результатов потоков
@@ -37,14 +31,14 @@ std::map<std::string, double> codon_multipliers;
 double default_codon_mult = 1.0;
 std::vector<double> rib_graph;
 std::vector<double> grow_graph;
-// Там же, где у тебя векторы grow_graph и rib_graph
 std::vector<double> distance_graph;
 std::vector<std::vector<double>> ribo_hists_global;
 std::vector<std::vector<double>> poly_hists_global;
-thread_local int now_run;
-// ====================== RIBOSOME ======================
+
 double ribo_speed = 0.0; // по умолчанию выключена
 int ribo_footprint = 30;
+
+/// Упаковывает маску пар в независимый ключ для объединения состояний.
 StateKey make_state_key(const std::vector<bool> &exists_pairs)
 {
     if (exists_pairs.empty())
@@ -66,24 +60,15 @@ StateKey make_state_key(const std::vector<bool> &exists_pairs)
     return key;
 }
 
-// Перегрузка для vector<char> или vector<int> если понадобится
-StateKey make_state_key(const std::vector<int> &exists_pairs)
-{
-    std::vector<bool> tmp(exists_pairs.size());
-    for (size_t i = 0; i < exists_pairs.size(); ++i)
-        tmp[i] = (exists_pairs[i] != 0);
-    return make_state_key(tmp);
-}
-
-// ============================================================================
 // Быстрые версии без аллокаций: переиспользуемый thread_local буфер.
 // Правила использования — см. globals.hpp: буфер перезаписывается каждым
 // вызовом, поэтому на путях с последующим конструированием foldings
 // (которое внутри снова вызывает make_state_key_tl через get_state_energy)
 // копию ключа надо сделать ДО конструирования.
-// ============================================================================
+
 static thread_local StateKey tls_state_key;
 
+/// Упаковывает маску во временный буфер текущего потока.
 const StateKey &make_state_key_tl(const std::vector<bool> &exists_pairs)
 {
     size_t num_bits = exists_pairs.size();
@@ -101,68 +86,17 @@ const StateKey &make_state_key_tl(const std::vector<bool> &exists_pairs)
     return tls_state_key;
 }
 
-const StateKey &make_state_key_tl(const std::vector<int> &exists_pairs)
-{
-    size_t num_bits = exists_pairs.size();
-    size_t num_words = (num_bits + 63) / 64;
-    if (tls_state_key.size() != num_words)
-        tls_state_key.assign(num_words, 0ULL);
-    else
-        std::fill(tls_state_key.begin(), tls_state_key.end(), 0ULL);
-
-    for (size_t i = 0; i < num_bits; ++i)
-    {
-        if (exists_pairs[i] != 0)
-            tls_state_key[i / 64] |= (1ULL << (i % 64));
-    }
-    return tls_state_key;
-}
-
-int get_index_with_pairs(std::shared_ptr<foldings> f, const std::vector<int> &not_now_pairs)
-{
-    const StateKey &key_ref = make_state_key_tl(f->exists_pairs);
-
-    // Сначала проверяем обычный кэш состояний
-    auto it = state_map.find(key_ref);
-    if (it != state_map.end())
-        return it->second;
-
-    // Промах: дальше может последовать generate_perehods_with_pairs ->
-    // get_state_energy -> make_state_key_tl, который перезапишет буфер.
-    // Делаем собственную копию ключа до любых таких вызовов.
-    StateKey key = key_ref;
-
-    // === проверяем общий кэш helices ===
-    std::vector<bool> cached_exists;
-    if (helix_cache_shared.find(key, cached_exists))
-    {
-        // Используем уже готовый exists_helices
-        f->exists = std::move(cached_exists);
-    }
-    else
-    {
-        // Первый раз — делаем реконструкцию (вне блокировки) и сохраняем
-        f->exists = f->reconstruct_helices_from_bool(f->pairset1);
-        helix_cache_shared.insert(key, f->exists);
-    }
-
-    f->generate_perehods_with_pairs();
-    f->make_now_perehods_with_pairs(not_now_pairs);
-    f->checked = true;
-
-    int idx = foldings_list.size();
-    foldings_list.push_back(f);
-    state_map[key] = idx;
-
-    return idx;
-}
 // Вспомогательная функция для удаления пробелов
+
+/// Удаляет пробельные символы по краям строки конфигурации.
 std::string trim(const std::string &s)
 {
     auto start = s.find_first_not_of(" \t\r\n");
     auto end = s.find_last_not_of(" \t\r\n");
     return (start == std::string::npos) ? "" : s.substr(start, end - start + 1);
 }
+
+/// Нормирует веса кодонов перед расчётом скоростей.
 void normalize(std::map<std::string, double> &codon_multipliers)
 {
     if (codon_multipliers.empty())
@@ -195,6 +129,7 @@ struct EnergyRow
     size_t size;
 };
 
+/// Сопоставляет имена строк конфигурации с массивами энергии и их размерами.
 std::map<std::string, EnergyRow> energy_rows()
 {
     using namespace GlobalConstants;
@@ -222,6 +157,7 @@ std::map<std::string, EnergyRow> energy_rows()
 }
 }
 
+/// Читает параметры до запуска потоков и проверяет строки энергетических таблиц.
 void loadConfig(const std::string &filename)
 {
     std::ifstream file(filename);
@@ -329,7 +265,8 @@ void loadConfig(const std::string &filename)
 
     std::cout << "[INFO] Config loaded. Sequence length: " << main_sequence.length() << std::endl;
     std::cout << "[INFO] Temperature = " << GlobalConstants::T_celsius << " C" << std::endl;
-    std::cout << "[INFO] Energy model = " << (GlobalConstants::energy_model == 0 ? "old" : "new (AskDesign)") << std::endl;
+    std::cout << "[INFO] Energy model = " << (GlobalConstants::energy_model == 0 ? "old" : "new (AskDesign)")
+              << std::endl;
     std::cout << "[INFO] Codon multipliers loaded: " << codon_multipliers.size() << std::endl;
     normalize(codon_multipliers);
 
@@ -342,6 +279,8 @@ void loadConfig(const std::string &filename)
     std::cout << "Сумма после нормировки: " << check << '\n'; // Будет ≈ 1.0
     file.close();
 }
+
+/// Находит состояние в кэше потока или создаёт его вместе с переходами.
 int get_or_create_state(const std::vector<bool> &next_mask, const std::vector<int> &not_now_pairs,
                         const std::shared_ptr<heliset> &hs, const std::shared_ptr<pairset> &ps)
 {
@@ -355,19 +294,19 @@ int get_or_create_state(const std::vector<bool> &next_mask, const std::vector<in
         return it->second; // Нашли! Возвращаем индекс существующего объекта
     }
 
-    // Промах: конструирование foldings ниже внутри вызовет get_state_energy
-    // -> make_state_key_tl и перезапишет буфер — копируем ключ заранее.
+    // Конструктор может перезаписать буфер ключа. Сохраняем копию до вызова.
+
     StateKey key = key_ref;
 
     // 3. Только если НЕ нашли, создаем новый тяжелый объект
     auto new_f = std::make_shared<foldings>(next_mask, hs, ps);
 
     // Инициализируем его внутренние данные
-    // new_f->compute_occupied_positions((int)main_sequence.length(), ps);
+
     new_f->generate_perehods_with_pairs();
     new_f->make_now_perehods_with_pairs(not_now_pairs);
 
-    // 4. Сохраняем новый объект в глобальный список
+    // 4. Сохраняем новый объект в список текущего потока
     int new_idx = (int)foldings_list.size();
     foldings_list.push_back(new_f);
     state_map[key] = new_idx;
@@ -379,21 +318,21 @@ int get_or_create_state(const std::vector<bool> &next_mask, const std::vector<in
 
     return new_idx;
 }
-// ============================================================================
+
 // Слияние пространства состояний потока в общий список.
 // Вызывается один раз на поток в конце параллельной секции, строго
 // внутри #pragma omp critical. Энергии/структуры у одинаковых масок
 // идентичны (детерминированы), поэтому достаточно сложить time_graph
 // (накопленное время пребывания) и livetime.
-// ============================================================================
+
+/// Суммирует времена для одинаковых масок пар под внешней блокировкой.
 void merge_thread_foldings()
 {
     // Диагностика потокового footprint: сколько уникальных состояний и петель
     // накопил этот поток. Вызывается внутри critical — вывод не перемешается.
 #ifdef _OPENMP
     std::cout << "[thread " << omp_get_thread_num() << "]"
-              << " состояний foldings_list: " << foldings_list.size()
-              << ", loops_list: " << loops_list.size() << "\n";
+              << " состояний foldings_list: " << foldings_list.size() << ", loops_list: " << loops_list.size() << "\n";
 #endif
     for (auto &f : foldings_list)
     {
@@ -417,13 +356,13 @@ void merge_thread_foldings()
     }
 }
 
-// ============================================================================
 // Статистика общих шардированных кэшей: размеры, грубая оценка памяти,
 // hit-rate. Оценка памяти: на запись unordered_map в libstdc++ уходит
 // ~56 байт узла (next-указатель + хэш + pair<const K,V>) + доля bucket'ов
 // (~16 б) + куча ключа (8 б * слово) + куча значения (для vector<bool>).
 // Цифры ориентировочные — нужен порядок величин для сравнения с размером LLC.
-// ============================================================================
+
+/// Печатает размеры кэшей и долю успешных обращений.
 void print_cache_stats()
 {
     size_t e_entries = energy_cache_shared.size();
@@ -442,9 +381,7 @@ void print_cache_stats()
     uint64_t h_hits = helix_cache_shared.hits_total();
     uint64_t h_miss = helix_cache_shared.misses_total();
 
-    auto rate = [](uint64_t h, uint64_t m) -> double {
-        return (h + m) > 0 ? 100.0 * h / (h + m) : 0.0;
-    };
+    auto rate = [](uint64_t h, uint64_t m) -> double { return (h + m) > 0 ? 100.0 * h / (h + m) : 0.0; };
 
     std::cout << "\n=== Общие кэши (один экземпляр на все потоки) ===\n"
               << "energy_cache: " << e_entries << " записей, ~" << e_mb << " МБ"

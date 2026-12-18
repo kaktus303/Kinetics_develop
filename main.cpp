@@ -1,3 +1,5 @@
+// Запуск серий OpenMP и запись статистики по всем траекториям.
+#include <iostream>
 #include <vector>
 #include <string>
 #include <memory>
@@ -17,6 +19,8 @@
 #include <omp.h>
 #endif
 using namespace GlobalConstants;
+
+/// Очищает выходные файлы перед началом новой серии.
 void clear_files()
 {
     std::ofstream file;
@@ -36,67 +40,8 @@ void clear_files()
     file.open("rib_passed.txt", std::ios::trunc);
     file.close();
 }
-std::string reverseString(std::string text)
-{
-    std::string result_string;
-    for (int i = text.length() - 1; i >= 0; --i)
-    {
-        result_string += text[i];
-    }
-    return result_string;
-}
-// Выводит Матрицу
-void printMatrix(const std::vector<std::vector<int>> &matrix)
-{
-    for (const auto &row : matrix)
-    {
-        for (const auto &elem : row)
-        {
-            std::cout << elem << ' ';
-        }
-        std::cout << '\n';
-    }
-}
-// Выводит петлю на экран в .() анотации
-void print_Helix(helix helix, std::string sequence)
-{
-    for (int i = 0; i < sequence.length(); ++i)
-    {
-        if (helix.A <= i && helix.B >= i)
-        {
-            std::cout << "(";
-        }
-        else if (helix.C <= i && helix.D >= i)
-        {
-            std::cout << ")";
-        }
-        else
-        {
-            std::cout << ".";
-        }
-    }
-    std::cout << "\n"
-              << helix.energy;
-}
-void print_folding(foldings f, std::string seq)
-{
-    std::cout << f.bracket_dots(seq.length()) << "\n"
-              << f.folding_energy << "\n";
-}
-// void print_perehod(perehod &p, std::string seq)
-// {
-//     std::cout << p.structure->bracket_dots(seq.length())
-//               << "\n"
-//               << std::fixed << std::setprecision(2) << p.constant << "\n";
-// }
-void print_vector(std::vector<bool> v)
-{
-    for (int i = 0; i < v.size(); ++i)
-    {
-        std::cout << v[i] << "\n";
-    }
-}
-// Вывод
+
+/// Сохраняет состояния, их энергии и временные ряды для графиков.
 void print_in_file(std::string s)
 {
     std::ofstream out("output.txt");
@@ -111,7 +56,8 @@ void print_in_file(std::string s)
         for (int i = 0; i < foldings_list.size(); ++i)
         {
             foldings_list[i]->normalize_graph();
-            out << "======================================================FOLDING № " << i << "======================================================\n";
+            out << "======================================================FOLDING № " << i
+                << "======================================================\n";
             out << foldings_list[i]->bracket_dots(s.length()) << "\n";
             out << "Folding Energy = " << foldings_list[i]->folding_energy << "\n";
             out << "Loops Energy = " << foldings_list[i]->loops_energy << "\n";
@@ -142,6 +88,8 @@ void print_in_file(std::string s)
         out.close();
     }
 }
+
+/// Показывает положение одной спирали в скобочной записи.
 std::string helix_dot_brackets(std::shared_ptr<helix> h)
 {
     std::string s;
@@ -162,26 +110,30 @@ std::string helix_dot_brackets(std::shared_ptr<helix> h)
     }
     return s;
 }
+
+/// Записывает каталог спиралей с координатами для расшифровки индексов.
 void print_heliset_into_file(std::shared_ptr<heliset> heliset1)
 {
     std::ofstream out("heliset.txt");
     for (int i = 0; i < heliset1->helices.size(); ++i)
     {
         out << "Helix № " << i << "\n"
-            << heliset1->helices[i]->A << "::" << heliset1->helices[i]->B << "  --  " << heliset1->helices[i]->C << "::" << heliset1->helices[i]->D << "\n"
+            << heliset1->helices[i]->A << "::" << heliset1->helices[i]->B << "  --  " << heliset1->helices[i]->C
+            << "::" << heliset1->helices[i]->D << "\n"
             << "Energy = " << heliset1->helices[i]->energy << "\n"
             << helix_dot_brackets(heliset1->helices[i]) << "\n";
     }
     out << std::endl;
     out.close();
 }
+
+/// Записывает нумерацию допустимых нуклеотидных пар.
 void print_pairset_into_file(std::shared_ptr<pairset> pairset1)
 {
     std::ofstream out("pairset.txt");
     for (int i = 0; i < pairset1->pairs.size(); ++i)
     {
-        out << "Pair № " << i << "\n"
-            << pairset1->get(i)->A << "::" << pairset1->get(i)->B << "\n";
+        out << "Pair № " << i << "\n" << pairset1->get(i)->A << "::" << pairset1->get(i)->B << "\n";
         for (int j = 0; j < main_sequence.length(); ++j)
         {
             if (j == pairset1->get(i)->A)
@@ -196,15 +148,8 @@ void print_pairset_into_file(std::shared_ptr<pairset> pairset1)
     out << std::endl;
     out.close();
 }
-void make_logging_main(int n, std::chrono::milliseconds time, double hsize, double fsize, int count, int M)
-{
-    std::ofstream file("logging.txt", std::ios::app); // открываем в режиме добавления
 
-    file << "\n======================================================\nNumber of run = " << n << "\n======================================================\nNumber of runs = " << "  " << M << "\n"
-         << "Teta = " << Teta << "\nTime of first run = " << time.count() << "\nHeliset size = " << hsize << "\nNumber of foldings = " << fsize << "\nNumber of permutation = " << count << "\n";
-
-    file.close(); // закрываем файл
-}
+/// Добавляет в журнал длительность моделирования в секундах.
 void into_log_global_time(std::chrono::seconds time)
 {
     std::ofstream file("logging.txt", std::ios::app); // открываем в режиме добавления
@@ -213,38 +158,15 @@ void into_log_global_time(std::chrono::seconds time)
 
     file.close(); // закрываем файл
 }
-void print_heliset(std::shared_ptr<heliset> heliset1)
-{
-    std::ofstream out("heliset_result.txt");
-    for (int i = 0; i < heliset1->helices.size(); ++i)
-    {
-        heliset1->helices[i]->normalize_graph();
-        out << "======================================================Helix № " << i << "======================================================\n"
-            << heliset1->helices[i]->A << "::" << heliset1->helices[i]->B << "  --  " << heliset1->helices[i]->C << "::" << heliset1->helices[i]->D << "\n"
-            << "Energy = " << heliset1->helices[i]->energy << "\n"
-            << helix_dot_brackets(heliset1->helices[i]) << "\n";
-        out << "Time Graph : \n";
-        for (int j = 0; j < heliset1->helices[i]->time_graph.size(); ++j)
-        {
-            out << heliset1->helices[i]->time_graph[j] << " ";
-        }
-        out << "\n";
-    }
-    out << std::endl;
-    out.close();
-}
+
+/// Приводит последовательность к алфавиту, используемому при сравнении оснований.
 void to_lower_case(std::string &s)
 {
 
-    std::transform(s.begin(), s.end(), s.begin(),
-                   [](unsigned char c)
-                   { return std::tolower(c); });
+    std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return std::tolower(c); });
 }
-#include <iostream>
-#include <iomanip>
-#include <vector>
-#include <cmath>
 
+/// Оценивает разброс вероятности второго состояния после заданного порога времени.
 void calculate_folding_temporal_variance(double threshold_time)
 {
     // 1. Проверяем, что список состояний не пуст и целевое состояние существует
@@ -254,8 +176,6 @@ void calculate_folding_temporal_variance(double threshold_time)
         return;
     }
 
-    // ВНИМАНИЕ: Замените 'graph_time' на реальное имя вектора внутри вашего класса foldings!
-    // Например, если у вас там вектор называется 'graph' или 'time_profile', укажите его.
     const std::vector<double> &target_graph = foldings_list[0]->time_graph;
 
     if (target_graph.empty())
@@ -273,8 +193,8 @@ void calculate_folding_temporal_variance(double threshold_time)
     // Защита от выхода за границы массива
     if (start_idx >= graph_step)
     {
-        std::cout << "Ошибка: Пороговое время " << threshold_time
-                  << " сек выходит за пределы времени симуляции Teta (" << Teta << " сек).\n";
+        std::cout << "Ошибка: Пороговое время " << threshold_time << " сек выходит за пределы времени симуляции Teta ("
+                  << Teta << " сек).\n";
         return;
     }
 
@@ -312,25 +232,20 @@ void calculate_folding_temporal_variance(double threshold_time)
     std::cout << "Среднее значение вероятности на этом интервале: " << mean << std::endl;
     std::cout << "Дисперсия (Variance) чисел в массиве: " << variance << std::endl;
     std::cout << "Стандартное отклонение (Sigma): " << std::sqrt(variance) << std::endl;
-    std::cout << "=========================================\n"
-              << std::endl;
+    std::cout << "=========================================\n" << std::endl;
 }
+
+/// Читает параметры, распределяет траектории между потоками и обрабатывает объединённые результаты.
 int main(int argc, char *argv[])
 {
-
-    // std::vector<double> rib_graph(graph_step, -500);
-    // =========================Обработка Флагов=========================
 
     main_sequence = "ggcuuguagcucaggugguuagagcgcaccccugauaagggugaggucggugguucaguccacucaggccuacca";
     M = 100;
     Teta = 5;
     graph_step = 100;
     k_gr = 60;
-    bool logs = false;
 
-    bool traj = false;
     bool see = false;
-    bool pairs = false;
     for (int i = 1; i < argc; ++i)
     {
         std::string arg = argv[i];
@@ -371,18 +286,6 @@ int main(int argc, char *argv[])
         else if (arg == "-seq" && i + 1 < argc)
         {
             main_sequence = argv[++i];
-        }
-        else if (arg == "-logs")
-        {
-            logs = true;
-        }
-        else if (arg == "-pairs")
-        {
-            pairs = true;
-        }
-        else if (arg == "-traj")
-        {
-            traj = true;
         }
         else if (arg == "-see")
         {
@@ -440,63 +343,31 @@ int main(int argc, char *argv[])
     file << "Seq = " << main_sequence << "\nM = " << M << "\nTime = " << Teta;
     file << "\nTemperature = " << T_celsius << " C (" << T << " K)"
          << "\nEnergy model = " << (energy_model == 0 ? "old" : "new (AskDesign/Jaeger-Turner)")
-         << "\nRibo speed = " << ribo_speed
-         << "\nRibo footprint = " << ribo_footprint << "\n";
+         << "\nRibo speed = " << ribo_speed << "\nRibo footprint = " << ribo_footprint << "\n";
     file.close(); // закрываем файл
     to_lower_case(main_sequence);
     std::string sequence = main_sequence;
     rib_graph.assign(graph_step, 0.0);
     grow_graph.assign(graph_step, 0.0);
-    // Внутри structure::structure(...)
     distance_graph.assign(graph_step, 0.0);
-    // В конструкторе
-    // В конструкторе structure::structure
     poly_hists_global.assign(3, std::vector<double>(main_sequence.length() + 1, 0.0));
     ribo_hists_global.assign(3, std::vector<double>(main_sequence.length() + 1, 0.0));
-    // =========================Моделирование=========================
-    auto heliset1 = std::make_shared<heliset>(sequence); // Heliset для крупнозернистого моделирования
-    auto hell = std::make_shared<heliset>(sequence, 0);  // Heliset для мелкозернистого моделирования
+
+    auto heliset1 = std::make_shared<heliset>(sequence);       // Heliset для крупнозернистого моделирования
+    auto all_helices = std::make_shared<heliset>(sequence, 0); // Heliset для мелкозернистого моделирования
     auto pairset1 = std::make_shared<pairset>();
 
-    // =========================Тестовые Данные=========================
     std::cout << "Heliset size = " << heliset1->helices.size() << "\n";
-    print_heliset_into_file(hell);
+    print_heliset_into_file(all_helices);
     std::cout << "Pairset size = " << pairset1->pairs.size() << "\n";
     print_pairset_into_file(pairset1);
-    std::vector<bool> exists(pairset1->pairs.size(), false);
-    // exists[2] = true;
-    // exists[4] = true;
-    // exists[4] = true;
 
-    // std::cout << "Neighbors - ";
-    // for (int i = 0; i < pairset1->potentialy_neibors[4].size(); ++i)
-    // {
-    //     std::cout << pairset1->potentialy_neibors[4][i] << " ";
-    // }
-    // exists[2] = true;
-    std::cout << "\n";
-    // foldings f = foldings(exists, hell, pairset1);
-    // print_folding(f, sequence);
-    std::cout << "\n";
-    // f.generate_perehods_with_pairs();
-    //  for (int i = 0; i < f.perehody.size(); ++i)
-    //  {
-    //      std::cout << f.perehody[i]->structure->bracket_dots(main_sequence.length())
-    //                << "\n"
-    //                << std::fixed << std::setprecision(2) << f.perehody[i]->constant << "\n";
-    //  }
-    // std::cout << f.perehody.size() << "\n";
-    //  for (int i = 0; i < pairset1->chained_pairs[23].size(); ++i)
-    //  {
-    //      std::cout << "\n"
-    //                << pairset1->chained_pairs[23][i];
-    //  }
+    std::cout << "\n\n";
 
-    // =========================Начало Моделирования=========================
     auto global_start = std::chrono::high_resolution_clock::now();
 
     std::cout << "Start Modeling\n";
-    // ====================================================================
+
     // M независимых прогонов распараллелены через OpenMP.
     // Каждый поток владеет собственными кэшами состояний (thread_local,
     // см. globals.hpp), поэтому горячий цикл идёт без блокировок.
@@ -504,32 +375,29 @@ int main(int argc, char *argv[])
     // Запись в общие графы и файлы — в critical-секциях (structure.cpp).
     // Число потоков: переменная окружения OMP_NUM_THREADS (по умолчанию =
     // числу ядер). Без -fopenmp код работает последовательно, как раньше.
-    // ====================================================================
+
     // Длительность каждой траектории — диагностика балансировки нагрузки.
     // Если одна траектория намного длиннее остальных, она ограничивает
     // ускорение: время запуска не может быть меньше самой долгой траектории
     // ни при каком числе потоков (T_N >= max_i t_i).
     std::vector<double> run_times;
     long long out_of_range_checks = 0;
-#pragma omp parallel reduction(+:out_of_range_checks)
+#pragma omp parallel reduction(+ : out_of_range_checks)
     {
 #pragma omp for schedule(dynamic) nowait
         for (int i = 0; i < M; ++i)
         {
-            now_run = i;
             auto run_start = std::chrono::steady_clock::now();
-            structure s = structure(hell, sequence.length(), "test", pairset1);
-            s.run_with_pairs(traj, traj, i == 0);
+            structure s = structure(all_helices, pairset1);
+            s.run_with_pairs(i == 0);
             out_of_range_checks += s.out_of_range_checks;
-            double run_sec = std::chrono::duration<double>(
-                                 std::chrono::steady_clock::now() - run_start)
-                                 .count();
+            double run_sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - run_start).count();
 #pragma omp critical(io)
             {
                 run_times.push_back(run_sec);
                 if (see)
-                    // std::endl, а не "\n": принудительный flush, чтобы прогресс
-                    // был виден сразу, а не пачкой в конце (важно при редиректе вывода)
+
+                    // Сбрасываем буфер после каждого сообщения о завершении траектории.
                     std::cout << "run #" << i << "  (" << run_sec << " s)" << std::endl;
             }
         }
@@ -550,12 +418,9 @@ int main(int argc, char *argv[])
         double sum = 0.0;
         for (double v : rt)
             sum += v;
-        std::cout << "\nTrajectory times (s): min = " << rt.front()
-                  << "  median = " << rt[rt.size() / 2]
-                  << "  mean = " << (sum / rt.size())
-                  << "  max = " << rt.back()
-                  << "  (самая долгая = " << (sum > 0 ? rt.back() / sum * 100 : 0)
-                  << "% всей работы)\n";
+        std::cout << "\nTrajectory times (s): min = " << rt.front() << "  median = " << rt[rt.size() / 2]
+                  << "  mean = " << (sum / rt.size()) << "  max = " << rt.back()
+                  << "  (самая долгая = " << (sum > 0 ? rt.back() / sum * 100 : 0) << "% всей работы)\n";
         // Суммарная CPU-работа. Сравнение этого числа при 1 и N потоках
         // показывает, растёт ли объём работы от распараллеливания
         // (дублирование thread_local-кэшей) или работа та же, но ядра
@@ -568,12 +433,11 @@ int main(int argc, char *argv[])
     auto global_end = std::chrono::high_resolution_clock::now();
     auto global_duration = std::chrono::duration_cast<std::chrono::seconds>(global_end - global_start);
     into_log_global_time(global_duration);
-    // ========================= ПОСТ-ОБРАБОТКА =========================
+
     std::cout << "\nSorting foldings_list by time... Total foldings: " << foldings_list.size() << std::endl;
 
     std::sort(foldings_list.begin(), foldings_list.end(),
-              [](const std::shared_ptr<foldings> &a, const std::shared_ptr<foldings> &b)
-              {
+              [](const std::shared_ptr<foldings> &a, const std::shared_ptr<foldings> &b) {
                   return a->time_graph.back() > b->time_graph.back();
               });
 
@@ -589,9 +453,9 @@ int main(int argc, char *argv[])
     {
         if (foldings_list[i]->time_graph.size() != expected_size)
         {
-            std::cerr << "WARNING: folding " << i << " has wrong time_graph size = "
-                      << foldings_list[i]->time_graph.size()
-                      << " (expected " << expected_size << ")\n";
+            std::cerr << "WARNING: folding " << i
+                      << " has wrong time_graph size = " << foldings_list[i]->time_graph.size() << " (expected "
+                      << expected_size << ")\n";
         }
     }
 
@@ -666,14 +530,12 @@ int main(int argc, char *argv[])
     file2 << "\nLeanght - ";
     for (int i = 0; i < graph_step; ++i)
     {
-        file2 << grow_graph[i] / M
-              << " ";
+        file2 << grow_graph[i] / M << " ";
     }
     file2 << "\nDist - ";
     for (int i = 0; i < graph_step; ++i)
     {
-        file2 << distance_graph[i] / M
-              << " ";
+        file2 << distance_graph[i] / M << " ";
     }
 
     file2.close();

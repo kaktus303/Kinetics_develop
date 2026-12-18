@@ -1,3 +1,4 @@
+// Регрессионные проверки энергий на заданных структурах РНК.
 // ============================================================================
 //  Тест энергетических моделей (обеих: energy_model = 1 и 0).
 //
@@ -42,20 +43,33 @@ struct RH
     int A, B, C, D;
 };
 
-static int rsc(char c) { return c == 'a' ? 0 : c == 'c' ? 1 : c == 'g' ? 2 : 3; }
+/// Кодирует основание для эталонных таблиц.
+static int rsc(char c)
+{
+    return c == 'a' ? 0 : c == 'c' ? 1 : c == 'g' ? 2 : 3;
+}
 
+/// Определяет строку таблицы для пары.
 static int ref_off(char l, char r)
 {
-    if (l == 'a' && r == 'u') return 0;
-    if (l == 'c' && r == 'g') return 1;
-    if (l == 'u' && r == 'g') return 2;
-    if (l == 'g' && r == 'u') return 3;
-    if (l == 'u' && r == 'a') return 4;
-    if (l == 'g' && r == 'c') return 5;
+    if (l == 'a' && r == 'u')
+        return 0;
+    if (l == 'c' && r == 'g')
+        return 1;
+    if (l == 'u' && r == 'g')
+        return 2;
+    if (l == 'g' && r == 'u')
+        return 3;
+    if (l == 'u' && r == 'a')
+        return 4;
+    if (l == 'g' && r == 'c')
+        return 5;
     return -1;
 }
 
 // Стекинг двух пар (как StackEnergy + FreeEnergy): 5'-a1 a2-3' / 3'-r1 r2-5'
+
+/// Возвращает табличный вклад соседних пар.
 static int ref_stack(const std::string &s, int a1, int r1, int a2, int r2)
 {
     int o = ref_off(s[a1], s[r1]);
@@ -66,6 +80,8 @@ static int ref_stack(const std::string &s, int a1, int r1, int a2, int r2)
 }
 
 // Энергия спирали (как HelCalc): стекинг каждой следующей пары на предыдущую
+
+/// Суммирует стекинг вдоль тестовой спирали.
 static int ref_helix_gain(const std::string &s, const RH &h)
 {
     int g = 0;
@@ -74,24 +90,31 @@ static int ref_helix_gain(const std::string &s, const RH &h)
     return g;
 }
 
+/// Вычисляет эталонный вклад длины шпильки.
 static int ref_hairpin_gain(int l)
 {
     if (l < 10)
         return -harpi_G[l];
     return -(int)(10. * RTN * Stock * log((double)l / 9.)) - 58;
 }
+
+/// Вычисляет эталонный вклад выпячивания.
 static int ref_bulge_gain(int l)
 {
     if (l <= 5)
         return -bulge_G[l];
     return -(int)(10. * RTN * Stock * log((double)l / 5.)) - 48;
 }
+
+/// Вычисляет эталонный вклад внутренней петли.
 static int ref_inter_gain(int l)
 {
     if (l <= 6)
         return -inter_G[l];
     return -(int)(10. * RTN * Stock * log((double)l / 6.)) - 57;
 }
+
+/// Вычисляет эталонный штраф асимметрии.
 static int ref_dop_gain(int n_min, int n_max)
 {
     const int fun[4] = {4, 3, 2, 1};
@@ -100,36 +123,49 @@ static int ref_dop_gain(int n_min, int n_max)
     return -std::min(30, ind * fun[num]);
 }
 
+/// Находит внутренний мисматч.
 static int ref_in_mm(const std::string &s, const RH &h)
 {
     return MismatchGain[rsc(s[h.B])][rsc(s[h.C])][rsc(s[h.B + 1])][rsc(s[h.C - 1])];
 }
+
+/// Находит внешний мисматч.
 static int ref_out_mm(const std::string &s, const RH &h)
 {
     if (h.A == 0 || h.D == (int)s.size() - 1)
         return 0;
     return MismatchGain[rsc(s[h.D])][rsc(s[h.A])][rsc(s[h.D + 1])][rsc(s[h.A - 1])];
 }
+
+/// Проверяет внутренний конец 3′.
 static int ref_in3(const std::string &s, const RH &h)
 {
     return Dangl_3_EndGain[rsc(s[h.B])][rsc(s[h.C])][rsc(s[h.B + 1])];
 }
+
+/// Проверяет внутренний конец 5′.
 static int ref_in5(const std::string &s, const RH &h)
 {
     return Dangl_5_EndGain[rsc(s[h.C])][rsc(s[h.B])][rsc(s[h.C - 1])];
 }
+
+/// Проверяет внешний конец 3′.
 static int ref_out3(const std::string &s, const RH &h)
 {
     if (h.D == (int)s.size() - 1)
         return 0;
     return Dangl_3_EndGain[rsc(s[h.D])][rsc(s[h.A])][rsc(s[h.D + 1])];
 }
+
+/// Проверяет внешний конец 5′.
 static int ref_out5(const std::string &s, const RH &h)
 {
     if (h.A == 0)
         return 0;
     return Dangl_5_EndGain[rsc(s[h.A])][rsc(s[h.D])][rsc(s[h.A - 1])];
 }
+
+/// Определяет бонус тетрапетли.
 static int ref_tetra(const std::string &s, const RH &h)
 {
     static const char *tt[8] = {"uucg", "gaaa", "gcaa", "gaga", "guga", "ggaa", "uacg", "gcga"};
@@ -142,36 +178,65 @@ static int ref_tetra(const std::string &s, const RH &h)
     return 0;
 }
 
+/// Вычисляет вклад оснований между ветвями.
 static int ref_branch_mm(const std::string &s, int g1, int g2, const RH &h, bool firstcall, bool &used)
 {
     if (firstcall)
         used = false;
     if (g1 == 0)
     {
-        if (g2 == 0) { used = true;  return 0; }
-        if (g2 == 1) { used = true;  return ref_out3(s, h); }
-        used = false;                return ref_out3(s, h);
+        if (g2 == 0)
+        {
+            used = true;
+            return 0;
+        }
+        if (g2 == 1)
+        {
+            used = true;
+            return ref_out3(s, h);
+        }
+        used = false;
+        return ref_out3(s, h);
     }
     if (g1 == 1)
     {
         if (g2 == 0)
         {
-            if (used) return 0;
-            used = true;             return ref_out5(s, h);
+            if (used)
+                return 0;
+            used = true;
+            return ref_out5(s, h);
         }
         if (g2 == 1)
         {
-            if (used)                return ref_out3(s, h);
-            used = true;             return ref_out_mm(s, h);
+            if (used)
+                return ref_out3(s, h);
+            used = true;
+            return ref_out_mm(s, h);
         }
-        if (used) { used = false;    return ref_out3(s, h); }
-        used = false;                return ref_out_mm(s, h);
+        if (used)
+        {
+            used = false;
+            return ref_out3(s, h);
+        }
+        used = false;
+        return ref_out_mm(s, h);
     }
-    if (g2 == 0) { used = true;      return ref_out5(s, h); }
-    if (g2 == 1) { used = true;      return ref_out_mm(s, h); }
-    used = false;                    return ref_out_mm(s, h);
+    if (g2 == 0)
+    {
+        used = true;
+        return ref_out5(s, h);
+    }
+    if (g2 == 1)
+    {
+        used = true;
+        return ref_out_mm(s, h);
+    }
+    used = false;
+    return ref_out_mm(s, h);
 }
 
+/// Учитывает замыкающую пару мультипетли.
 static int ref_root_mm(const std::string &s, int g_first, int g_last, const RH &h)
 {
     if (g_last <= 1)
@@ -186,6 +251,8 @@ static int ref_root_mm(const std::string &s, int g_first, int g_last, const RH &
 }
 
 // Рекурсивная энергия узла (как GraEner): спираль + петля + поддеревья
+
+/// Вычисляет вклад узла по его дочерним спиралям.
 static int ref_node_gain(const std::string &s, const std::vector<RH> &hs, int idx,
                          const std::vector<std::vector<int>> &children)
 {
@@ -209,8 +276,10 @@ static int ref_node_gain(const std::string &s, const std::vector<RH> &hs, int id
         const RH &c = hs[ch[0]];
         int l = c.A - h.B - 1;
         int r = h.C - c.D - 1;
-        if (l < 0) l = 0;
-        if (r < 0) r = 0;
+        if (l < 0)
+            l = 0;
+        if (r < 0)
+            r = 0;
         int n_min = std::min(l, r), n_max = std::max(l, r);
         if (n_min == 0)
         {
@@ -222,8 +291,7 @@ static int ref_node_gain(const std::string &s, const std::vector<RH> &hs, int id
                 g += ref_stack(s, h.B, h.C, c.A, c.D); // коаксиальный стекинг
         }
         else
-            g += ref_inter_gain(l + r) + ref_dop_gain(n_min, n_max)
-               + ref_in_mm(s, h) + ref_out_mm(s, c);
+            g += ref_inter_gain(l + r) + ref_dop_gain(n_min, n_max) + ref_in_mm(s, h) + ref_out_mm(s, c);
         g += ref_node_gain(s, hs, ch[0], children);
         return g;
     }
@@ -235,7 +303,8 @@ static int ref_node_gain(const std::string &s, const std::vector<RH> &hs, int id
         gap[i] = hs[ch[i]].A - hs[ch[i - 1]].D - 1;
     gap[n] = h.C - hs[ch[n - 1]].D - 1;
     for (int &x : gap)
-        if (x < 0) x = 0;
+        if (x < 0)
+            x = 0;
     int mloop = 0;
     for (int x : gap)
         mloop += x;
@@ -252,6 +321,8 @@ static int ref_node_gain(const std::string &s, const std::vector<RH> &hs, int id
 }
 
 // Полная эталонная энергия структуры (кал/моль, знак "энергия")
+
+/// Формирует эталонную энергию из координат спиралей.
 static double ref_structure_energy(const std::string &s, const std::vector<RH> &hs)
 {
     int n = (int)hs.size();
@@ -288,6 +359,8 @@ static double ref_structure_energy(const std::string &s, const std::vector<RH> &
 // ---------------------------------------------------------------------------
 //  ПОЛЬЗОВАТЕЛЬСКИЙ ПУТЬ: heliset + foldings
 // ---------------------------------------------------------------------------
+
+/// Ищет спираль с заданными границами в каталоге.
 static int find_helix(std::shared_ptr<heliset> hs, int A, int B, int C, int D)
 {
     for (int i = 0; i < hs->heliset_size; ++i)
@@ -303,8 +376,10 @@ static int g_failed = 0;
 
 // expected_old — значение энергии структуры в СТАРОЙ модели, измеренное
 // на исходном коде (бинарь old_check из исходников до переделки).
-static void run_case(const char *name, const std::string &seq,
-                     const std::vector<RH> &struct_helices, double expected_old)
+
+/// Сравнивает результат симулятора с ожидаемой энергией.
+static void run_case(const char *name, const std::string &seq, const std::vector<RH> &struct_helices,
+                     double expected_old)
 {
     main_sequence = seq;
     // Кэши зависят от модели энергии — чистим между случаями и между
@@ -321,8 +396,8 @@ static void run_case(const char *name, const std::string &seq,
         int idx = find_helix(hs, rh.A, rh.B, rh.C, rh.D);
         if (idx < 0)
         {
-            std::cout << "  [ОШИБКА] спираль (" << rh.A << "," << rh.B << ","
-                      << rh.C << "," << rh.D << ") не найдена в heliset\n";
+            std::cout << "  [ОШИБКА] спираль (" << rh.A << "," << rh.B << "," << rh.C << "," << rh.D
+                      << ") не найдена в heliset\n";
             ok = false;
         }
         else
@@ -338,14 +413,12 @@ static void run_case(const char *name, const std::string &seq,
     double user_e = f.folding_energy;
     // Новая модель — сверяем с независимой эталонной реализацией AskDesign;
     // старая — с историческими числами исходной программы.
-    double ref_e = (energy_model == 0) ? expected_old
-                                       : ref_structure_energy(seq, struct_helices);
+    double ref_e = (energy_model == 0) ? expected_old : ref_structure_energy(seq, struct_helices);
 
     bool pass = std::fabs(user_e - ref_e) < 1e-6;
     if (!pass)
         g_failed++;
-    std::cout << (pass ? "  [OK]  " : "  [РАСХОЖДЕНИЕ] ") << name
-              << "  программа = " << std::setw(10) << user_e
+    std::cout << (pass ? "  [OK]  " : "  [РАСХОЖДЕНИЕ] ") << name << "  программа = " << std::setw(10) << user_e
               << "   эталон = " << std::setw(10) << ref_e << " кал/моль\n";
 }
 
@@ -355,8 +428,9 @@ struct PL
     int i, j;
     char li, lj;
 };
-static std::string build_seq(int L, std::vector<PL> pairs,
-                             std::vector<std::pair<int, char>> overrides = {})
+
+/// Собирает последовательность для заданной геометрии спиралей.
+static std::string build_seq(int L, std::vector<PL> pairs, std::vector<std::pair<int, char>> overrides = {})
 {
     std::string s(L, 'a');
     for (auto &p : pairs)
@@ -373,28 +447,31 @@ static std::string build_seq(int L, std::vector<PL> pairs,
 // Для energy_model == 1 эталон — независимая реализация AskDesign;
 // для energy_model == 0 — исторические числа исходной программы
 // (измерены бинарём old_check, собранным из исходников до переделки).
+
+/// Проверяет характерные конфигурации петель и стеков.
 static void run_all_cases()
 {
     // Ожидаемые значения юнит-проверок стекинга: {gc/cg, gu/ug}
     const double exp_gc = (energy_model == 0) ? -2000.0 : -3400.0;
-    const double exp_gu = (energy_model == 0) ?   600.0 :  -500.0;
+    const double exp_gu = (energy_model == 0) ? 600.0 : -500.0;
 
     // --- Юнит-проверки стекинга напрямую ---
     {
         helix h(0, 1, 4, 5, "gcuugc"); // пары (0,5) g-c, (1,4) c-g
         std::cout << (std::fabs(h.energy - exp_gc) < 1e-9 ? "  [OK]  " : "  [РАСХОЖДЕНИЕ] ")
                   << "юнит: стекинг gc/cg = " << h.energy << " (ожидается " << exp_gc << ")\n";
-        if (std::fabs(h.energy - exp_gc) > 1e-9) g_failed++;
+        if (std::fabs(h.energy - exp_gc) > 1e-9)
+            g_failed++;
 
         helix h2(0, 1, 4, 5, "guuugu"); // пары (0,5) g-u, (1,4) u-g
         std::cout << (std::fabs(h2.energy - exp_gu) < 1e-9 ? "  [OK]  " : "  [РАСХОЖДЕНИЕ] ")
                   << "юнит: стекинг gu/ug = " << h2.energy << " (ожидается " << exp_gu << ")\n";
-        if (std::fabs(h2.energy - exp_gu) > 1e-9) g_failed++;
+        if (std::fabs(h2.energy - exp_gu) > 1e-9)
+            g_failed++;
     }
 
     // T1: одиночная шпилька, петля 6 нт
-    run_case("T1 шпилька l=6      ",
-             build_seq(18, {{3, 14, 'c', 'g'}, {4, 13, 'g', 'c'}, {5, 12, 'c', 'g'}}),
+    run_case("T1 шпилька l=6      ", build_seq(18, {{3, 14, 'c', 'g'}, {4, 13, 'g', 'c'}, {5, 12, 'c', 'g'}}),
              {{3, 5, 12, 14}}, 1600.0);
 
     // T2: тетралуп GAAA (в новой модели бонус -2.0 ккал)
@@ -405,34 +482,54 @@ static void run_all_cases()
 
     // T3: симметричная внутренняя петля 2+2
     run_case("T3 внутренняя 2+2   ",
-             build_seq(25, {{2, 22, 'c', 'g'}, {3, 21, 'g', 'c'}, {4, 20, 'c', 'g'},
-                            {7, 17, 'c', 'g'}, {8, 16, 'g', 'c'}, {9, 15, 'c', 'g'}}),
+             build_seq(25, {{2, 22, 'c', 'g'},
+                            {3, 21, 'g', 'c'},
+                            {4, 20, 'c', 'g'},
+                            {7, 17, 'c', 'g'},
+                            {8, 16, 'g', 'c'},
+                            {9, 15, 'c', 'g'}}),
              {{2, 4, 20, 22}, {7, 9, 15, 17}}, 5300.0);
 
     // T4: асимметричная внутренняя петля 1+3 (в новой модели штраф асимметрии)
     run_case("T4 внутренняя 1+3   ",
-             build_seq(24, {{2, 21, 'c', 'g'}, {3, 20, 'g', 'c'}, {4, 19, 'c', 'g'},
-                            {6, 15, 'c', 'g'}, {7, 14, 'g', 'c'}, {8, 13, 'c', 'g'}}),
+             build_seq(24, {{2, 21, 'c', 'g'},
+                            {3, 20, 'g', 'c'},
+                            {4, 19, 'c', 'g'},
+                            {6, 15, 'c', 'g'},
+                            {7, 14, 'g', 'c'},
+                            {8, 13, 'c', 'g'}}),
              {{2, 4, 19, 21}, {6, 8, 13, 15}}, 5900.0);
 
     // T5: выпячивание 3 нт
     run_case("T5 выпячивание 3    ",
-             build_seq(23, {{2, 20, 'c', 'g'}, {3, 19, 'g', 'c'}, {4, 18, 'c', 'g'},
-                            {8, 17, 'c', 'g'}, {9, 16, 'g', 'c'}, {10, 15, 'c', 'g'}}),
+             build_seq(23, {{2, 20, 'c', 'g'},
+                            {3, 19, 'g', 'c'},
+                            {4, 18, 'c', 'g'},
+                            {8, 17, 'c', 'g'},
+                            {9, 16, 'g', 'c'},
+                            {10, 15, 'c', 'g'}}),
              {{2, 4, 18, 20}, {8, 10, 15, 17}}, 4900.0);
 
     // T6: выпячивание 1 нт (в новой модели сохранение стекинга)
     run_case("T6 выпячивание 1    ",
-             build_seq(22, {{2, 19, 'c', 'g'}, {3, 18, 'g', 'c'}, {4, 17, 'c', 'g'},
-                            {6, 16, 'g', 'c'}, {7, 15, 'c', 'g'}, {8, 14, 'g', 'c'}}),
+             build_seq(22, {{2, 19, 'c', 'g'},
+                            {3, 18, 'g', 'c'},
+                            {4, 17, 'c', 'g'},
+                            {6, 16, 'g', 'c'},
+                            {7, 15, 'c', 'g'},
+                            {8, 14, 'g', 'c'}}),
              {{2, 4, 17, 19}, {6, 8, 14, 16}}, 8400.0);
 
     // T7: коаксиальный стекинг (петля 0+0). Через foldings не собрать:
     // heliset склеивает непрерывный стек в одну длинную спираль.
     // Поэтому добавляем две спирали вручную и проверяем loop::energy_calculation.
     {
-        std::string seq = build_seq(21, {{2, 18, 'c', 'g'}, {3, 17, 'g', 'c'}, {4, 16, 'c', 'g'},
-                                         {5, 15, 'g', 'c'}, {6, 14, 'c', 'g'}, {7, 13, 'g', 'c'}});
+        std::string seq = build_seq(21, {{2, 18, 'c', 'g'},
+                                         {3, 17, 'g', 'c'},
+                                         {4, 16, 'c', 'g'},
+                                         {5, 15, 'g', 'c'},
+                                         {6, 14, 'c', 'g'},
+                                         {7, 13, 'g', 'c'}});
         main_sequence = seq;
         loops_list.clear();
         energy_cache_shared.clear();
@@ -443,32 +540,46 @@ static void run_all_cases()
         hs->add_helix(5, 7, 13, 15, seq);
         auto lp = std::make_shared<loop>(base, std::vector<int>{base + 1}, hs);
         double user_e = lp->energy;
-        double ref_e = (energy_model == 0)
-                           ? 13000.0                       // старая модель (old_check)
-                           : -100.0 * ref_stack(seq, 4, 16, 5, 15); // чистый стекинг
+        double ref_e = (energy_model == 0) ? 13000.0                                // старая модель (old_check)
+                                           : -100.0 * ref_stack(seq, 4, 16, 5, 15); // чистый стекинг
         bool pass = std::fabs(user_e - ref_e) < 1e-6;
-        if (!pass) g_failed++;
-        std::cout << (pass ? "  [OK]  " : "  [РАСХОЖДЕНИЕ] ")
-                  << "T7 стекинг 0+0       программа = " << std::setw(10) << user_e
-                  << "   эталон = " << std::setw(10) << ref_e << " кал/моль\n";
+        if (!pass)
+            g_failed++;
+        std::cout << (pass ? "  [OK]  " : "  [РАСХОЖДЕНИЕ] ") << "T7 стекинг 0+0       программа = " << std::setw(10)
+                  << user_e << "   эталон = " << std::setw(10) << ref_e << " кал/моль\n";
     }
 
     // T8: мультипетля, 2 ветви
     run_case("T8 мультипетля 2    ",
-             build_seq(35, {{2, 32, 'c', 'g'}, {3, 31, 'g', 'c'}, {4, 30, 'g', 'c'},
-                            {7, 17, 'c', 'g'}, {8, 16, 'g', 'c'}, {9, 15, 'c', 'g'},
-                            {20, 28, 'c', 'g'}, {21, 27, 'g', 'c'}, {22, 26, 'c', 'g'}}),
+             build_seq(35, {{2, 32, 'c', 'g'},
+                            {3, 31, 'g', 'c'},
+                            {4, 30, 'g', 'c'},
+                            {7, 17, 'c', 'g'},
+                            {8, 16, 'g', 'c'},
+                            {9, 15, 'c', 'g'},
+                            {20, 28, 'c', 'g'},
+                            {21, 27, 'g', 'c'},
+                            {22, 26, 'c', 'g'}}),
              {{2, 4, 30, 32}, {7, 9, 15, 17}, {20, 22, 26, 28}}, 1300.0);
 
     // T9: мультипетля, 3 ветви, висячие концы
     run_case("T9 мультипетля 3    ",
-             build_seq(45, {{2, 42, 'c', 'g'}, {3, 41, 'g', 'c'}, {4, 40, 'g', 'c'},
-                            {6, 14, 'c', 'g'}, {7, 13, 'g', 'c'}, {8, 12, 'c', 'g'},
-                            {15, 23, 'c', 'g'}, {16, 22, 'g', 'c'}, {17, 21, 'c', 'g'},
-                            {25, 33, 'c', 'g'}, {26, 32, 'g', 'c'}, {27, 31, 'c', 'g'}}),
+             build_seq(45, {{2, 42, 'c', 'g'},
+                            {3, 41, 'g', 'c'},
+                            {4, 40, 'g', 'c'},
+                            {6, 14, 'c', 'g'},
+                            {7, 13, 'g', 'c'},
+                            {8, 12, 'c', 'g'},
+                            {15, 23, 'c', 'g'},
+                            {16, 22, 'g', 'c'},
+                            {17, 21, 'c', 'g'},
+                            {25, 33, 'c', 'g'},
+                            {26, 32, 'g', 'c'},
+                            {27, 31, 'c', 'g'}}),
              {{2, 4, 40, 42}, {6, 8, 12, 14}, {15, 17, 21, 23}, {25, 27, 31, 33}}, -1100.0);
 }
 
+/// Выполняет обе серии и возвращает ненулевой код при расхождении.
 int main()
 {
     graph_step = 10;

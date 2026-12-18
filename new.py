@@ -1,3 +1,5 @@
+"""Строит график пар координат из test.txt."""
+
 import os
 import matplotlib.pyplot as plt
 

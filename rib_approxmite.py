@@ -1,3 +1,5 @@
+"""Подбирает гамма-распределение для времени прохождения 48-й позиции."""
+
 import os
 import re
 import numpy as np
@@ -18,6 +20,7 @@ def get_teta_from_run_info():
     return None
 
 def main():
+    """Оценивает параметры гамма-распределения для прохождения позиции 48."""
     data_file = "rib_passed.txt"
     
     if not os.path.exists(data_file):
