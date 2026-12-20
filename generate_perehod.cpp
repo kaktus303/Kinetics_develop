@@ -41,6 +41,10 @@ static double get_state_energy(const std::vector<bool> &mask, std::shared_ptr<he
 /// Перечисляет допустимые образования и разрушения пар и вычисляет скорости.
 void foldings::generate_perehods_with_pairs()
 {
+    last_blocked_pairs.reset();
+    ribosome_rate.reset();
+    active_transitions.clear();
+    total_rate = 0.0;
     perehody.clear();
     now_consts.clear();
 
@@ -127,7 +131,10 @@ void foldings::generate_perehods_with_pairs()
 /// Отбирает доступные сейчас события и нормирует их вероятности.
 void foldings::make_now_perehods_with_pairs(const std::vector<int> &not_now_pairs)
 {
-    now_perehody.clear();
+    if (last_blocked_pairs && *last_blocked_pairs == not_now_pairs)
+        return;
+
+    active_transitions.clear();
     now_consts.clear();
     total_rate = 0.0;
 
@@ -160,19 +167,21 @@ void foldings::make_now_perehods_with_pairs(const std::vector<int> &not_now_pair
 
     if (current_is_clean)
     {
-        for (const auto &p : perehody)
+        for (std::size_t i = 0; i < perehody.size(); ++i)
         {
+            const auto &p = perehody[i];
             if (p.is_forming && blocked[p.target_index])
                 continue;
-            now_perehody.push_back(p);
+            active_transitions.push_back(i);
             total_rate += p.constant;
         }
     }
     else
     {
         // Консервативный fallback: старая семантика (проверка маски целиком)
-        for (const auto &p : perehody)
+        for (std::size_t i = 0; i < perehody.size(); ++i)
         {
+            const auto &p = perehody[i];
             std::vector<bool> exists_buff = exists_pairs;
             exists_buff[p.target_index] = p.is_forming;
             bool flag = true;
@@ -186,7 +195,7 @@ void foldings::make_now_perehods_with_pairs(const std::vector<int> &not_now_pair
             }
             if (flag)
             {
-                now_perehody.push_back(p);
+                active_transitions.push_back(i);
                 total_rate += p.constant;
             }
         }
@@ -195,8 +204,9 @@ void foldings::make_now_perehods_with_pairs(const std::vector<int> &not_now_pair
     // Защита от деления на ноль (тупиковое состояние: переходов нет)
     if (total_rate > 0.0)
     {
-        now_consts.reserve(now_perehody.size());
-        for (const auto &p : now_perehody)
-            now_consts.push_back(p.constant / total_rate);
+        now_consts.reserve(active_transitions.size());
+        for (std::size_t i : active_transitions)
+            now_consts.push_back(perehody[i].constant / total_rate);
     }
+    last_blocked_pairs = not_now_pairs;
 }

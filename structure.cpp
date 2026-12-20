@@ -90,10 +90,18 @@ int structure::check_exist_pair(int l)
 /// Определяет скорость следующего шага с учётом кодона и пар на пути рибосомы.
 double structure::check_ribosom_step(int rib_end, int cur_length, bool rib_init)
 {
-
     double k1;
     if ((rib_end + 1 <= cur_length - 1) && rib_init)
     {
+        auto &cached = folding->ribosome_rate;
+        if (cached && cached->start == rib_start && cached->end == rib_end && cached->chain_length == cur_length)
+        {
+            // Сохраняем прежний смысл диагностики у конца цепи даже при пропуске проверок.
+            out_of_range_checks += cached->out_of_range_checks;
+            return cached->rate;
+        }
+
+        const auto checks_before = out_of_range_checks;
         std::array<int, 3> next_pairs;
         int sum = 0.0;
         for (int i = 0; i < 3; ++i)
@@ -134,10 +142,9 @@ double structure::check_ribosom_step(int rib_end, int cur_length, bool rib_init)
             codon_mult = get_codon_speed(codon);
         }
         double k2 = ribo_speed * codon_mult * 64;
-        if (k1 == 1)
-            return k2;
-
-        return k1 * k2 / (k1 + k2);
+        const double rate = k1 == 1 ? k2 : k1 * k2 / (k1 + k2);
+        cached = foldings::RibosomeRate{rib_start, rib_end, cur_length, rate, out_of_range_checks - checks_before};
+        return rate;
     }
     else
         return 0.0;
@@ -201,7 +208,7 @@ double structure::check_grow_slow()
 double structure::make_next_state_perehod(double suma)
 {
     double LiveTime = 0.0;
-    if (folding->now_perehody.size() != 0)
+    if (!folding->active_transitions.empty())
     {
         LiveTime = get_Livetime(suma);
         double time_start = time;
@@ -214,19 +221,22 @@ double structure::make_next_state_perehod(double suma)
         foldings_list[index]->add_to_graph(time_start, LiveTime);
         time = time_end;
 
-        int chosen_idx = chooseNextState(folding->now_consts);
-        auto chosen_p = folding->now_perehody[chosen_idx];
-
-        static thread_local std::vector<bool> tls_next_mask;
-        tls_next_mask = folding->exists_pairs;
-        tls_next_mask[chosen_p.target_index] = chosen_p.is_forming;
-
+        const int chosen_idx = chooseNextState(folding->now_consts);
+        auto &transition = folding->perehody[folding->active_transitions[chosen_idx]];
         const auto &not_now_pairs = get_not_now_pairs(cur_length, rib_start, rib_end);
-
-        index = get_or_create_state(tls_next_mask, not_now_pairs, heliset1, pairset1);
+        // Пока идёт моделирование, foldings_list потока только пополняется.
+        // Ограничения меняют доступность перехода, но не его конечную маску.
+        if (transition.destination < 0)
+        {
+            static thread_local std::vector<bool> tls_next_mask;
+            tls_next_mask = folding->exists_pairs;
+            tls_next_mask[transition.target_index] = transition.is_forming;
+            transition.destination = get_or_create_state(tls_next_mask, not_now_pairs, heliset1, pairset1);
+        }
+        index = transition.destination;
 
         folding = foldings_list[index];
-        foldings_list[index]->make_now_perehods_with_pairs(not_now_pairs);
+        folding->make_now_perehods_with_pairs(not_now_pairs);
     }
     else
     {

@@ -2,6 +2,7 @@
 #pragma once
 #include <vector>
 #include <memory>
+#include <optional>
 #include <string>
 #include "pair.hpp"
 #include "heliset.hpp"
@@ -34,9 +35,21 @@ class loop
 
 class foldings
 {
+    // Даже пустой набор ограничений может быть результатом фильтрации.
+    std::optional<std::vector<int>> last_blocked_pairs;
+
   public:
+    // Маска пар задаётся самим состоянием. Конфигурация фиксирована на время запуска.
+    struct RibosomeRate
+    {
+        int start, end, chain_length;
+        double rate;
+        long long out_of_range_checks;
+    };
+    std::optional<RibosomeRate> ribosome_rate;
     std::vector<perehod> perehody;
-    std::vector<perehod> now_perehody;
+    // Индексы в perehody в порядке выбора. При смене ограничений сохраняются адресаты переходов.
+    std::vector<std::size_t> active_transitions;
     double livetime = 0.0;
     std::shared_ptr<heliset> heliset1;
     std::shared_ptr<pairset> pairset1;

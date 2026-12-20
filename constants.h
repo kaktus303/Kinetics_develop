@@ -23,11 +23,37 @@ namespace GlobalConstants
     //     совместимость с результатами до перехода на AskDesign).
 
     // 1 = новая модель (Jaeger-Turner 1989 в редакции AskDesign).
-    // Задаётся через config.txt (energy_model = old|new) или флаг -energy old|new.
+    // 2 = Turner 2004, свободные энергии при 37 °C, без висячих концов.
+    // Задаётся через config.txt (energy_model) или флаг -energy.
     // НЕ constexpr — устанавливается при старте до построения heliset.
     // Менять в середине расчёта нельзя: кэши (loops_list, energy_cache)
     // хранят энергии, посчитанные по выбранной модели.
+    inline constexpr int TURNER_2004 = 2;
     inline int energy_model = 1;
+
+    /// Общие обозначения для конфигурационного файла и командной строки.
+    inline bool select_energy_model(const std::string &value)
+    {
+        if (value == "old" || value == "0")
+            energy_model = 0;
+        else if (value == "new" || value == "1")
+            energy_model = 1;
+        else if (value == "turner" || value == "2")
+            energy_model = TURNER_2004;
+        else
+            return false;
+        return true;
+    }
+
+    /// Сохраняет прежние подписи двух исходных моделей в консоли и файле серии.
+    inline const char *energy_model_name(bool detailed = false)
+    {
+        if (energy_model == TURNER_2004)
+            return "turner (Turner 2004, dangles=0, dG at 37 C)";
+        if (energy_model == 0)
+            return "old";
+        return detailed ? "new (AskDesign/Jaeger-Turner)" : "new (AskDesign)";
+    }
 
     // Пересчитывает все температурные величины. Вызывать ДО начала моделирования
     // (парсинг флагов / loadConfig в main.cpp делают это автоматически).

@@ -32,11 +32,14 @@ foldings::foldings(const std::vector<bool> exists1, std::shared_ptr<heliset> in_
 
 /// Копирует структуру и накопленные данные состояния.
 foldings::foldings(const foldings &f)
-    : perehody(f.perehody), now_perehody(f.now_perehody), livetime(f.livetime), heliset1(f.heliset1),
+    : perehody(f.perehody), active_transitions(f.active_transitions), livetime(f.livetime), heliset1(f.heliset1),
       pairset1(f.pairset1), heliset_size(f.heliset_size), total_rate(f.total_rate), folding(f.folding),
       folding_energy(f.folding_energy), loops_energy(f.loops_energy), exists(f.exists), exists_pairs(f.exists_pairs),
       time_graph(f.time_graph), now_consts(f.now_consts), number_of_pairs(f.number_of_pairs)
 {
+    // У копии может быть другой локальный каталог состояний.
+    for (auto &transition : perehody)
+        transition.destination = -1;
 }
 
 /// Восстанавливает спирали и петли из маски пар.
@@ -169,6 +172,26 @@ std::vector<int> foldings::upper_helix(int k)
     std::shared_ptr<helix> sh_k = heliset1->get(k);
     int l = sh_k->A;
     int r = sh_k->D;
+
+    if (energy_model == TURNER_2004)
+    {
+        // Каталоги спиралей могут быть отсортированы по A или по D. При обходе
+        // слева направо за каждой прямой ветвью пропускаем все её вложенные петли.
+        auto active = index_exists_true();
+        std::sort(active.begin(), active.end(), [&](int a, int b) {
+            return heliset1->get(a)->A < heliset1->get(b)->A;
+        });
+        for (int i : active)
+        {
+            const auto &h = heliset1->helices[i];
+            if (h->A > l && h->D < r)
+            {
+                upper.push_back(i);
+                l = h->D;
+            }
+        }
+        return upper;
+    }
 
     // проходим по всем возможным спиралям сверху вниз
     for (int i = heliset_size - 1; i >= 0; --i)

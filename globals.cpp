@@ -241,14 +241,9 @@ void loadConfig(const std::string &filename)
                 GlobalConstants::set_temperature(std::stod(value));
             else if (key == "energy_model")
             {
-                // old = исходная модель (if-цепочки), new = модель AskDesign
-                if (value == "old" || value == "0")
-                    GlobalConstants::energy_model = 0;
-                else if (value == "new" || value == "1")
-                    GlobalConstants::energy_model = 1;
-                else
+                if (!GlobalConstants::select_energy_model(value))
                     std::cerr << "[WARN] energy_model: неизвестное значение '" << value
-                              << "' (ожидается old или new)\n";
+                              << "' (ожидается old, new или turner)\n";
             }
 
             // 2. Кодоны (ключ из 3-х букв)
@@ -265,8 +260,7 @@ void loadConfig(const std::string &filename)
 
     std::cout << "[INFO] Config loaded. Sequence length: " << main_sequence.length() << std::endl;
     std::cout << "[INFO] Temperature = " << GlobalConstants::T_celsius << " C" << std::endl;
-    std::cout << "[INFO] Energy model = " << (GlobalConstants::energy_model == 0 ? "old" : "new (AskDesign)")
-              << std::endl;
+    std::cout << "[INFO] Energy model = " << GlobalConstants::energy_model_name() << std::endl;
     std::cout << "[INFO] Codon multipliers loaded: " << codon_multipliers.size() << std::endl;
     normalize(codon_multipliers);
 

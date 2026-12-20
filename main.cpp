@@ -317,16 +317,13 @@ int main(int argc, char *argv[])
                 std::cerr << "Ошибка: после -temp должно быть число (температура в °C)." << std::endl;
             }
         }
-        else if (arg == "-energy" && i + 1 < argc)
+        else if (arg == "-energy")
         {
-            // Выбор энергетической модели: old (исходная) или new (AskDesign)
-            std::string v = argv[++i];
-            if (v == "old")
-                energy_model = 0;
-            else if (v == "new")
-                energy_model = 1;
-            else
-                std::cerr << "Ошибка: после -energy должно быть old или new." << std::endl;
+            if (i + 1 == argc || !select_energy_model(argv[++i]))
+            {
+                std::cerr << "После -energy укажите old, new или turner.\n";
+                return 1;
+            }
         }
     }
     try
@@ -338,11 +335,25 @@ int main(int argc, char *argv[])
         std::cerr << "Ошибка конфигурации: " << error.what() << '\n';
         return 1;
     }
+    if (energy_model == TURNER_2004)
+    {
+        // Сохраняем совместимость с завершающей точкой с запятой в исходном config.txt.
+        const auto invalid = main_sequence.find_first_not_of("ACGUacgu");
+        if (main_sequence.empty() || (invalid != std::string::npos &&
+            !(invalid > 0 && invalid + 1 == main_sequence.size() && main_sequence[invalid] == ';')))
+        {
+            std::cerr << "Turner 2004 ожидает последовательность из A, C, G, U.\n";
+            return 1;
+        }
+        if (T_celsius != 37.0)
+            std::cerr << "[WARN] Turner 2004 использует энергии при 37 °C. Температура "
+                      << T_celsius << " °C применяется только в кинетических формулах.\n";
+    }
     clear_files();
     std::ofstream file("run_info.txt", std::ios::app);
     file << "Seq = " << main_sequence << "\nM = " << M << "\nTime = " << Teta;
     file << "\nTemperature = " << T_celsius << " C (" << T << " K)"
-         << "\nEnergy model = " << (energy_model == 0 ? "old" : "new (AskDesign/Jaeger-Turner)")
+         << "\nEnergy model = " << energy_model_name(true)
          << "\nRibo speed = " << ribo_speed << "\nRibo footprint = " << ribo_footprint << "\n";
     file.close(); // закрываем файл
     to_lower_case(main_sequence);

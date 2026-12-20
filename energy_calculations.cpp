@@ -1,4 +1,5 @@
-// Энергии спиралей и петель в моделях old и new.
+// Энергии спиралей и петель в моделях old, new и turner.
+// Правила Turner 2004 и независимые от AskDesign таблицы находятся в turner2004/.
 // ============================================================================
 //  Энергетическая модель Jaeger–Turner 1988/1989 в редакции AskDesign
 //  (energy.c / enrules.h / rnaunit.c, AskDesign v3.0, 1993, мод. Воробьёв 2000).
@@ -41,6 +42,7 @@
 #include "folding.hpp"
 #include "heliset.hpp"
 #include "globals.hpp"
+#include "turner2004/energy.hpp"
 #include <cctype>
 using namespace GlobalConstants;
 
@@ -216,6 +218,8 @@ double helix::energy_calculation(const std::string Left, const std::string Right
     // Режим старой модели — исходные if-цепочки.
     if (energy_model == 0)
         return old_helix_energy(Left, Right);
+    if (energy_model == TURNER_2004)
+        return Turner2004::calories * Turner2004::stem(Left, Right);
 
     // Новая модель: сумма стекингов ближайших соседей вдоль спирали
     // (= -100 * HelCalc из AskDesign).
@@ -479,6 +483,11 @@ void loop::hairpin_energy(int loop_lenght)
     }
     // C (GraEner, лист графа): exp_S_H[l] + (l > 3 ? in_mm : 0) + тетралуп-бонус
     std::shared_ptr<helix> in = heliset1->get(input_helix);
+    if (energy_model == TURNER_2004)
+    {
+        energy = Turner2004::calories * Turner2004::hairpin(main_sequence, in->B, in->C);
+        return;
+    }
     double gain = lenght_energy(loop_lenght);
     if (loop_lenght > 3)
         gain += in_mm_gain(*in);
@@ -499,6 +508,11 @@ void loop::internal_energy(int l_loop, int r_loop)
     // C: bulge(siz_A, siz_B, child, parent) — и выпячивание, и внутренняя петля
     std::shared_ptr<helix> in = heliset1->get(input_helix);      // родитель (их Hel[j])
     std::shared_ptr<helix> out = heliset1->get(output_helix[0]); // ребёнок  (их Hel[i])
+    if (energy_model == TURNER_2004)
+    {
+        energy = Turner2004::calories * Turner2004::interior(main_sequence, in->B, in->C, out->A, out->D);
+        return;
+    }
 
     int n_min = std::min(l_loop, r_loop);
     int n_max = std::max(l_loop, r_loop);
@@ -622,6 +636,17 @@ void loop::energy_calculation()
             loop_length += g;
         lenght_of_loop = loop_length;
 
+        if (energy_model == TURNER_2004)
+        {
+            // Каждое плечо, включая замыкающее, даёт один концевой вклад.
+            int value = Turner2004::multibranch(n + 1, loop_length);
+            value += Turner2004::terminal(Turner2004::pair_type(main_sequence[in_helix->B], main_sequence[in_helix->C]));
+            for (const auto &h : out_h)
+                value += Turner2004::terminal(Turner2004::pair_type(main_sequence[h->A], main_sequence[h->D]));
+            energy = Turner2004::calories * value;
+            break;
+        }
+
         // Энтропийная часть: формула Jaeger 1989 (-46 - 4*size - hels)
         double gain = multiloop_gain(loop_length, n + 1);
 
@@ -666,8 +691,8 @@ void foldings::energy_calculation()
     }
 
     // === Внешняя петля (C: GraEner(..., outcall=1) для корневых спиралей) ===
-    // По умолчанию выключена (use_exterior_energy в constants.h).
-    if (use_exterior_energy)
+    // У Turner даже при dangles=0 остаётся штраф концевых AU/GU.
+    if (energy_model == TURNER_2004 || use_exterior_energy)
     {
         // Корневая спираль = существующая спираль, не являющаяся ветвью
         // (output) ни одной петли.
@@ -682,6 +707,12 @@ void foldings::energy_calculation()
             if (is_output[idx])
                 continue;
             std::shared_ptr<helix> h = heliset1->get(idx);
+            if (energy_model == TURNER_2004)
+            {
+                const int type = Turner2004::pair_type(main_sequence[h->A], main_sequence[h->D]);
+                loops_energy += Turner2004::calories * Turner2004::terminal(type);
+                continue;
+            }
             double gain;
             if (h->A > 0)
                 gain = (h->D < L - 1) ? out_mm_gain(*h) : out5_gain(*h);

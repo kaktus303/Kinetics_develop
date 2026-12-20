@@ -47,6 +47,8 @@ TARGET := rna_simulator
 # ======= Правила сборки =======
 all: $(TARGET)
 
+energy_calculations.o: turner2004/energy.hpp turner2004/tables.hpp
+
 $(TARGET): $(OBJ)
 	$(CXX) $(CXXFLAGS) $(INCLUDES) -o $@ $^ $(OPENMP)
 
